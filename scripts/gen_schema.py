@@ -52,7 +52,7 @@ VALUE_CONSTRAINED = {
     "source", "video_codec", "audio_codec", "audio_channels",
     "audio_profile", "video_profile", "video_api", "color_depth",
     "other", "edition", "type", "streaming_service",
-    "episode_details", "episode_format",
+    "episode_details", "episode_format", "language_variant",
 }  # fmt: skip
 
 # Properties rendered as a language/country object (or its string code).
