@@ -132,7 +132,7 @@ def _load_entries(stream: Any) -> list[tuple[Any, Any]]:
         loader.dispose()
 
 
-def test_load_entries_keeps_duplicate_inputs():
+def test_load_entries_keeps_duplicate_inputs() -> None:
     stream = io.StringIO("? Foo\n: title: First\n\n? Foo\n: title: Second\n")
 
     assert _load_entries(stream) == [
