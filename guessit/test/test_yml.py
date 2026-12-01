@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 from __future__ import annotations
 
+import io
 import logging
 import os
 from typing import TYPE_CHECKING, Any
@@ -129,6 +130,15 @@ def _load_entries(stream: Any) -> list[tuple[Any, Any]]:
         ]
     finally:
         loader.dispose()
+
+
+def test_load_entries_keeps_duplicate_inputs():
+    stream = io.StringIO("? Foo\n: title: First\n\n? Foo\n: title: Second\n")
+
+    assert _load_entries(stream) == [
+        ("Foo", {"title": "First"}),
+        ("Foo", {"title": "Second"}),
+    ]
 
 
 class TestYml:
