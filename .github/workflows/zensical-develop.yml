@@ -25,6 +25,9 @@ jobs:
 
       - run: uv run --only-group docs zensical build --strict
 
+      # llms-full.txt: every docs page concatenated as Markdown, served at the site root.
+      - run: uv run --only-group docs python scripts/gen_llms_full.py
+
       # GitHub Pages would otherwise run Jekyll on the static site; disable it.
 
       - run: touch site/.nojekyll

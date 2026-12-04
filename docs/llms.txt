@@ -10,20 +10,21 @@ Python API: `from guessit import guessit; guessit('The.Matrix.1999.1080p.BluRay.
 
 ## Docs
 
-- [README](https://raw.githubusercontent.com/guessit-io/guessit/develop/README.md): overview, CLI example and Python usage examples.
-- [Home](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/index.md): installation (pip, uv, uvx) and basic usage.
-- [Properties](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/properties.md): every property guessit can return (main, episode, video, audio, localization, other) and its possible values, plus the machine-readable schema accessors.
-- [API & options](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/api.md): command line and Python API (`guessit()`, `GuessItApi`, `properties()`, `schema()`, `json_schema()`, `suggested_expected()`) and the full options reference.
-- [Configuration](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/configuration.md): configuration files, how they are merged, and the advanced configuration (per-property word lists and tags) that can be overridden.
-- [Languages](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/languages.md): season/episode keywords recognised in non-English languages, and how spoken/subtitle language tags are detected.
-- [Known limitations](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/known-limitations.md): ambiguous filename shapes a structural parser cannot resolve, recorded as won't fix.
-- [Sources](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/sources.md): getting the source code and setting up a development environment.
-- [Migration from 2.x to 3.x](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/migration2to3.md): breaking changes introduced in GuessIt 3.
-- [Migration from 0.x/1.x to 2.x](https://raw.githubusercontent.com/guessit-io/guessit/develop/docs/migration.md): breaking changes introduced in GuessIt 2.
+- [README](https://raw.githubusercontent.com/guessit-io/guessit/main/README.md): overview, CLI example and Python usage examples.
+- [Home](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/index.md): installation (pip, uv, uvx) and basic usage.
+- [Properties](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/properties.md): every property guessit can return (main, episode, video, audio, localization, other) and its possible values, plus the machine-readable schema accessors.
+- [API & options](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/api.md): command line and Python API (`guessit()`, `GuessItApi`, `properties()`, `schema()`, `json_schema()`, `suggested_expected()`) and the full options reference.
+- [Configuration](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/configuration.md): configuration files, how they are merged, and the advanced configuration (per-property word lists and tags) that can be overridden.
+- [Languages](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/languages.md): season/episode keywords recognised in non-English languages, and how spoken/subtitle language tags are detected.
+- [Known limitations](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/known-limitations.md): ambiguous filename shapes a structural parser cannot resolve, recorded as won't fix.
+- [Sources](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/sources.md): getting the source code and setting up a development environment.
+- [Migration from 2.x to 3.x](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/migration2to3.md): breaking changes introduced in GuessIt 3.
+- [Migration from 0.x/1.x to 2.x](https://raw.githubusercontent.com/guessit-io/guessit/main/docs/migration.md): breaking changes introduced in GuessIt 2.
 
 ## Optional
 
-- [Changelog](https://raw.githubusercontent.com/guessit-io/guessit/develop/CHANGELOG.md): release history.
+- [Full documentation](https://guessit-io.github.io/guessit/llms-full.txt): every documentation page above concatenated in one Markdown file.
+- [Changelog](https://raw.githubusercontent.com/guessit-io/guessit/main/CHANGELOG.md): release history.
 - [Source code](https://github.com/guessit-io/guessit): GitHub repository (issues, pull requests).
 - [PyPI](https://pypi.org/project/guessit/): published package.
 - [Documentation site](https://guessit-io.github.io/guessit/): HTML version of these docs.

@@ -1,3 +1,7 @@
+---
+description: "Breaking changes in GuessIt 3 and how to migrate from GuessIt 2.x: property renames and value changes."
+---
+
 Migration
 =========
 
