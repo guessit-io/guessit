@@ -1,0 +1,1477 @@
+# GuessIt
+
+> GuessIt is a python library that extracts as much information as possible from a video filename.
+
+---
+
+<!-- Home: https://guessit-io.github.io/guessit/ -->
+
+GuessIt
+=======
+
+[![Latest Version](https://img.shields.io/pypi/v/guessit.svg)](https://pypi.python.org/pypi/guessit)
+[![LGPLv3 License](https://img.shields.io/badge/license-LGPLv3-blue.svg)](https://github.com/guessit-io/guessit/blob/develop/LICENSE)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/guessit-io/guessit/ci.yml?branch=develop)](https://github.com/guessit-io/guessit/actions/workflows/ci.yml)
+[![Codecov](https://img.shields.io/codecov/c/github/guessit-io/guessit)](https://codecov.io/gh/guessit-io/guessit)
+[![semantic-release](https://img.shields.io/badge/%20%20%F0%9F%93%A6%F0%9F%9A%80-semantic--release-e10079.svg)](https://github.com/relekang/python-semantic-release)
+
+GuessIt is a python library that extracts as much information as
+possible from a video filename.
+
+It has a very powerful matcher that allows to guess properties from a
+video using its filename only. This matcher works with both movies and
+tv shows episodes.
+
+For example, GuessIt can do the following:
+
+    $ guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
+    For: Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi
+    GuessIt found: {
+        "title": "Treme",
+        "season": 1,
+        "episode": 3,
+        "episode_title": "Right Place, Wrong Time",
+        "source": "HDTV",
+        "video_codec": "Xvid",
+        "release_group": "NoTV",
+        "container": "avi",
+        "mimetype": "video/x-msvideo",
+        "type": "episode"
+    }
+
+Install
+-----
+
+Install GuessIt with [pip](https://pip.pypa.io/):
+
+```bash
+pip install guessit
+```
+
+Or add it to your project with [uv](https://docs.astral.sh/uv/):
+
+```bash
+uv add guessit
+```
+
+You can also run the CLI without installing it, with uvx:
+
+```bash
+uvx guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
+```
+
+You can also [install GuessIt from sources](./sources.md).
+
+Usage
+-----
+
+GuessIt can be used from the command line:
+
+```bash
+$ guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
+```
+
+Run `guessit --help` for the full list of options. Use `guessit -p` to list the
+properties GuessIt can detect and `guessit -V` to list their possible values.
+
+It can also be used as a python module:
+
+```python
+>>> from guessit import guessit
+>>> guessit('Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi')
+MatchesDict({'title': 'Treme', 'season': 1, 'episode': 3, 'episode_title': 'Right Place, Wrong Time', 'source': 'HDTV', 'video_codec': 'Xvid', 'release_group': 'NoTV', 'container': 'avi', 'mimetype': 'video/x-msvideo', 'type': 'episode'})
+
+```
+
+`MatchesDict` is a dict that keeps matches ordering.
+
+Command line options can be given as dict or string to the second argument. See
+the [API & options reference](./api.md) for the full API and every option.
+
+Configuration
+-------------
+
+Find more about Guessit configuration at [configuration page](./configuration.md).
+
+Support
+-------
+
+This project is hosted on [GitHub](https://github.com/guessit-io/guessit). Feel free to open an issue if you think you have found a bug or something is missing in guessit.
+
+Some filename shapes are inherently ambiguous to a structural parser; the ones guessit deliberately does not resolve are documented on the [known limitations page](./known-limitations.md).
+
+GuessIt relies on [Rebulk](https://github.com/Toilal/rebulk) project for pattern and rules registration.
+
+License
+-------
+
+GuessIt is licensed under the [LGPLv3 license](http://www.gnu.org/licenses/lgpl.html).
+
+---
+
+<!-- Properties: https://guessit-io.github.io/guessit/properties/ -->
+
+Properties
+==========
+
+Guessed values are cleaned up and given in a readable format which may not match exactly the raw filename.
+
+So, for instance,
+
+-   `DVDSCR` will be guessed as `source` = `DVD` + `other` = `Screener`
+-   `1920x1080` will be guessed as `screen_size` = `1080p`
+-   `DD5.1` will be guessed as `audio_codec` = `Dolby Digital` + `audio_channels` = `5.1`
+
+A machine-readable description of every property is available:
+
+-   `guessit.schema(options=None)` — a Python mapping of each property to its type,
+    cardinality and (for closed vocabularies) allowed values, for the effective
+    configuration. (`guessit.GUESSIT_SCHEMA`, the default-configuration snapshot, is
+    deprecated in favour of `schema()`.)
+-   `guessit.json_schema(options=None)` — the same information as a
+    [JSON Schema](https://json-schema.org/) (draft-07) describing guessit's output.
+    The default-configuration snapshot is shipped as `guessit/data/output-schema.json`.
+
+The frozen defaults are generated from the rules by `scripts/gen_schema.py`; a test
+fails if they drift. The list below is the human-friendly counterpart.
+
+Main properties
+---------------
+
+-   **type**
+
+    Type of the file.
+
+    -   `episode`, `movie`
+-   **title**
+
+    Title of movie or episode.
+
+-   **alternative\_title**
+
+    Other titles found for movie.
+
+-   **container**
+
+    Container of the file.
+
+    -   video / subtitle / info / torrent / nzb: `3g2`, `3gp`, `3gp2`, `asf`, `ass`, `avi`, `divx`, `flv`, `idx`, `iso`, `m4v`, `mk2`, `mk3d`, `mkv`, `mka`, `mov`, `mp4`, `mp4a`, `mpeg`, `mpg`, `nfo`, `nzb`, `ogg`, `ogm`, `ogv`, `qt`, `ra`, `ram`, `rm`, `srt`, `ssa`, `sub`, `torrent`, `ts`, `vob`, `wav`, `webm`, `wma`, `wmv`
+    -   archive (incl. split `.rNN` volumes): `rar`, `zip`, `7z`, `tar`, `gz`, `bz2`, `tgz`, `ace`, `arj`, `cbr`, `cbz`, `cb7`
+    -   image: `jpg`, `jpeg`, `png`, `gif`, `bmp`, `tbn`, `webp`
+-   **mimetype**
+
+    Mime type of the related container. Guessed values may vary based on OS native support of mime type.
+
+-   **date**
+
+    Date found in filename.
+
+-   **year**
+
+    Year of movie (or episode).
+
+-   **week**
+
+    Week number, from 1 to 52, of episode.
+
+-   **release\_group**
+
+    Name of (non)scene group that released the file.
+
+-   **website**
+
+    Name of website contained in the filename.
+
+-   **streaming\_service**
+
+    Name of the streaming service.
+
+    -   `A&E`, `ABC`, `ABC Australia`, `Adult Swim`, `Al Jazeera English`, `AMC`, `America's Test Kitchen`, `Amazon Prime`, `Animal Planet`, `AnimeLab`, `AOL`, `AppleTV`, `ARD`, `BBC iPlayer`, `BravoTV`, `Canal+`, `Cartoon Network`, `CBC`, `CBS`, `Channel 4`, `CHRGD`, `Cinemax`, `CNBC`, `Comedy Central`, `Comedians in Cars Getting Coffee`, `Country Music Television`, `Crackle`, `Crunchy Roll`, `CSpan`, `CTV`, `CuriosityStream`, `CWSeed`, `Daisuki`, `DC Universe`, `Deadhouse Films`, `DramaFever`, `Digiturk Diledigin Yerde`, `Discovery`, `DIY Network`, `Disney`, `Doc Club`, `DPlay`, `E!`, `ePix`, `El Trece`, `ESPN`, `Esquire`, `Family`, `Family Jr`, `Food Network`, `Fox`, `Freeform`, `FYI Network`, `Global`, `GloboSat Play`, `Hallmark`, `HBO Go`, `HBO Max`, `HGTV`, `History`, `Hulu`, `Investigation Discovery`, `IFC`, `iTunes`, `ITV`, `Knowledge Network`, `Lifetime`, `Motor Trend OnDemand`, `MBC`, `MSNBC`, `MTV`, `National Geographic`, `NBA TV`, `NBC`, `Netflix`, `NFL`, `NFL Now`, `NHL GameCenter`, `Nickelodeon`, `Norsk Rikskringkasting`, `OnDemandKorea`, `PBS`, `PBS Kids`, `Playstation Network`, `Pluzz`, `RTE One`, `SBS (AU)`, `SeeSo`, `Shomi`, `Showtime`, `Spike`, `Spike TV`, `Sportsnet`, `Sprout`, `Stan`, `Starz`, `Sveriges Television`, `SwearNet`, `Syfy`, `TBS`, `TFou`, `The CW`, `TLC`, `TubiTV`, `TV3 Ireland`, `TV4 Sweeden`, `TVING`, `TV Land`, `UFC`, `UKTV`, `Univision`, `USA Network`, `Velocity`, `VH1`, `Viceland`, `Viki`, `Vimeo`, `VRV`, `W Network`, `WatchMe`, `WWE Network`, `Xbox Video`, `Yahoo`, `YouTube Red`, `ZDF`
+
+Episode properties
+------------------
+
+-   **season**
+
+    Season number. (Can be a list if several are found)
+
+-   **episode**
+
+    Episode number. (Can be a list if several are found)
+
+-   **episode\_title**
+
+    Title of the episode.
+
+-   **absolute\_episode**
+
+    Absolute episode number, mainly used by anime for continuous numbering
+    across seasons. (Can be a list if several are found)
+
+-   **disc**
+
+    Disc number. (Can be a list if several are found)
+
+-   **episode\_count**
+
+    Total number of episodes.
+
+-   **season\_count**
+
+    Total number of seasons.
+
+-   **episode\_details**
+
+    Some details about the episode.
+
+    -   `Final`, `Pilot`, `Special`, `Unaired`
+-   **episode\_format**
+
+    Episode format of the series.
+
+    -   `Minisode`
+-   **part**
+
+    Part number of the video. (Can be a list if several are found)
+
+-   **version**
+
+    Version of the episode.
+
+    -   In anime fansub scene, new versions are released with tag `<episode>v[0-9]`.
+    -   Also applies to opening/ending credit sequences (e.g. `ED2v2`).
+-   **credits\_number**
+
+    Ordinal of an opening/ending credit sequence (see `Opening Credits` /
+    `Ending Credits` in `other`). Kept as a string because of the variant-letter
+    forms (e.g. `2` in `OP02`, `4a` in `OP4a`).
+
+Video properties
+----------------
+
+-   **source**
+
+    Source of the release
+
+    -   `Analog HDTV`, `Blu-ray`, `Camera`, `Digital Master`, `Digital TV`, `DVD`, `HD Camera`, `HD Telecine`, `HD Telesync`, `HD-DVD`, `HDTV`, `Pay-per-view`, `Satellite`, `Telecine`, `Telesync`, `TV`, `Ultra HD Blu-ray`, `Ultra HDTV`, `VHS`, `Video on Demand`, `Web`, `Workprint`
+-   **screen\_size**
+
+    Resolution of video.
+
+    -   `<width>x<height>`, `360i`, `360p`, `368p`, `480i`, `480p`, `540i`, `540p`, `576i`, `576p`, `720p`, `900i`, `900p`, `1080i`, `1080p`, `1440p`, `2160p`, `4320p`
+-   **aspect\_ratio**
+
+    Aspect ratio of video. Calculated using width and height from `screen_size`
+
+-   **width**
+
+    Pixel width parsed from an explicit `<width>x<height>` resolution. A
+    component used to compute `screen_size`; rarely emitted on its own.
+
+-   **height**
+
+    Pixel height parsed from the resolution. A component used to compute
+    `screen_size`; rarely emitted on its own.
+
+-   **scan\_type**
+
+    Scan type component of `screen_size`: `i` (interlaced) or `p` (progressive).
+
+-   **video\_codec**
+
+    Codec used for video.
+
+    -   `DivX`, `H.263`, `H.264`, `H.265`, `MPEG-2`, `RealVideo`, `VP7`, `VP8`, `VP9`,`Xvid`
+-   **video\_profile**
+
+    Codec profile used for video.
+
+    - `Baseline`, `High`, `High 10`, `High 4:2:2`, `High 4:4:4 Predictive`, `Main`, `Extended`, `Scalable Video Coding`, `Advanced Video Codec High Definition`, `High Efficiency Video Coding`
+
+-   **color\_depth**
+
+    Bit depth used for video.
+    -   `8-bit`, `10-bit`, `12-bit`
+-   **video\_api**
+
+    API used for the video.
+
+    -   `DXVA`
+-   **video\_bit\_rate**
+
+    Video bit rate (Mbps). Examples: `25Mbps` (`<BitRate [25Mbps]>`), `40Mbps` (`<BitRate [40Mbps]>`).
+
+    -   `[<guessit.BitRate>]` (object has `magnitude` and `units`)
+-   **frame\_rate**
+
+    Video frame rate (frames per second). Examples: `25fps` (`<FrameRate [25fps]>`), `60fps` (`<FrameRate [60fps]>`).
+
+    -   `[<guessit.FrameRate>]` (object has `magnitude` and `units`)
+
+Audio properties
+----------------
+
+-   **audio\_channels**
+
+    Number of channels for audio.
+
+    -   `1.0`, `2.0`, `5.1`, `7.1`
+-   **audio\_codec**
+
+    Codec used for audio.
+
+    -   `AAC`, `Dolby Atmos`, `Dolby Digital`, `Dolby Digital Plus`, `Dolby TrueHD`, `DTS`, `FLAC`, `LPCM`, `MP2`, `MP3`, `Opus`, `PCM`, `Vorbis`
+-   **audio\_profile**
+
+    The codec profile used for audio.
+
+    -   `Extended Surround`, `EX`, `High Efficiency`, `High Quality`, `High Resolution Audio`, `Low Complexity`, `Master Audio`
+-   **audio\_bit\_rate**
+
+    Audio bit rate (Kbps, Mbps). Examples: `448Kbps` (`<BitRate [448Kbps]>`), `1.5Mbps` (`<BitRate [1.5Mbps]>`).
+
+    -   `[<guessit.BitRate>]` (object has `magnitude` and `units`)
+
+Localization properties
+-----------------------
+
+-   **country**
+
+    Country(ies) of content. Often found in series, `Shameless (US)` for instance.
+
+    -   `[<babelfish.Country>]` (This class equals name and iso code)
+-   **language**
+
+    Language(s) of the audio soundtrack.
+
+    -   `[<babelfish.Language>]` (This class equals name and iso code)
+-   **subtitle\_language**
+
+    Language(s) of the subtitles.
+
+    -   `[<babelfish.Language>]` (This class equals name and iso code)
+
+Other properties
+----------------
+
+-   **bonus**
+
+    Bonus number.
+
+-   **bonus\_title**
+
+    Bonus title.
+
+-   **cd**
+
+    CD number.
+
+-   **cd\_count**
+
+    Total count of CD.
+
+-   **crc32**
+
+    CRC32 of the file.
+
+-   **proper\_count**
+
+    Number of `Proper` / `Repack` markers found (see `Proper` in `other`),
+    counting how many times the release was re-issued.
+
+-   **uuid**
+
+    Volume identifier (UUID).
+
+-   **volume**
+
+    Volume number for multi-volume releases (manga/anime/music box sets). Examples: `vol127`, `vol.3`, `volume 12`.
+
+-   **imdb\_id**
+
+    IMDb identifier found in the filename (e.g. `tt1234567`).
+
+-   **tmdb\_id**
+
+    TMDb identifier (e.g. `{tmdb-12345}`).
+
+-   **tvdb\_id**
+
+    TVDb identifier (e.g. `[tvdbid-12345]`).
+
+-   **size**
+
+    Size (MB, GB, TB). Examples: `1.2GB` (`<Size [1.2GB]>`), `430MB` (`<Size [430MB]>`).
+
+    -   `[<guessit.Size>]` (object has `magnitude` and `units`)
+-   **edition**
+
+    Edition of the movie.
+
+    -   `Alternative Cut`, `Collector`, `Criterion`, `Deluxe`, `Director's Cut`, `Director's Definitive Cut`, `Extended`, `Fan`, `Festival`, `IMAX`, `Remastered`, `Restored`, `Special`, `Limited`, `Theatrical`, `Ultimate`, `Uncensored`, `Uncut`, `Unrated`
+-   **film**
+
+    Film number of this movie.
+
+-   **film\_title**
+
+    Film title of this movie.
+
+-   **another**
+
+    Internal secondary tag (e.g. `Reencoded` found alongside a source) that is
+    always renamed to `other` before output. Advertised for completeness; it
+    does not appear as a standalone property in results.
+
+-   **other**
+
+    Other property will appear under this property.
+
+    -   `2in1`, `3D`, `Audio Fixed`, `Banner`, `Bonus`, `BT.2020`, `Classic`, `Clear Art`, `Clear Logo`, `Colorized`, `Complete`, `Converted`, `Cover`, `Creditless`, `Disc Art`, `Documentary`, `Dolby Vision`, `Dual Audio`, `East Coast Feed`, `Ending Credits`, `Extras`, `Fan Subtitled`, `Fanart`, `Fast Subtitled`, `Full HD`, `Hardcoded Subtitles`, `HD`, `HDR10`, `HDR10+`, `High Frame Rate`, `Hybrid`, `Variable Frame Rate`, `High Quality`, `High Resolution`, `Internal`, `Landscape`, `Line Dubbed`, `Line Audio`, `Logo`, `Mic Dubbed`, `Micro HD`, `Mux`, `NTSC`, `Obfuscated`, `Open Matte`, `Opening Credits`, `Original Aspect Ratio`, `Original Video`, `PAL`, `Poster`, `Preair`, `Proof`, `Proper`, `PS Vita`, `Read NFO`, `Region 5`, `Region C`, `Reencoded`, `Remux`, `Repost`, `Retail`, `Rip`, `Sample`, `Screener`, `SECAM`, `Standard Dynamic Range`, `Straight to Video`, `Sync Fixed`, `Thumbnail`, `Trailer`, `Ultra HD`, `Upscaled`, `Virtual Reality`, `West Coast Feed`, `Widescreen`, `XXX`
+
+---
+
+<!-- API & options: https://guessit-io.github.io/guessit/api/ -->
+
+# API and options
+
+GuessIt can be used from the command line or as a Python library. Both accept
+the same set of options — on the command line as flags, in Python as a dict (or
+a CLI-style string).
+
+## Command line
+
+```bash
+$ guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
+```
+
+Useful flags:
+
+- `--json` / `-j`, `--yaml` / `-y` — structured output.
+- `--advanced` / `-a` — include each match's raw span and position.
+- `--show-property <name>` / `-P` — print a single property value.
+- `--input-file <path>` / `-f` — read filenames from a UTF-8 text file.
+- `--properties` / `-p`, `--values` / `-V` — list what GuessIt can detect (see
+  [Discovering properties and values](#discovering-properties-and-values)).
+- `--schema`, `--json-schema` — print the property schema, or its
+  [JSON Schema](https://json-schema.org/) (draft-07), for the effective
+  configuration. Both honour `--json` / `--yaml` and reflect `--config`.
+
+Run `guessit --help` for the complete list.
+
+## Python API
+
+### `guessit(string, options=None)`
+
+Parse a filename or release name and return a `MatchesDict` — an ordered dict of
+the detected properties:
+
+```python
+>>> from guessit import guessit
+>>> guessit('Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi')
+MatchesDict({'title': 'Treme', 'season': 1, 'episode': 3, 'episode_title': 'Right Place, Wrong Time', 'source': 'HDTV', 'video_codec': 'Xvid', 'release_group': 'NoTV', 'container': 'avi', 'mimetype': 'video/x-msvideo', 'type': 'episode'})
+
+```
+
+A property whose value is a list keeps every match; `enforce_list` (below) forces
+every property to a list for uniform handling.
+
+### Passing options
+
+The second argument accepts either a dict or a command-line-style string. These
+are equivalent:
+
+```python
+guessit('Movie.2020.1080p.mkv', {'type': 'movie', 'excludes': ['screen_size']})
+guessit('Movie.2020.1080p.mkv', '--type movie --excludes screen_size')
+```
+
+Options coming from configuration files are merged with the ones passed here;
+see [Configuration](configuration.md) for the merge rules and the `pristine`
+override.
+
+### `GuessItApi`
+
+`guessit()` delegates to a shared default instance. Building your own instance
+lets you parse many names while reusing the compiled configuration. An instance
+keeps the merged options of the last 16 option sets it was called with, so
+alternating between a few option sets (for example a `type` hint per name) costs
+nothing after the first call of each. Option sets with a different
+`advanced_config` each need their own rules, and only the last 2 are kept.
+Calls from several threads each use their own options.
+
+The two limits are the `configured_cache_size` and `rule_set_cache_size`
+attributes; setting either to 0 disables the cache. `reset()` empties it, along
+with the loaded configuration.
+
+```python
+from guessit import GuessItApi
+
+api = GuessItApi()
+options = {'expected_title': ['The 100']}
+api.guessit('The 100', options)
+api.guessit('The 100 S01E01', options)  # reuses the cached configuration
+```
+
+### Discovering properties and values
+
+Several mechanisms expose what GuessIt can emit:
+
+- `properties(options=None)` — a dict mapping every property to the list of
+  values it can produce (empty list for free-form values).
+- `schema(options=None)` — a mapping of each property to its type, cardinality
+  and (for closed vocabularies) allowed values.
+- `json_schema(options=None)` — the same information as a
+  [JSON Schema](https://json-schema.org/) (draft-07).
+- `guessit.GUESSIT_SCHEMA` — **deprecated** (removed in a future major release;
+  use `schema()`): the frozen schema for the default configuration, i.e. what
+  `schema()` returns with no options. `guessit/data/output-schema.json` is its
+  JSON Schema counterpart.
+- On the command line, `guessit -p` lists the properties, `guessit -V` lists
+  their possible values, and `guessit --schema` / `guessit --json-schema` print
+  the two schema forms.
+
+For example:
+
+```python
+>>> from guessit import properties
+>>> 'Blu-ray' in properties()['source']
+True
+
+```
+
+`schema()` and `json_schema()` are **configuration-aware**: a property's type and
+cardinality are configuration invariants (taken from the frozen `GUESSIT_SCHEMA`),
+but the closed-vocabulary enums reflect the configuration you pass, so a custom
+`advanced_config` value shows up in the returned schema:
+
+```python
+>>> from guessit import schema
+>>> options = {'advanced_config': {'streaming_service': {'MyOwnTV': 'myowntv'}}}
+>>> 'MyOwnTV' in schema(options)['streaming_service']['enum']
+True
+
+```
+
+`properties()`, `schema()`, `json_schema()` and `suggested_expected()` are all
+exported from the top-level `guessit` package and are also available as methods on
+`GuessItApi`. The `GUESSIT_SCHEMA` constant remains exported for backward
+compatibility but is deprecated in favour of `schema()`.
+
+### `suggested_expected(titles)`
+
+Given an iterable of known titles, return the subset that GuessIt would
+mis-parse into extra properties — good candidates to feed back as
+`expected_title`:
+
+```python
+>>> from guessit import suggested_expected
+>>> suggested_expected(['OSS 117', 'The 100', 'Normal Movie Title'])
+['The 100']
+
+```
+
+Here `The 100` is otherwise read as season 1 / episode 0; declaring it as an
+expected title fixes the guess:
+
+```python
+guessit('The 100', {'expected_title': ['The 100']})
+# -> title 'The 100', type 'movie'
+```
+
+## Options reference
+
+Command-line flags map to dict keys by replacing `-` with `_` (e.g.
+`--allowed-languages` → `allowed_languages`). Options that take several values
+can be repeated on the command line and are lists in the dict form.
+
+### Naming
+
+- **`type`** (`-t`) — force the file type, `movie` or `episode`, instead of
+  guessing it.
+- **`name_only`** (`-n`) — treat the whole string as a name, so `/` and `\` are
+  ordinary separators rather than path boundaries.
+- **`date_year_first`** (`-Y`) / **`date_day_first`** (`-D`) — disambiguate a
+  short date by fixing whether the leading digits are the year or the day.
+- **`episode_prefer_number`** (`-E`) — parse `serie.213.avi` as episode 213
+  rather than season 2 / episode 13.
+- **`expected_title`** (`-T`) — titles that must be parsed verbatim, protecting
+  titles that would otherwise be split into properties (see
+  [`suggested_expected`](#suggested_expectedtitles)).
+- **`expected_group`** (`-G`) — release-group names to always recognise.
+- **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — restrict the
+  recognised languages / countries (see [Languages](languages.md)).
+- **`includes`** / **`excludes`** — restrict detection to, or skip, the named
+  properties.
+
+### Output shaping
+
+- **`single_value`** (`-s`) — keep only the first value found for each property.
+- **`enforce_list`** (`-l`) — wrap every value in a list, even single ones.
+- **`output_input_string`** (`-i`) — add the original `input_string` to the
+  result.
+
+### Configuration
+
+- **`config`** (`-c`), **`no_user_config`**, **`no_default_config`** — control
+  which configuration files are loaded. See [Configuration](configuration.md).
+
+---
+
+<!-- Sources: https://guessit-io.github.io/guessit/sources/ -->
+
+Getting the source code
+=======================
+
+GuessIt is actively developed on [GitHub](https://github.com/guessit-io/guessit).
+
+You can either clone the public repository:
+
+    $ git clone https://github.com/guessit-io/guessit.git
+
+Download the [tarball](https://github.com/guessit-io/guessit/tarball/main):
+
+    $ curl -L https://github.com/guessit-io/guessit/tarball/main -o guessit.tar.gz
+
+Or download the [zipball](https://github.com/guessit-io/guessit/zipball/main):
+
+    $ curl -L https://github.com/guessit-io/guessit/zipball/main -o guessit.zip
+
+Once you have a copy of the source, you can install it into your site-packages folder like that:
+
+    $ uv pip install .
+
+or set up a development environment (creates a virtualenv and installs the dev/test dependencies) like that:
+
+    $ uv sync
+
+---
+
+<!-- Configuration: https://guessit-io.github.io/guessit/configuration/ -->
+
+# Configuration files
+
+Guessit supports configuration through configuration files.
+
+Default configuration file is bundled inside guessit package from
+[config/options.json][] file.
+
+It is possible to disable the default configuration with
+`--no-default-config` option, but you have then to provide a full
+configuration file based on the default one.
+
+Configuration files are loaded from the following paths:
+
+> -   `~/.guessit/options.(json|yml|yaml)`
+> -   `~/.config/guessit/options.(json|yml|yaml)`
+
+It is also possible to disable those user configuration files with
+`no-user-config` option.
+
+Additional configuration files can be included using the `-c`/`--config`
+option.
+
+As many configuration files can be involved, they are deeply merged to
+keep all values inside the effective configuration. The options passed
+programmatically to `guessit()` are merged last, on top of the files.
+
+# Merging and overriding values
+
+Merging keeps values from every source rather than replacing them:
+
+> -   scalar values (string, number, boolean) are replaced by the later source;
+> -   list values are concatenated (the later values are appended to the
+>     existing ones, skipping duplicates);
+> -   dict values are deeply merged, key by key.
+
+Because lists are concatenated, you cannot override a list option (such as
+`allowed_countries` or `allowed_languages`) simply by providing a new list:
+your values are added to the defaults instead of replacing them.
+
+```python
+>>> from guessit import guessit
+>>> guessit('SS-GB.S01E01.1080p.x265-MeGusta.mkv', {'allowed_countries': []})['country']
+<Country [GB]>
+
+```
+
+To drop the inherited value before merging, use the `pristine` option. Set it
+to `True` to reset the whole configuration, or to a list of option names to
+reset only those:
+
+```python
+>>> guessit('SS-GB.S01E01.1080p.x265-MeGusta.mkv',
+...         {'pristine': ['allowed_countries'], 'allowed_countries': []})['title']
+'SS-GB'
+
+```
+
+`pristine` is applied per source, resetting the matching options accumulated
+from the previous sources before the current one is merged in. It is available
+in configuration files and in the programmatic options, but not as a
+command-line flag.
+
+# Advanced configuration
+
+Configuration files contains all options available through the command
+line, but also an additional one named `advanced_config`.
+
+This advanced configuration contains all internal parameters and they
+are exposed to help you tweaking guessit to better fit your needs.
+
+If no `advanced_config` is declared through all effective configuration
+files, the default one will be used even when `--no-default-config` is
+used.
+
+We're willing to keep it backwards compatible, but in order to enhance
+Guessit, these parameters might change without prior notice.
+
+## What you can tune
+
+`advanced_config` is a nested dict, grouped by property. The complete set of
+keys and default values lives in [config/options.json][]; the sections you are
+most likely to tweak are:
+
+> -   `common_words` — short words ignored as noise anywhere in the name.
+> -   `episodes` — season/episode markers and ranges, including the per-language
+>     keywords behind the [supported languages](languages.md).
+> -   `language` — synonyms, prefixes and suffixes for spoken/subtitle language tags.
+> -   `title` — `articles` and `title_stop_words` used when isolating the title.
+> -   `streaming_service` — mapping of each service name to the tags that trigger it.
+> -   `release_group` — `forbidden_names` and `ignored_seps` when isolating the group.
+> -   `screen_size` — `frame_rates`, the interlaced/progressive tags and the
+>     `min_ar`/`max_ar` aspect-ratio bounds.
+> -   `website` — `safe_tlds`, `safe_subdomains` and prefixes used to detect a website.
+
+## Overriding advanced values
+
+`advanced_config` follows the same [merge rules](#merging-and-overriding-values)
+as the rest of the configuration: nested dicts are deep-merged, and lists are
+concatenated.
+
+Adding to a mapping (deep-merge) — register a streaming service:
+
+```python
+>>> from guessit import guessit
+>>> options = {'advanced_config': {'streaming_service': {'MyTV': ['mytv']}}}
+>>> guessit('Show.S01E01.MYTV.WEB-DL.mkv', options)['streaming_service']
+'MyTV'
+
+```
+
+Adding to a list (concatenation) — stop a token from being read as the release group:
+
+```python
+>>> options = {'advanced_config': {'release_group': {'forbidden_names': ['mygroup']}}}
+>>> 'release_group' in guessit('Show.S01E01.x264-mygroup.mkv', options)
+False
+
+```
+
+To replace a default list instead of appending to it, reset it first with the
+`pristine` option, exactly as for top-level options.
+
+  [config/options.json]: https://github.com/guessit-io/guessit/blob/main/guessit/config/options.json/
+
+---
+
+<!-- Languages: https://guessit-io.github.io/guessit/languages/ -->
+
+# Supported languages
+
+GuessIt handles two independent notions of "language".
+
+## Season / episode keywords
+
+Beyond English, GuessIt recognises season and episode markers written in
+several languages, in both `keyword number` and `number keyword` order
+(e.g. `Temporada 2` and `2ª Temporada`, `Сезон 3` and `3 сезон`), as well as
+the compact `T02E22` / `T01XE08` form:
+
+| Language | Season | Episode |
+|---|---|---|
+| English | `season`, `seasons` | `episode(s)`, `ep`, `eps` |
+| French | `saison`, `saisons` | `épisode(s)` |
+| Dutch | `seizoen` | `aflevering`, `afl` |
+| German | `staffel` (also `2. Staffel`) | `folge` |
+| Spanish / Portuguese | `temporada(s)`, `tem`, `temp` (with ordinals `1ª`/`04ª`/`3º`) | `capítulo(s)`, `episodio(s)` |
+| Italian | `stagione` | `episodio` |
+| Polish | `sezon` | `odcinek` |
+| Romanian | `sezonul` | `episodul` |
+| Hungarian | `2. évad` | `5. rész` |
+| Scandinavian | `säsong`, `sesong`, `sæson` | `avsnitt` |
+| Russian | `сезон` (incl. `5-й сезон`, `Сезон №9`) | `серия`, `серии`, `эпизод` |
+| Turkish | `sezon` | `bölüm` |
+| Japanese / Chinese | `第…季`, `シーズン…`, `…期` | `第…話`, `第…集` |
+
+Episode numbers are also detected for the plain English `episode` spelling
+regardless of the title's language. These keyword lists are configurable — see
+the [configuration docs](configuration.md).
+
+## Spoken / subtitle language
+
+The `language` and `subtitle_language` properties detect the audio and subtitle
+language from tags such as `VOSTFR`, `MULTi`, `ITA`, `ENG`, … and resolve them
+through [babelfish](https://github.com/Diaoul/babelfish), which covers
+essentially every ISO 639 language. Use the `allowed_languages` option to
+restrict the recognised set.
+
+---
+
+<!-- Known limitations: https://guessit-io.github.io/guessit/known-limitations/ -->
+
+# Known limitations
+
+GuessIt extracts metadata from a filename using **structural pattern matching only** — it has no
+catalogue, no network lookup and no per-title knowledge. A few filename shapes are genuinely
+ambiguous to a structural parser: the same characters can legitimately be either a real title /
+episode-title word or a property value, and no local signal reliably tells them apart.
+
+This page documents those cases as a deliberate record. Each one was investigated and closed as
+**Won't fix** — not because it is wrong to want the better result, but because every attempted fix
+either required external knowledge guessit does not have, or regressed a larger, well-anchored set
+of real-world filenames. They are kept here so the history is not lost and so the tool can evolve if
+a safe solution is ever found.
+
+!!! note
+    If you control the input, the ambiguity usually disappears with one extra token (an explicit
+    release year, an `SxxExx` marker, …) or with the `expected_title` / `type` options. The examples
+    below are the *bare* forms where guessit has nothing else to go on.
+
+## A title or episode-title word consumed as a property
+
+A token that is genuinely part of the (episode) title also happens to be a recognised
+`other` / `proper` / `edition` / … keyword. When that word sits **inside a multi-word title**, the
+property match wins and truncates the title.
+
+The narrow, unambiguous variant — a title made of a **single leading article** (`The`) followed by
+the keyword — *is* handled (`The.Convert.2024` → title `The Convert`; `Chapter.19.The.Convert` →
+episode_title `The Convert`, see `ExtendLoneArticleTitle`). The general mid-title case is not.
+
+### #743 — `Convert` in a multi-word episode title
+
+```text
+The.Mandalorian.S03E03.Chapter.19.The.Convert.2160p.WEB-DL.DDP5.1.HEVC-Group
+  episode_title: "Chapter 19 The"   other: "Converted"      (wrong)
+  wanted -> episode_title: "Chapter 19 The Convert"  (no other)
+```
+
+### #746 — `Real` in an episode title
+
+```text
+Schmigadoon.S02E04.Something.Real.1080p.ATVP.WEB-DL.DDP5.1.H.264-NOGRP
+  episode_title: "Something"   other: "Proper"             (wrong)
+  wanted -> episode_title: "Something Real"  (no other)
+```
+
+**Root cause.** `Converted` (`CONVERT`) and `Real`/`Proper` are `has-neighbor` `other` keywords. With
+a neighbour present they match wherever they appear, including mid-title.
+
+**Why Won't fix.** A broadening that merged such words back into the title was tried and **reverted
+(PR #838)** because it broke legitimate detection. The behaviour is now locked by regression anchors
+(`episodes.yml`): `Game.of.Thrones.S01E09.Baelor.The.Real.1080p` must stay `other: Proper`, and
+`Better.Call.Saul.S04E10.Winner.The.Internal.1080p` must stay `other: Internal`. Capitalisation does
+not discriminate either: the corpus *wants* lower-case `hdtv.real.proper` to be `Proper`, so an
+"upper-case `REAL` only" rule would regress those.
+
+**A future fix** would need to weigh "is this word a release tag here?" against the surrounding
+title shape with much more context than a single neighbour — most reliably with title knowledge
+guessit does not hold.
+
+## A number misread as a season / episode
+
+Bare numbers next to an episode are the hardest class. `S01E02` followed by a number can be a
+multi-episode range (`S01E01.02.03`) or an episode title starting with a digit (`S01E02.3 Kings`);
+a 4-digit number can be a year, an absolute episode, or — structurally — a `season+episode` split.
+Guessit resolves these with consecutiveness / position heuristics that are correct for the bulk of
+the corpus but wrong for the cases below.
+
+### #752 — leading digit of an episode title joined as a range
+
+```text
+Show.Name.1969.S01E02.3.Kings.1080p.DDP5.1.H.264
+  episode: [2, 3]   episode_title: "Kings"                 (wrong)
+  wanted -> episode: 2   episode_title: "3 Kings"
+```
+
+The `SxxExx` chain extends across a weak `.` separator to the **consecutive** number `3`
+(gap ≤ `max_range_gap + 1`). With a non-consecutive digit it already does the right thing —
+`S01E02.5.Kings` → episode `2`, episode_title `5 Kings`. Telling `S01E02.3.Kings` (title) apart from
+`S01E02.03` (range) needs to know `Kings` is a title, which is the same ambiguity as #743/#746.
+
+### #948 — a half-episode number
+
+```text
+[GroupName].Show.Name.-.02.5.(Special).[BD.1080p]
+  episode: 2   episode_title: "5"   episode_details: Special
+  wanted -> a single "episode 2.5" notion
+```
+
+`02.5` numbers a special sitting between episodes 2 and 3. Episode numbers are integers, so the
+fractional part has nowhere to go: guessit keeps it out of the numbering — it is neither a second
+episode nor a range — and it falls back to the episode title. Carrying it would need a new property,
+or a non-integer `episode` every consumer of the schema would have to follow.
+
+### #744 — episode title made of numbers and hyphens
+
+```text
+Ted.Lasso.S03E03.4-5-1.1080p.ATVP.WEB-DL.DDP5.1.H.264-Group
+  episode: [3, 4, 5]   episode_title: "1"                  (wrong)
+  wanted -> episode: 3   episode_title: "4-5-1"
+```
+
+`4-5` is read as an episode range (`-` is a range separator) joined to `E03`. There is no structural
+signal that `4-5-1` is a title (a football formation) rather than a range.
+
+### #747 — single-digit leading episode number (anime)
+
+```text
+5. Nanatsu no Taizai - The Seven Deadly Sins [1080 Hi10p AAC][kuchikirukia].mkv
+  title: "5 Nanatsu no Taizai"   type: movie               (wrong)
+  wanted -> episode: 5   title: "Nanatsu no Taizai"
+```
+
+A **two-digit** leading number works (`22. Nanatsu …` → episode `22`); a bare **single** digit is
+deliberately not treated as an episode (the single-digit weak pattern requires a `vN` version
+suffix). Enabling a bare leading single digit as an episode would mis-read a large number of real
+titles that legitimately start with a digit.
+
+### #772 — a folder's episode range overrides the file's episode
+
+```text
+[Erai-raws] Great Teacher Onizuka - 01~43 [480p][Multiple Subtitle]/[Erai-raws] Great Teacher Onizuka - 11 [480p].mkv
+  episode: [1, 43]                                          (wrong)
+  wanted -> episode: 11
+```
+
+The folder's `01~43` (a season-pack range) and the file's `11` are both *weak* episodes (no
+`SxxExx`). The filename's `11` is dropped because the folder filepart carries more matches overall
+and is treated as the more authoritative part. Making the filename win on a weak-vs-weak tie breaks
+the opposite, equally valid anchor where a more complete parent `SxxExx` must override a sample clip
+in a subdirectory (`Westworld.S02E03…/sample/Westworld.S01E01.sample.mkv` → `S02E03`).
+
+### #774 — a future year in the title read as season/episode
+
+```text
+Blade Runner 2049.HDRip.XviD.AC3-EVO.avi
+  season: 20   episode: 49   title: "Blade Runner"         (wrong)
+  wanted -> title: "Blade Runner 2049"   (year 2017, from the real release)
+```
+
+`2049` is part of the **title**. It is not a valid year (`valid_year` accepts `1900 ≤ y ≤ 2035`) and
+structurally matches a `season+episode` split (`20`/`49`). When the real release year is present the
+result is correct (`Blade.Runner.2049.2017…` → title `Blade Runner 2049`); without it there is no
+local signal that `2049` is title text. As the reporter notes, disambiguating this reliably needs an
+external database (e.g. IMDb).
+
+### #373 — a title starting with `NxN`
+
+```text
+3x3 Eyes (1991)/Season 2/3x3 Eyes - 2x01 - Descent.mkv
+  season: 3   episode: [3, 1]   title: "Eyes"             (wrong)
+  wanted -> title: "3x3 Eyes"   season: 2   episode: 1
+```
+
+The leading `3x3` of the title *3×3 Eyes* is byte-for-byte a `season x episode` marker. Nothing
+local says it is title text rather than `S03E03`.
+
+### #533 — a bare trailing number
+
+```text
+One Piece - 720
+  season: 7   episode: 20                                 (one reading)
+  wanted -> episode: 720  *or*  screen_size: 720p  (depending on intent)
+```
+
+A trailing `720` is simultaneously a plausible `720p` resolution, an absolute episode `720`, and a
+`7x20` season/episode. guessit picks one (`7x20`); the choice is anchored by a fixture but cannot be
+"correct" for every release. Add the missing `p` (`720p`) or an `Exx` marker to disambiguate.
+
+### #693 — a bare resolution or duration number read as season/episode
+
+```text
+Gladiator.EXTENDED.2000.720.BrRip.264.YIFY   -> season: 7   episode: 20    (wrong)
+Gladiator.EXTENDED.2000.1080.BrRip.264.YIFY  -> season: 10  episode: 80    (wrong)
+Aliens DVD Silver Box Set 131 Min            -> season: 1   episode: 31    (wrong)
+  wanted -> no season/episode (these are movies)
+```
+
+The same shape as #533: a bare `720` / `1080` (resolution without the `p`) or a stray duration
+(`131 Min`) is structurally a `season+episode` split (`7x20`, `10x80`, `1x31`). Nothing local marks
+them as a resolution or a runtime. The related **frame-rate** form *is* handled — `Gladiator 23.976
+FPS` correctly yields `frame_rate: 23.976fps` because the `FPS` suffix disambiguates it.
+
+A **video codec** sitting in the same tag block does disambiguate it, and is handled since #933:
+`Les.Profs.2013.FRENCH.AC3.1080.x264-Ox` yields `screen_size: 1080p` + `video_codec: H.264`. The
+cases above have no such neighbour — `BrRip.264` is a stray number, not an `x264` codec token. A
+codec quoted in its own group stays neutral, so an absolute episode number survives it
+(`[Group] One Piece - 1080 [x264].mkv` -> `episode: 1080`).
+
+### #637 — a one-letter title followed by a number
+
+```text
+E.60.2020.02.16.Remembering.Coach.Alto.720p.ESPN.WEB-DL.AAC2.0.H.264-KiMCHi.mkv
+  title: "E"   episode: 60                                 (wrong)
+  wanted -> title: "E 60"   (the show "E:60", with no episode)
+```
+
+The show *E:60* is released as `E.60` (the `:` is illegal in filenames). A single-letter token
+followed by a one/two-digit number is byte-for-byte a `title + episode` shape; there is no local
+signal that `E 60` is the whole title rather than episode `60` of a show called `E`.
+
+## Anime titles containing a ` - ` separator
+
+```text
+[HorribleSubs] Garo - Vanishing Line - 01 [1080p].mkv
+  title: "Garo"   alternative_title: "Vanishing Line"     (#524, #670)
+  wanted -> title: "Garo - Vanishing Line"   episode: 1
+```
+
+` - ` is guessit's title / alternative-title separator, but many anime *names* contain a literal
+` - ` (`Garo - Vanishing Line`, `Uma Musume - Pretty Derby`). There is no structural way to tell a
+name-internal dash from a real title/alt-title boundary, so the name is split. These are anchored by
+fixtures as the accepted behaviour.
+
+### #690 — `Season N - M` read as a season range
+
+```text
+[Golumpa] Re ZERO -Starting Life in Another World- Season 2 - 15 [CR-Dub 1080p x264].mkv
+  season: [2, 3, …, 15]                                    (wrong)
+  wanted -> season: 2   episode: 15
+```
+
+`Season N - M` is read as the season range `N`→`M`. This is **not** safely fixable because the very
+same shape is a legitimate season *pack* elsewhere in the corpus — `Coupling Season 1 - 4 Complete
+DVDRip/…` is anchored as season `1`→`4`. Nothing structural distinguishes "season 2, episode 15"
+from "seasons 2 through 15"; the dashes inside the *Re:ZERO* title only make the ambiguity more
+visible. Use an explicit `SxxExx` (`S02E15`) to disambiguate.
+
+## A leading language / country code consumed from the title
+
+```text
+HI.SCORE.GIRL.II.S01E01-E09.Blu-ray.MKV.h264.1080p.FLAC2.0-SonicBoom
+  language: hi   title: "SCORE GIRL II"                    (#660, wrong)
+  wanted -> title: "HI SCORE GIRL II"   (the show "High Score Girl")
+```
+
+`HI` is the ISO-639 code for Hindi, and it sits where a language tag legitimately can. The show
+*HI SCORE GIRL* (stylised *High Score Girl*) opens with that exact token, so the language match eats
+the first title word. This is the same class as the `Us` / country case (#739): a short token that
+is simultaneously a valid code and a real title word, with no local signal to tell them apart. The
+`expected_title` option (`HI SCORE GIRL`) resolves it at call time.
+
+## Release group boundaries
+
+The release group is the trailing token after the final dash, disambiguated from titles and
+properties heuristically. A few shapes defeat the heuristic.
+
+### #530 — a group name placed *before* the title
+
+```text
+avchd-modern.family.s02e01.720p.bluray.x264.mkv
+  title: "modern family"                                  (no release_group)
+  wanted -> release_group: "avchd"
+```
+
+A handful of scene groups prefix their name to the filename. guessit only looks for the group at the
+**end**; a leading `avchd-` is indistinguishable from a title word without an explicit per-group
+allow-list (which the project deliberately does not maintain).
+
+### #356 — episode-title words swallowed by a greedy release group
+
+```text
+National.Geographic.Documentaries.S2016E15.720p.HDTV.x264.Mammoth.Back.from.the.Dead-DHD.mkv
+  release_group: "Mammoth.Back.from.the.Dead-DHD"         (wrong)
+  wanted -> episode_title: "Mammoth Back from the Dead"   release_group: "DHD"
+```
+
+Text between the video codec and the trailing `-DHD` has no marker telling guessit where the episode
+title ends and the release group begins, so the whole run is taken as the group.
+
+### #236 / #248 — an indexer suffix kept in the release group
+
+```text
+Hannibal.S03E13.720p.HDTV.x264-KILLERS[rarbg]   -> release_group: "KILLERS[rarbg]"
+Some.Show.S01E01.720p.HDTV.x264-UAV[rartv]      -> release_group: "UAV[rartv]"
+```
+
+The bracketed indexer tag (`[rarbg]`, `[rartv]`) is **kept by design** — guessit cannot know whether
+brackets after the group are an indexer stamp or part of the group's actual name, and stripping them
+unconditionally would corrupt groups that legitimately use brackets. This is anchored by fixtures
+(`SADPANDA[rarbg]`, `BTW[rartv]`, …); downstream consumers that need the bare group should strip a
+known indexer suffix themselves.
+
+### #496 — a `www`-prefixed website
+
+```text
+The.Path_.2x10.HDTV_.XviD_.www_.DivxTotaL.com_.avi
+  website: "DivxTotaL.com"   release_group: "www"         (wrong)
+  wanted -> website: "www.DivxTotaL.com"   (no release_group)
+```
+
+The `www` is split from the website it belongs to and left dangling as a release group.
+
+## Title text is normalised, never rewritten
+
+```text
+The Devils Backbone (2001).avi
+  title: "The Devils Backbone"                            (no apostrophe)
+  wanted -> title: "The Devil's Backbone"   (#508)
+```
+
+guessit cleans separators and casing but never edits the **words** of a title — it has no dictionary
+or catalogue, so it cannot restore a missing apostrophe, fix a typo, or expand an abbreviation. The
+returned title is faithful to the filename's characters; correcting orthography is a job for a
+downstream lookup against a real title database.
+
+## A date-shaped title read as a date
+
+```text
+19-2.2014.S03E01.GERMAN.720p.HDTV.x264-ACED
+  date: 2014-02-19   title: (none)                        (#494)
+  wanted -> title: "19-2"   year: 2014
+```
+
+The show *19-2* produces `19-2.2014`, which is a valid `DD-M.YYYY` date. A title that is itself a
+date-like number is structurally indistinguishable from an actual date; date detection wins.
+
+```text
+Jackass.2.5.2007.DVDRip.x264.AC3-DEEP
+  date: 2007-05-02   type: episode   title: "Jackass"     (#963)
+  wanted -> title: "Jackass 2.5"   year: 2007   type: movie
+```
+
+A decimal sequel or version number (`2.5`, `3.0.1.11`, `1.2.3`) followed by the year reads as an
+unpadded `D.M.YYYY` date, the same shape as a daily show named `Show.2.5.2024`. With `type=movie`,
+a dotted pair of single, unpadded digits is read as a decimal number instead, which settles it.
+
+## A yearless `COMPLETE` film typed as a series
+
+```text
+The.Matrix.COMPLETE.BLURAY-GRP
+  type: episode                                           (#953)
+  wanted -> type: movie
+
+Lord.of.the.Rings.Trilogy.COMPLETE.BLURAY-GRP
+  type: episode                                           (#953)
+  wanted -> type: movie
+```
+
+`other: Complete` marks two unrelated things: a complete **run** of a series, and a complete
+**disc** of a film. The only local signal separating them is the year — a run spanning several
+years carries none, a film carries its own — so a yearless `COMPLETE` is read as a series. A film
+whose filename omits its release year, and a box set of films, therefore fall on the wrong side.
+Adding the year (`The.Matrix.1999.COMPLETE.BLURAY-GRP`) or `type=movie` settles it.
+
+## How these could be revisited
+
+Most of the cases above share one root: they need to know whether an ambiguous token is *content*
+(title / episode title) or *metadata*. Promising directions, none of them free:
+
+- **User hints** — `expected_title`, `type=movie|episode`, or a future "release year is before N"
+  hint already resolve several of these at call time.
+- **A title corpus / optional lookup** — an opt-in catalogue would settle #743, #746, #752 and #774
+  directly, at the cost of guessit's "no network, no data" promise.
+- **Smarter title-shape scoring** — weighing a property match against the surrounding title context
+  (word count, capitalisation, neighbours on both sides) rather than a single neighbour, validated
+  against the full YAML corpus to avoid re-introducing the PR #838 regressions.
+- **Configurable scene-group lists** — an opt-in allow-list of prefix groups (#530) or indexer
+  suffixes (#236, #248) would let consumers tighten release-group detection without changing the
+  default heuristics.
+
+Contributions exploring these are welcome — please validate against the entire `guessit/test/*.yml`
+corpus, since the regression anchors there are what make these cases hard.
+
+---
+
+<!-- Migration (2.x to 3.x): https://guessit-io.github.io/guessit/migration2to3/ -->
+
+Migration
+=========
+
+Guessit 3 has introduced breaking changes from previous versions. You can find in this file all information required to perform a migration from previous version `2.x`.
+
+API
+---
+
+No changes.
+
+Properties
+----------
+
+Some properties have been renamed.
+
+-   `format` is now `source`.
+
+Values
+------
+
+The major changes in GuessIt 3 are around the values. Values were renamed in order to keep consistency and to be more intuitive. Acronyms are uppercase (e.g.: `HDTV`). Names follow the official name (e.g.: `Blu-ray`). Words have only the first letter capitalized (e.g.: `Camera`) except prepositions (e.g.: `on`) which are all lowercase.
+
+The following values were changed:
+
+### `source` (former `format` property)
+
+-   `Cam` is now `Camera` or `HD Camera`
+-   `Telesync` is now `Telesync` or `HD Telesync`
+-   `PPV` is now `Pay-per-view`
+-   `DVB` is now `Digital TV`
+-   `VOD` is now `Video on Demand`
+-   `WEBRip` is now `Web` with additional property `other: Rip`
+-   `WEB-DL` is now `Web`
+-   `AHDTV` is now `Analog HDTV`
+-   `UHDTV` is now `Ultra HDTV`
+-   `HDTC` is now `HD Telecine`
+
+### `screen_size`
+
+-   `360i` was added.
+-   `480i` was added.
+-   `576i` was added.
+-   `900i` was added.
+-   `4K` is now `2160p`
+-   `4320p` was added.
+
+### `video_codec`
+
+-   `h264` is now `H.264`
+-   `h265` is now `H.265`
+-   `Mpeg2` is now `MPEG-2`
+-   `Real` is now `RealVideo`
+-   `XviD` is now `Xvid`
+
+### `video_profile`
+
+-   `BP` is now `Baseline`.
+-   `HP` is now `High`.
+-   `XP` is now `Extended`.
+-   `MP` is now `Main`.
+-   `Hi422P` is now `High 4:2:2`.
+-   `Hi444PP` is now `High 4:4:4 Predictive`.
+-   `High 10` was added.
+-   `8bit` was removed. `8bit` is detected as `color_depth: 8-bit`
+-   `10bit` was removed. `10bit` is detected as `color_depth: 10-bit`
+
+### `audio_codec`
+
+-   `DTS-HD` was added.
+-   `AC3` is now `Dolby Digital`
+-   `EAC3` is now `Dolby Digital Plus`
+-   `TrueHD` is now `Dolby TrueHD`
+-   `DolbyAtmos` is now `Dolby Atmos`.
+
+### `audio_profile`
+
+-   `HE` is now `High Efficiency`.
+-   `LC` is now `Low Complexity`.
+-   `HQ` is now `High Quality`.
+-   `HDMA` is now `Master Audio`.
+
+### `edition`
+
+-   `Collector Edition` is now `Collector`
+-   `Special Edition` is now `Special`
+-   `Criterion Edition` is now `Criterion`
+-   `Deluxe Edition` is now `Deluxe`
+-   `Limited Edition` is now `Limited`
+-   `Theatrical Edition` is now `Theatrical`
+-   `Director's Definitive Cut` was added.
+
+### `episode_details`
+
+-   `Oav` and `Ova` were removed. They are now `other: Original Animated Video`
+-   `Omake` is now `Extras`
+-   `Final` was added.
+
+### `other`
+
+-   `Rip` was added. E.g.: `DVDRip` will output `other: Rip`
+-   `DDC` was removed. `DDC` is now `edition: Director's Definitive Cut`
+-   `CC` was removed. `CC` is now `edition: Criterion`
+-   `FINAL` was removed. `FINAL` is now `episode_details: Final`
+-   `Original Animated Video` was added.
+-   `OV` is now `Original Video`
+-   `AudioFix` is now `Audio Fixed`
+-   `SyncFix` is now `Sync Fixed`
+-   `DualAudio` is now `Dual Audio`
+-   `Fansub` is now `Fan Subtitled`
+-   `Fastsub` is now `Fast Subtitled`
+-   `FullHD` is now `Full HD`
+-   `UltraHD` is now `Ultra HD`
+-   `mHD` and `HDLight` are now `Micro HD`
+-   `HQ` is now `High Quality`
+-   `HR` is now `High Resolution`
+-   `LD` is now `Line Dubbed`
+-   `MD` is now `Mic Dubbed`
+-   `Low Definition` was added.
+-   `LiNE` is now `Line Audio`
+-   `R5` is now `Region 5`
+-   `Region C` was added.
+-   `ReEncoded` is now `Reencoded`
+-   `WideScreen` is now `Widescreen`
+
+---
+
+<!-- Migration (1.x to 2.x): https://guessit-io.github.io/guessit/migration/ -->
+
+Migration
+=========
+
+Guessit 2 has been rewritten from scratch. You can find in this file all information required to perform a migration from previous version `0.x` or `1.x`.
+
+API
+---
+
+`guess_video_info`, `guess_movie_info` and `guess_episode_info` have been removed in favor of a unique function `guessit`.
+
+Example:
+
+```python
+>>> from guessit import guessit
+>>> guessit('Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi')
+MatchesDict({'title': 'Treme', 'season': 1, 'episode': 3, 'episode_title': 'Right Place, Wrong Time', 'source': 'HDTV', 'video_codec': 'Xvid', 'release_group': 'NoTV', 'container': 'avi', 'mimetype': 'video/x-msvideo', 'type': 'episode'})
+
+```
+
+`MatchesDict` is a dict that keeps matches ordering.
+
+Command line options can be given as dict or string to the second argument.
+
+Properties
+----------
+
+Some properties have been renamed.
+
+-   `series` is now `title`.
+-   `title` is now `episode_title` (for `episode` `type` only).
+-   `episodeNumber` is now `episode`.
+-   `bonusNumber` is now `bonus`
+-   `filmNumber` is now `film`
+-   `cdNumber` is now `cd ` and `cdNumberTotal` is now `cd_count`
+-   `idNumber` is now `uuid`
+
+`episodeList` and `partList` have been removed. `episode_number` and `part` properties that can now contains an `int` or a `list[int]`.
+
+All info `type`, like `seriesinfo` and `movieinfo`. You can check directly `nfo` value in `container` property.
+
+All `camelCase` properties have been renamed to `underscore_case`.
+
+-   `releaseGroup` is now `release_group`
+-   `episodeCount` is now `episode_count`
+-   `episodeDetails` is now `episode_details`
+-   `episodeFormat` is now `episode_format`
+-   `screenSize` is now `screen_size`
+-   `videoCodec` is now `video_codec`
+-   `videoProfile` is now `video_profile`
+-   `videoApi` is now `video_api`
+-   `audioChannels` is now `audio_channels`
+-   `audioCodec` is now `audio_codec`
+-   `audioProfile` is now `audio_profile`
+-   `subtitleLanguage` is now `subtitle_language`
+-   `bonusTitle` is now `bonus_title`
+-   `properCount` is now `proper_count`
+
+Options
+-------
+
+Some options have been removed.
+
+-   `-X DISABLED_TRANSFORMERS`, `-s, --transformers`
+
+    There's no transformer anymore.
+
+-   `-S EXPECTED_SERIES`
+
+    As `series` was renamed to `title`, use `-T EXPECTED_TITLE` instead.
+
+-   `-G EXPECTED_GROUP`
+
+    GuessIt is now better to guess release group, so this option has been removed.
+
+-   `-d, --demo`
+
+    Probably not that useful.
+
+-   `-i INFO, --info INFO`
+
+    Features related to this option have been removed.
+
+-   `-c, --split-camel`, `-u, --unidentified`, `-b, --bug`
+
+    Will be back soon... (work in progress)
+
+Other GuessIt `1.x` options have been kept.
+
+Output
+------
+
+Output produced by `guessit` api function is now an instance of [OrderedDict](https://docs.python.org/2/library/collections.html#collections.OrderedDict). Property values are automatically ordered based on filename, and you can still use this output as a default python `dict`.
+
+If multiple values are available for a property, value in the dict will be a `list` instance.
+
+`country` 2-letter code is not added to the title anymore. As `country` is added to the returned guess dict, it's up to the user to edit the guessed title.
+
+Advanced display option (`-a, --advanced`) output is also changed. It now list `Match` objects from [Rebulk](https://github.com/Toilal/rebulk), and may display duplicates that would have been merged in standard output.:
+
+    $ guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi" -a
+    For: Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi
+    GuessIt found: {
+        "title": {
+            "value": "Treme",
+            "raw": "Treme.",
+            "start": 0,
+            "end": 6
+        },
+        "season": {
+            "value": 1,
+            "raw": "1",
+            "start": 6,
+            "end": 7
+        },
+        "episode": {
+            "value": 3,
+            "raw": "03",
+            "start": 8,
+            "end": 10
+        },
+        "episode_title": {
+            "value": "Right Place, Wrong Time",
+            "raw": ".Right.Place,.Wrong.Time.",
+            "start": 10,
+            "end": 35
+        },
+        "format": {
+            "value": "HDTV",
+            "raw": "HDTV",
+            "start": 35,
+            "end": 39
+        },
+        "video_codec": {
+            "value": "XviD",
+            "raw": "XviD",
+            "start": 40,
+            "end": 44
+        },
+        "release_group": {
+            "value": "NoTV",
+            "raw": "-NoTV",
+            "start": 44,
+            "end": 49
+        },
+        "container": {
+            "value": "avi",
+            "raw": ".avi",
+            "start": 49,
+            "end": 53
+        },
+        "mimetype": {
+            "value": "video/x-msvideo",
+            "start": 53,
+            "end": 53
+        },
+        "type": {
+            "value": "episode",
+            "start": 53,
+            "end": 53
+        }
+    }
