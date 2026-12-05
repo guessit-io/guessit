@@ -16,7 +16,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Any
 
 import babelfish
-from rebulk import AppendMatch, Rebulk, Rule
+from rebulk import AppendMatch, Rebulk, RemoveMatch, Rule
 from rebulk.match import Match
 
 from ..common.pattern import is_disabled
@@ -52,7 +52,7 @@ def language_variant(config: dict[str, Any]) -> Rebulk:
             tags=["language-variant"],
         )
 
-    rebulk.rules(LanguageVariantLanguageRule(config))
+    rebulk.rules(LanguageVariantLanguageRule(config), LoneVQ())
 
     return rebulk
 
@@ -115,3 +115,43 @@ class LanguageVariantLanguageRule(Rule):
         if not context:
             return set()
         return {str(language).lower() for language in context.get("allowed_languages") or []}
+
+
+class LoneVQ(Rule):
+    """A lone ``VQ`` is a title word more often than a Québec tag.
+
+    ``VQ`` is two letters and reads as an ordinary word ("Movie VQ 2020").
+    Keep it only when the same file part carries another language or variant
+    tag; the language facet the variant rule adds at the same span does not
+    count as that other tag.
+    """
+
+    consequence = RemoveMatch
+    priority = 128
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove = []
+        for match in matches.named("language_variant"):
+            if match.value != "VQ":
+                continue
+            filepart = matches.markers.at_match(match, lambda marker: marker.name == "path", 0)
+            start = filepart.start if filepart else 0
+            end = filepart.end if filepart else len(matches.input_string or "")
+            others = [
+                other
+                for other in matches.range(
+                    start,
+                    end,
+                    lambda other, current=match: other is not current
+                    and other.name in ("language", "language_variant"),
+                )
+                if not (other.name == "language" and other.start == match.start and other.end == match.end)
+            ]
+            if not others:
+                to_remove.append(match)
+                to_remove.extend(
+                    other
+                    for other in matches.named("language")
+                    if other.start == match.start and other.end == match.end
+                )
+        return to_remove

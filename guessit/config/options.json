@@ -397,7 +397,12 @@
         ],
         "fra": [
           "français",
-          "vf"
+          "vf",
+          "vff",
+          "vfi",
+          "vfq",
+          "vof",
+          "vf2"
         ],
         "swe": [
           "se"
@@ -499,67 +504,49 @@
           "VFF",
           "TRUEFRENCH"
         ],
-        "language": "fr",
-        "language_region": "FR",
-        "language_origin": "dub"
+        "language": "fr"
       },
       "VFQ": {
         "tokens": [
           "VFQ"
         ],
-        "language": "fr",
-        "language_region": "CA",
-        "language_origin": "dub"
+        "language": "fr"
       },
       "VFB": {
         "tokens": [
           "VFB"
         ],
-        "language": "fr",
-        "language_region": "BE",
-        "language_origin": "dub"
+        "language": "fr"
       },
       "VFI": {
         "tokens": [
           "VFI"
         ],
-        "language": "fr",
-        "language_origin": "dub"
+        "language": "fr"
       },
       "VOF": {
         "tokens": [
           "VOF"
         ],
-        "language": "fr",
-        "language_origin": "original"
+        "language": "fr"
       },
       "VOQ": {
         "tokens": [
           "VOQ"
         ],
-        "language": "fr",
-        "language_region": "CA",
-        "language_origin": "original"
+        "language": "fr"
       },
       "VQ": {
         "tokens": [
           "VQ"
         ],
-        "language": "fr",
-        "language_region": "CA",
-        "language_origin": "dub",
-        "language_style": "accent"
+        "language": "fr"
       },
       "VF2": {
         "tokens": [
           "VF2"
         ],
-        "language": "fr",
-        "language_origin": "dub",
-        "includes": [
-          "VFF",
-          "VFQ"
-        ]
+        "language": "fr"
       }
     },
     "title": {

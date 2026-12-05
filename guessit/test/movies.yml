@@ -851,10 +851,10 @@
   release_group: GRP
 
 ? Movie.2020.VQ.1080p.WEB.H264-GRP
+# A lone VQ is a title word; next to another French tag it is the variant (#1005 review).
 : title: Movie
   year: 2020
-  language: fr
-  language_variant: VQ
+  alternative_title: VQ
   release_group: GRP
 
 ? Movie.2020.MULTi.VFQ.VFF.1080p.WEB.H264-GRP
@@ -2533,5 +2533,24 @@
   year: 1990
   source: VHS
   video_codec: H.264
+  release_group: GRP
+  type: movie
+
+# VQ is two letters and reads as a word; a lone VQ stays in the title (#1005 review).
+? Movie VQ 2020 1080p WEB-DL.mkv
+: title: Movie VQ
+  year: 2020
+  screen_size: 1080p
+  source: Web
+  -language: fr
+  -language_variant: VQ
+  type: movie
+
+# Next to another French tag it is the Québec variant.
+? Movie.2020.VQ.VFF.1080p.WEB.H264-GRP
+: title: Movie
+  year: 2020
+  language: fr
+  language_variant: [VQ, VFF]
   release_group: GRP
   type: movie
