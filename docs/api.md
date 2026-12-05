@@ -1,3 +1,7 @@
+---
+description: "How to use GuessIt from the command line and from Python: guessit(), GuessItApi, properties(), schema(), json_schema() and the full options reference."
+---
+
 # API and options
 
 GuessIt can be used from the command line or as a Python library. Both accept

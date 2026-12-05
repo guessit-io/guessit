@@ -1,3 +1,7 @@
+---
+description: "Breaking changes in GuessIt 2 and how to migrate from GuessIt 0.x or 1.x: unified guessit() function, property, option and output changes."
+---
+
 Migration
 =========
 

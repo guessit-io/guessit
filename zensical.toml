@@ -21,6 +21,7 @@ nav = [
 
 [project.theme]
 language = "en"
+custom_dir = "overrides"
 features = [
     "announce.dismiss",
     "content.action.edit",
