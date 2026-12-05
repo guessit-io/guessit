@@ -382,6 +382,9 @@
       }
     },
     "language": {
+      "ambiguous_title_words": [
+        "spa"
+      ],
       "synonyms": {
         "ell": [
           "gr",

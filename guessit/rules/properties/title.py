@@ -46,7 +46,7 @@ NON_LATIN_SCRIPT_RE = re.compile(
 )
 
 
-def title(config: dict[str, Any]) -> Rebulk:
+def title(config: dict[str, Any], ambiguous_title_words: frozenset[str] = frozenset()) -> Rebulk:
     """
     Builder for rebulk object.
 
@@ -62,7 +62,7 @@ def title(config: dict[str, Any]) -> Rebulk:
     rebulk.rules(
         CountryAtTitlePosition,
         TitleWordAtTitlePosition,
-        TitleFromPosition,
+        TitleFromPosition(ambiguous_title_words),
         PreferTitleWithYear,
         ExtendLoneArticleTitle(articles),
         PropertyAtTitlePositionAsTitle,
@@ -93,12 +93,17 @@ class TitleBaseRule(Rule):
     consequence = [AppendMatch, RemoveMatch]
 
     def __init__(
-        self, match_name: str, match_tags: list[str] | None = None, alternative_match_name: str | None = None
+        self,
+        match_name: str,
+        match_tags: list[str] | None = None,
+        alternative_match_name: str | None = None,
+        ambiguous_title_words: frozenset[str] = frozenset(),
     ) -> None:
         super().__init__()
         self.match_name = match_name
         self.match_tags = match_tags
         self.alternative_match_name = alternative_match_name
+        self.ambiguous_title_words = ambiguous_title_words
 
     def hole_filter(self, hole: Match, matches: Matches) -> bool:
         """
@@ -173,7 +178,13 @@ class TitleBaseRule(Rule):
         )
 
     def should_keep(
-        self, match: Match, to_keep: list[Match], matches: Matches, filepart: Match, hole: Match, starting: bool
+        self,
+        match: Match,
+        to_keep: list[Match],
+        matches: Matches,
+        filepart: Match,
+        hole: Match,
+        starting: bool,
     ) -> Any:
         """
         Check if this match should be accepted when ending or starting a hole.
@@ -214,9 +225,17 @@ class TitleBaseRule(Rule):
                 )
 
             if not other_languages and (not starting or len(match.raw or "") <= 3):
-                # A three-letter language code starting the hole ("Spa Weekend") reads as the
-                # first title word, not a language tag (#968).
-                return not (starting and match.name == "language" and len(match.raw or "") == 3)
+                # An ambiguous three-letter code starting the hole ("Spa Weekend") is
+                # the first title word, not a language tag (#968). Codes outside the
+                # list keep the old behaviour, so "ENG - Movie" stays English.
+                if (
+                    starting
+                    and match.name == "language"
+                    and match.raw is not None
+                    and match.raw.lower() in self.ambiguous_title_words
+                ):
+                    return False
+                return True
 
         return False
 
@@ -451,8 +470,8 @@ class TitleFromPosition(TitleBaseRule):
 
     properties = {"title": [None], "alternative_title": [None]}
 
-    def __init__(self) -> None:
-        super().__init__("title", ["title"], "alternative_title")
+    def __init__(self, ambiguous_title_words: frozenset[str] = frozenset()) -> None:
+        super().__init__("title", ["title"], "alternative_title", ambiguous_title_words)
 
 
 class PreferTitleWithYear(Rule):

@@ -2480,3 +2480,59 @@
   year: 2026
   -language: es
   type: movie
+
+# A three-letter code that is not in the ambiguous list stays a language tag
+# when it starts the name (#968).
+? ENG - Movie 2020 1080p.mkv
+: language: en
+  title: Movie
+  year: 2020
+  screen_size: 1080p
+  type: movie
+
+? Ita - Il Film 2020 1080p.mkv
+: language: it
+  title: Il Film
+  year: 2020
+  screen_size: 1080p
+  type: movie
+
+? Eng.Movie.2020.1080p.mkv
+: language: en
+  title: Movie
+  year: 2020
+  screen_size: 1080p
+  type: movie
+
+? Fre.Show.S01E01.mkv
+: language: fr
+  title: Show
+  season: 1
+  episode: 1
+  type: episode
+
+? Rus Movie 2020 720p.mkv
+: language: ru
+  title: Movie
+  year: 2020
+  screen_size: 720p
+  type: movie
+
+# The ambiguous code remains a language when the caller allows it, or when it
+# is not at the start.
+? Spa Weekend 2026 1080p WEB-DL.mkv
+: options: -L es
+  -language: es
+  title: Spa Weekend
+  year: 2026
+  screen_size: 1080p
+  source: Web
+  type: movie
+
+? Movie.2020.Spa.1080p.WEB-DL.mkv
+: language: es
+  title: Movie
+  year: 2020
+  screen_size: 1080p
+  source: Web
+  type: movie
