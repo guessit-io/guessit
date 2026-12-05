@@ -228,14 +228,12 @@ class TitleBaseRule(Rule):
                 # An ambiguous three-letter code starting the hole ("Spa Weekend") is
                 # the first title word, not a language tag (#968). Codes outside the
                 # list keep the old behaviour, so "ENG - Movie" stays English.
-                if (
+                return not (
                     starting
                     and match.name == "language"
                     and match.raw is not None
                     and match.raw.lower() in self.ambiguous_title_words
-                ):
-                    return False
-                return True
+                )
 
         return False
 
