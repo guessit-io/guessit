@@ -130,7 +130,7 @@ class LoneVQ(Rule):
     priority = 128
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        to_remove = []
+        to_remove: list[Match] = []
         for match in matches.named("language_variant"):
             if match.value != "VQ":
                 continue
@@ -139,13 +139,10 @@ class LoneVQ(Rule):
             end = filepart.end if filepart else len(matches.input_string or "")
             others = [
                 other
-                for other in matches.range(
-                    start,
-                    end,
-                    lambda other, current=match: other is not current
-                    and other.name in ("language", "language_variant"),
-                )
-                if not (other.name == "language" and other.start == match.start and other.end == match.end)
+                for other in matches.range(start, end)
+                if other is not match
+                and other.name in ("language", "language_variant")
+                and not (other.name == "language" and other.start == match.start and other.end == match.end)
             ]
             if not others:
                 to_remove.append(match)
