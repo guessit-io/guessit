@@ -90,7 +90,7 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     episodes_config = _section(config, "episodes")
     numerals_config = _section(config, "numerals")
     numerals = Numerals(numerals_config)
-    ambiguous_title_words = frozenset(_config("language").get("ambiguous_title_words", ()))
+    ambiguous_title_words = frozenset(_section(config, "language")["ambiguous_title_words"])
 
     rebulk.rebulk(path(_config("path")))
     rebulk.rebulk(groups(_config("groups")))
