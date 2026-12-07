@@ -1,3 +1,7 @@
+---
+description: "Ambiguous filename shapes GuessIt cannot resolve with structural pattern matching alone, documented as won't fix."
+---
+
 # Known limitations
 
 GuessIt extracts metadata from a filename using **structural pattern matching only** — it has no

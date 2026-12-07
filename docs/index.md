@@ -1,3 +1,8 @@
+---
+title: "GuessIt: extract metadata from video filenames in Python"
+description: "GuessIt is a Python library and CLI that guesses title, year, season, episode, codecs, languages, release group and more from movie and TV episode filenames."
+---
+
 GuessIt
 =======
 

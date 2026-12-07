@@ -1,3 +1,7 @@
+---
+description: "Get the GuessIt source code from GitHub, install it from sources and set up a development environment with uv."
+---
+
 Getting the source code
 =======================
 

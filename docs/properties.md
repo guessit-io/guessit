@@ -1,3 +1,7 @@
+---
+description: "Reference of every property GuessIt can return (type, title, season, episode, screen size, source, codecs, languages…) and their possible values."
+---
+
 Properties
 ==========
 

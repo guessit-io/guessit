@@ -1,3 +1,7 @@
+---
+description: "GuessIt configuration files: where they are loaded from, how they are merged, and how to override the advanced configuration (word lists, tags)."
+---
+
 # Configuration files
 
 Guessit supports configuration through configuration files.

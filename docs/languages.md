@@ -1,3 +1,7 @@
+---
+description: "Languages supported by GuessIt: season and episode keywords in non-English languages, and spoken / subtitle language detection."
+---
+
 # Supported languages
 
 GuessIt handles two independent notions of "language".

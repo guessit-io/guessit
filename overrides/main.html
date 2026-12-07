@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block extrahead %}
+  {% if page.meta and page.meta.title %}
+    {% set og_title = page.meta.title %}
+  {% elif page.title %}
+    {% set og_title = page.title | striptags %}
+  {% else %}
+    {% set og_title = config.site_name %}
+  {% endif %}
+  {% if page.meta and page.meta.description %}
+    {% set og_description = page.meta.description %}
+  {% else %}
+    {% set og_description = config.site_description %}
+  {% endif %}
+  {% set site_root = (config.site_url | trim("/")) ~ "/" %}
+  {% set og_url = page.canonical_url or site_root %}
+  {% set is_home = og_url == site_root %}
+  <meta property="og:title" content="{{ og_title }}">
+  <meta property="og:description" content="{{ og_description }}">
+  <meta property="og:url" content="{{ og_url }}">
+  <meta property="og:type" content="{{ 'website' if is_home else 'article' }}">
+  <meta property="og:site_name" content="{{ config.site_name }}">
+  <meta property="og:image" content="{{ site_root }}{{ config.theme.favicon | d('assets/images/favicon.png') }}">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="{{ og_title }}">
+  <meta name="twitter:description" content="{{ og_description }}">
+  <link rel="alternate" type="text/markdown" href="{{ site_root }}llms.txt" title="llms.txt">
+  {% if is_home %}
+    <script type="application/ld+json">
+      {{ {
+        "@context": "https://schema.org",
+        "@type": "SoftwareSourceCode",
+        "name": config.site_name,
+        "description": og_description,
+        "url": site_root,
+        "codeRepository": config.repo_url,
+        "programmingLanguage": "Python",
+        "runtimePlatform": "Python 3.10+",
+        "license": "https://spdx.org/licenses/LGPL-3.0-or-later.html",
+        "sameAs": ["https://pypi.org/project/guessit/"]
+      } | tojson }}
+    </script>
+  {% endif %}
+{% endblock %}
