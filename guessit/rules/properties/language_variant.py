@@ -52,7 +52,7 @@ def language_variant(config: dict[str, Any]) -> Rebulk:
             tags=["language-variant"],
         )
 
-    rebulk.rules(LanguageVariantLanguageRule(config), LoneVQ())
+    rebulk.rules(LanguageVariantLanguageRule(config), LoneVQ(), TitleLanguageVariantRule())
 
     return rebulk
 
@@ -115,6 +115,33 @@ class LanguageVariantLanguageRule(Rule):
         if not context:
             return set()
         return {str(language).lower() for language in context.get("allowed_languages") or []}
+
+
+class TitleLanguageVariantRule(Rule):
+    """Drop a variant that ends up inside a title.
+
+    The title rule removes ignored ``language`` matches from a title hole; the
+    ``language_variant`` facet added on the same span has to follow the same
+    fate, otherwise ``Les.VFF.2020`` reports a variant on a title span.
+    """
+
+    consequence = RemoveMatch
+    priority = -64
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        titles = [match for match in matches if match.name in ("title", "alternative_title", "episode_title")]
+        if not titles:
+            return None
+        to_remove: list[Match] = []
+        for match in matches.named("language_variant"):
+            if any(title.start <= match.start and match.end <= title.end for title in titles):
+                to_remove.append(match)
+                to_remove.extend(
+                    other
+                    for other in matches.named("language")
+                    if other.start == match.start and other.end == match.end
+                )
+        return to_remove
 
 
 class LoneVQ(Rule):
