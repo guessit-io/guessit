@@ -178,13 +178,7 @@ class TitleBaseRule(Rule):
         )
 
     def should_keep(
-        self,
-        match: Match,
-        to_keep: list[Match],
-        matches: Matches,
-        filepart: Match,
-        hole: Match,
-        starting: bool,
+        self, match: Match, to_keep: list[Match], matches: Matches, filepart: Match, hole: Match, starting: bool
     ) -> Any:
         """
         Check if this match should be accepted when ending or starting a hole.
@@ -224,16 +218,29 @@ class TitleBaseRule(Rule):
                     )
                 )
 
-            if not other_languages and (not starting or len(match.raw or "") <= 3):
-                # An ambiguous three-letter code starting the hole ("Spa Weekend") is
-                # the first title word, not a language tag (#968). Codes outside the
-                # list keep the old behaviour, so "ENG - Movie" stays English.
-                return not (
-                    starting
-                    and match.name == "language"
-                    and match.raw is not None
-                    and match.raw.lower() in self.ambiguous_title_words
+            if (
+                starting
+                and match.name == "language"
+                and match.raw is not None
+                and match.raw.lower() in self.ambiguous_title_words
+            ):
+                # An ambiguous code ("Spa") is also a word: read it as the first
+                # title word unless it belongs to a language run, i.e. another
+                # language tag in the file part or a " - " separator after it.
+                other_language = matches.range(
+                    filepart.start,
+                    filepart.end,
+                    lambda candidate: (
+                        candidate is not match
+                        and candidate.name == "language"
+                        and candidate.value not in NON_SPECIFIC_LANGUAGES
+                    ),
                 )
+                separated = (hole.input_string or "")[match.end : match.end + 3] == " - "
+                return bool(other_language or separated)
+
+            if not other_languages and (not starting or len(match.raw or "") <= 3):
+                return True
 
         return False
 

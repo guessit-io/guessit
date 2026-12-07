@@ -54,7 +54,7 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     rebulk = Rebulk()
 
     common_words = frozenset(_config("common_words"))
-    ambiguous_title_words = frozenset(_config("language").get("ambiguous_title_words", ()))
+    ambiguous_title_words = frozenset(_config("language")["ambiguous_title_words"])
     year_config = _config("year")
 
     rebulk.rebulk(path(_config("path")))

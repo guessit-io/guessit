@@ -2536,3 +2536,19 @@
   screen_size: 1080p
   source: Web
   type: movie
+
+# An ambiguous code stays a language when another language tag sits next to it
+# or when it is set apart by a " - " separator (#968).
+? Spa.Eng.Movie.2020.1080p.mkv
+: language: [es, en]
+  title: Movie
+  year: 2020
+  screen_size: 1080p
+  type: movie
+
+? Spa - Movie 2020 1080p.mkv
+: language: es
+  title: Movie
+  year: 2020
+  screen_size: 1080p
+  type: movie
