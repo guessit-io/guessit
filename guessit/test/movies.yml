@@ -2554,3 +2554,29 @@
   language_variant: [VQ, VFF]
   release_group: GRP
   type: movie
+
+# A variant token the title keeps is dropped from the variant property (#1005 review).
+? Les.VFF.2020.1080p.mkv
+: title: Les VFF
+  year: 2020
+  screen_size: 1080p
+  -language: fr
+  -language_variant: VFF
+  type: movie
+
+? La.VFQ.2020.1080p.WEB.mkv
+: title: La VFQ
+  year: 2020
+  screen_size: 1080p
+  source: Web
+  -language: fr
+  -language_variant: VFQ
+  type: movie
+
+? The.VOF.2020.1080p.mkv
+: title: The VOF
+  year: 2020
+  screen_size: 1080p
+  -language: fr
+  -language_variant: VOF
+  type: movie
