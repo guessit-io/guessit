@@ -49,3 +49,24 @@ def monkeypatch_rebulk() -> None:
         _rebulk_value.fset,  # type: ignore[attr-defined]
         _rebulk_value.fdel,  # type: ignore[attr-defined]
     )
+
+    # The same defence for tags: rebulk's ensure_list returns the very list it
+    # is given, so every match a pattern creates shares one tags list, and a
+    # copied match keeps sharing it. Rules such as AppendTags mutate
+    # match.tags in place, which retags the siblings and the pattern's own
+    # list, and the Matches tag index goes out of sync (#1019).
+    _rebulk_init = Match.__init__
+
+    def init(self: Match, *args: Any, **kwargs: Any) -> None:
+        _rebulk_init(self, *args, **kwargs)
+        self.tags = list(self.tags)
+
+    Match.__init__ = init  # type: ignore[method-assign]
+
+    def match_copy(self: Match) -> Match:
+        clone = object.__new__(type(self))
+        clone.__dict__.update(self.__dict__)
+        clone.tags = list(self.tags)
+        return clone
+
+    Match.__copy__ = match_copy  # type: ignore[attr-defined]

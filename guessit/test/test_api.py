@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import copy
 import json
 import os
 from pathlib import Path
@@ -123,6 +124,28 @@ def test_title_rule_tags_not_mutated_between_guesses() -> None:
     )
     assert title_rule.match_tags == ["title"]
     api.reset()
+
+
+def test_pattern_tags_not_shared_between_matches() -> None:
+    """
+    A pattern's tags list is handed to every match it creates, and a copied match aliases it.
+
+    Rebulk's ``ensure_list`` returns the list it is given, so ``Match(tags=shared)`` stores
+    ``shared`` itself and ``copy.copy(match)`` keeps pointing at it. Rules such as ``AppendTags``
+    mutate ``match.tags`` in place: tagging one match retags its siblings and the pattern's own
+    list, and the Matches tag index goes out of sync (#1019).
+    """
+    from rebulk.match import Match
+
+    shared = ["expected", "title"]
+    first = Match(0, 4, "first", tags=shared)
+    second = Match(5, 9, "second", tags=shared)
+    first.tags.append("equivalent-ignore")
+    assert second.tags == ["expected", "title"]
+    assert shared == ["expected", "title"]
+    clone = copy.copy(first)
+    clone.tags.append("copy-only")
+    assert first.tags == ["expected", "title", "equivalent-ignore"]
 
 
 def test_exception() -> None:
