@@ -291,7 +291,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
             escape=True,
         )
         + r"(?P<episode>\d+)"
-    ).repeater("*")
+    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
 
     rebulk.chain(
         tags=["SxxExx"],
@@ -316,7 +316,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
             season_ep_markers + discrete_separators + range_separators, name="episodeSeparator", escape=True
         )
         + r"(?P<episode>\d+)"
-    ).repeater("*")
+    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
 
     rebulk.chain(
         tags=["SxxExx"],
