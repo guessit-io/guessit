@@ -359,7 +359,8 @@
         "odcinek",
         "episodul",
         "avsnitt",
-        {"value": "rész", "numfirst": true}
+        {"value": "rész", "numfirst": true},
+        "＃"
       ],
       "ordinal_suffix": "(?:ª|º|°|a|o|-?(?:й|я|е|го|ая|ый|ое))?",
       "of_words": [
