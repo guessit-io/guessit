@@ -5229,6 +5229,36 @@
   episode: 23
   type: episode
 
+# Fullwidth number sign ＃ (U+FF03) before the episode number (#1024)
+? 水曜日の情事 ＃01.srt
+: title: 水曜日の情事
+  episode: 1
+  type: episode
+
+# ... read as written: a single digit, and three digits without a season split
+? Show ＃1.srt
+: title: Show
+  episode: 1
+  type: episode
+
+? あまちゃん ＃100.srt
+: title: あまちゃん
+  episode: 100
+  -season: 1
+  type: episode
+
+# ... glued to the title
+? ショー＃03.srt
+: title: ショー
+  episode: 3
+  type: episode
+
+# ... the other fullwidth characters of the title are kept
+? ３５．５℃の涙 ＃01.srt
+: title: ３５．５℃の涙
+  episode: 1
+  type: episode
+
 # Unicode x (U+00D7) normalised like x (upstream #790)
 ? La casa del dragón 2×7.mkv
 : title: La casa del dragón

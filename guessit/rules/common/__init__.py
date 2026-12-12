@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from rebulk.remodule import re
 
-seps = r" [](){}+*|=-_~#/\\.,;:"  # list of tags/words separators
+seps = r" [](){}+*|=-_~#/\\.,;:＃"  # noqa: RUF001  # list of tags/words separators; the last is U+FF03 (fullwidth #)
 seps_no_groups = seps.replace("[](){}", "")
 seps_no_fs = seps.replace("/", "").replace("\\", "")
 

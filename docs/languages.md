@@ -27,7 +27,7 @@ the compact `T02E22` / `T01XE08` form:
 | Scandinavian | `säsong`, `sesong`, `sæson` | `avsnitt` |
 | Russian | `сезон` (incl. `5-й сезон`, `Сезон №9`) | `серия`, `серии`, `эпизод` |
 | Turkish | `sezon` | `bölüm` |
-| Japanese / Chinese | `第…季`, `シーズン…`, `…期` | `第…話`, `第…集` |
+| Japanese / Chinese | `第…季`, `シーズン…`, `…期` | `第…話`, `第…集`, `＃…` |
 
 Episode numbers are also detected for the plain English `episode` spelling
 regardless of the title's language. These keyword lists are configurable — see
