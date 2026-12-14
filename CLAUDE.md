@@ -116,3 +116,5 @@ Tests live in `guessit/test/`. The YAML files (`episodes.yml`, `movies.yml`, `va
 - To auto-close the related issue when a PR merges, use a GitHub closing keyword
   (`closes #NNN` / `fixes #NNN`) in the commit message or PR body. A bare `(#NNN)`
   only references the issue — it does **not** close it.
+
+Decisions taken on this repository's issues are in `.pacenotes/decisions/`, one file each: read those about what you change, and ask before going against one. <!-- pacenotes:decisions -->
