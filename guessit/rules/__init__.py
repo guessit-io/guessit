@@ -54,6 +54,7 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     rebulk = Rebulk()
 
     common_words = frozenset(_config("common_words"))
+    ambiguous_title_words = frozenset(_config("language")["ambiguous_title_words"])
     year_config = _config("year")
 
     rebulk.rebulk(path(_config("path")))
@@ -67,7 +68,7 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     rebulk.rebulk(screen_size(_config("screen_size")))
     rebulk.rebulk(website(_config("website")))
     rebulk.rebulk(date(_config("date"), year_config))
-    rebulk.rebulk(title(_config("title")))
+    rebulk.rebulk(title(_config("title"), ambiguous_title_words))
     rebulk.rebulk(episode_title(_config("episode_title")))
     rebulk.rebulk(language(_config("language"), common_words))
     rebulk.rebulk(country(_config("country"), common_words))

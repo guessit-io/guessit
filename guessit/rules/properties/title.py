@@ -46,7 +46,7 @@ NON_LATIN_SCRIPT_RE = re.compile(
 )
 
 
-def title(config: dict[str, Any]) -> Rebulk:
+def title(config: dict[str, Any], ambiguous_title_words: frozenset[str] = frozenset()) -> Rebulk:
     """
     Builder for rebulk object.
 
@@ -62,7 +62,7 @@ def title(config: dict[str, Any]) -> Rebulk:
     rebulk.rules(
         CountryAtTitlePosition,
         TitleWordAtTitlePosition,
-        TitleFromPosition,
+        TitleFromPosition(ambiguous_title_words),
         PreferTitleWithYear,
         ExtendLoneArticleTitle(articles),
         PropertyAtTitlePositionAsTitle,
@@ -93,12 +93,17 @@ class TitleBaseRule(Rule):
     consequence = [AppendMatch, RemoveMatch]
 
     def __init__(
-        self, match_name: str, match_tags: list[str] | None = None, alternative_match_name: str | None = None
+        self,
+        match_name: str,
+        match_tags: list[str] | None = None,
+        alternative_match_name: str | None = None,
+        ambiguous_title_words: frozenset[str] = frozenset(),
     ) -> None:
         super().__init__()
         self.match_name = match_name
         self.match_tags = match_tags
         self.alternative_match_name = alternative_match_name
+        self.ambiguous_title_words = ambiguous_title_words
 
     def hole_filter(self, hole: Match, matches: Matches) -> bool:
         """
@@ -212,6 +217,27 @@ class TitleBaseRule(Rule):
                         ),
                     )
                 )
+
+            if (
+                starting
+                and match.name == "language"
+                and match.raw is not None
+                and match.raw.lower() in self.ambiguous_title_words
+            ):
+                # An ambiguous code ("Spa") is also a word: read it as the first
+                # title word unless it belongs to a language run, i.e. another
+                # language tag in the file part or a " - " separator after it.
+                other_language = matches.range(
+                    filepart.start,
+                    filepart.end,
+                    lambda candidate: (
+                        candidate is not match
+                        and candidate.name == "language"
+                        and candidate.value not in NON_SPECIFIC_LANGUAGES
+                    ),
+                )
+                separated = (hole.input_string or "")[match.end : match.end + 3] == " - "
+                return bool(other_language or separated)
 
             if not other_languages and (not starting or len(match.raw or "") <= 3):
                 return True
@@ -449,8 +475,8 @@ class TitleFromPosition(TitleBaseRule):
 
     properties = {"title": [None], "alternative_title": [None]}
 
-    def __init__(self) -> None:
-        super().__init__("title", ["title"], "alternative_title")
+    def __init__(self, ambiguous_title_words: frozenset[str] = frozenset()) -> None:
+        super().__init__("title", ["title"], "alternative_title", ambiguous_title_words)
 
 
 class PreferTitleWithYear(Rule):
