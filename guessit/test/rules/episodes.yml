@@ -341,3 +341,25 @@
   season: 32
   week: 45
   episode: 6478
+
+? Show.Name.S01E01v2.720p.mkv
+? Show Name S01E01V2 720p
+: title: Show Name
+  season: 1
+  episode: 1
+  version: 2
+  screen_size: 720p
+
+? Show.Name.1x01v2.720p.mkv
+: title: Show Name
+  season: 1
+  episode: 1
+  version: 2
+  screen_size: 720p
+
+? Show.Name.S01E01-E02v3.720p.mkv
+: title: Show Name
+  season: 1
+  episode: [1, 2]
+  version: 3
+  screen_size: 720p
