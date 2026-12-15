@@ -342,3 +342,20 @@
 : options: --exclude screen_size
   -screen_size: 1080p
   frame_rate: 30fps
+
+? Movie.2020.VFF.1080p.WEB.H264-GRP
+: options: --exclude language_variant
+  title: Movie
+  year: 2020
+  language: fr
+  release_group: GRP
+  type: movie
+
+? Movie.2020.VFF.1080p.WEB.H264-GRP
+: options: --exclude language
+  title: Movie
+  year: 2020
+  language_variant: VFF
+  -language: fr
+  release_group: GRP
+  type: movie
