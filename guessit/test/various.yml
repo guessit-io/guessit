@@ -1565,6 +1565,35 @@
   type: episode
   -episode_details: Special
 
+? Movie.2010.SP2.1080p.mkv
+: title: Movie
+  year: 2010
+  -season: 2010
+  episode: 2
+  episode_details: Special
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
+? '[Grp] Show - SP01 [1080p].mkv'
+: options: --exclude episode_details
+  release_group: Grp
+  title: Show
+  alternative_title: SP01
+  screen_size: 1080p
+  container: mkv
+  type: movie
+  -episode_details: Special
+
+? '[Grp] Show - SP01-SP03 [1080p].mkv'
+: release_group: Grp
+  title: Show
+  episode: [1, 2, 3]
+  episode_details: Special
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
 # The name "Ed" must not be captured as an Ending Credits token (case-sensitive).
 ? Ed.S01E01.1080p.WEB-DL-GRP.mkv
 : title: Ed

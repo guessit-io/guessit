@@ -517,13 +517,11 @@ def episodes(config: dict[str, Any]) -> Rebulk:
 
         special_markers_pattern = build_or_pattern(special_markers, name="episodeMarker")
         rebulk.chain(
-            tags=["weak-episode"],
             formatter={"episode_details": lambda _: "Special"},
             validator={"__parent__": validate_special_marker},
-            disabled=lambda context: is_disabled(context, "episode"),
+            disabled=lambda context: is_disabled(context, "episode") or is_disabled(context, "episode_details"),
         ).defaults(
-            tags=["weak-episode"],
-            formatter={"episode_details": lambda _: "Special"},
+            tags=["weak-episode", "special-marker"],
             validator=None,
         ).regex(
             r"(?P<episode_details>" + special_markers_pattern + r")-?(?P<episode>\d{1,4})",
@@ -1053,7 +1051,7 @@ class EpisodeNumberSeparatorRange(AbstractSeparatorRange):
         super().__init__(range_separators, "episode")
 
     def _can_start_range(self, match: Match) -> bool:
-        return "weak-episode" not in match.tags
+        return "weak-episode" not in match.tags or "special-marker" in match.tags
 
 
 class SeasonSeparatorRange(AbstractSeparatorRange):

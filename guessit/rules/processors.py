@@ -252,7 +252,7 @@ class YearSeason(Rule):
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
-        if not matches.named("season") and matches.named("episode"):
+        if not matches.named("season") and matches.named("episode", lambda m: "special-marker" not in m.tags):
             for year in matches.named("year"):
                 season = copy.copy(year)
                 season.name = "season"
