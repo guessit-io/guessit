@@ -384,3 +384,12 @@
   -language: fr
   release_group: GRP
   type: movie
+
+? Movie.2020.VFF.1080p.mkv
+: options: --exclude language
+  title: Movie
+  year: 2020
+  language_variant: VFF
+  -language: fr
+  container: mkv
+  type: movie

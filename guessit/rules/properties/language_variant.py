@@ -52,7 +52,9 @@ def language_variant(config: dict[str, Any]) -> Rebulk:
             tags=["language-variant"],
         )
 
-    rebulk.rules(LanguageVariantLanguageRule(config), LoneVQ(), TitleLanguageVariantRule())
+    rebulk.rules(
+        LanguageVariantLanguageRule(config), LoneVQ(), TitleLanguageVariantRule(), SubtitleLanguageVariantRule()
+    )
 
     return rebulk
 
@@ -142,6 +144,28 @@ class TitleLanguageVariantRule(Rule):
                     if other.start == match.start and other.end == match.end
                 )
         return to_remove
+
+
+class SubtitleLanguageVariantRule(Rule):
+    """Drop a variant whose token is read as a subtitle language.
+
+    ``language_variant`` describes the audio language. When the subtitle rules
+    turn the token into a ``subtitle_language`` (``Movie.2020.VFF.srt``), there
+    is no audio language left for the variant to refine, so it goes too.
+    """
+
+    consequence = RemoveMatch
+    priority = -64
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        subtitle_languages = matches.named("subtitle_language")
+        if not subtitle_languages:
+            return None
+        return [
+            match
+            for match in matches.named("language_variant")
+            if any(subtitle.start == match.start and subtitle.end == match.end for subtitle in subtitle_languages)
+        ]
 
 
 class LoneVQ(Rule):

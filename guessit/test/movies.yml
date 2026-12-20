@@ -2718,3 +2718,42 @@
   -language: fr
   -language_variant: VOF
   type: movie
+
+# A variant token read as a subtitle language has no audio language to refine,
+# so the variant is dropped with it (#1005 review).
+? Movie.2020.VFF.srt
+: title: Movie
+  year: 2020
+  subtitle_language: fr
+  -language: fr
+  -language_variant: VFF
+  container: srt
+  type: movie
+
+? Movie.2020.VFQ.srt
+: title: Movie
+  year: 2020
+  subtitle_language: fr
+  -language: fr
+  -language_variant: VFQ
+  container: srt
+  type: movie
+
+? Movie.2020.TRUEFRENCH.srt
+: title: Movie
+  year: 2020
+  subtitle_language: fr
+  -language: fr
+  -language_variant: VFF
+  container: srt
+  type: movie
+
+# The same token on a video file keeps the variant.
+? Movie.2020.VFF.1080p.mkv
+: title: Movie
+  year: 2020
+  language: fr
+  language_variant: VFF
+  screen_size: 1080p
+  container: mkv
+  type: movie
