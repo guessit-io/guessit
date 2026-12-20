@@ -302,12 +302,13 @@ class PreferLeadingYearAsEpisodeTitle(Rule):
 
 
 class PreferLeadingDateAsEpisodeTitle(Rule):
-    """Prefer a lone leading date-like token as the title of episode files.
+    """Prefer a lone leading 2-digit-year date-like token as the title of episode files.
 
     A filename like 12.12.12.S01E01.mkv is an episode of a show titled "12.12.12":
     with an episode marker present and no other title before it, a leading
-    date match is more likely the title than a broadcast date. Release the date
-    match so the title rules can pick it up.
+    2-digit-year date match is more likely the title than a broadcast date.
+    Full 4-digit-year forms (e.g. 2012.12.12.S01E01, 20.12.2012.S01E01) are
+    preserved as broadcast dates.
     """
 
     priority = 32  # After the date rules (64), before the title rules (0).
@@ -317,4 +318,6 @@ class PreferLeadingDateAsEpisodeTitle(Rule):
         return not is_disabled(context, "date") and not is_disabled(context, "title")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> list[Match]:
-        return _lone_leading_before_episode(matches, "date")
+        return [
+            match for match in _lone_leading_before_episode(matches, "date") if not re.search(r"\d{4}", match.raw or "")
+        ]
