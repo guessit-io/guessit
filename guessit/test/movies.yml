@@ -2564,3 +2564,20 @@
   year: 2020
   screen_size: 1080p
   type: movie
+
+? Eng.Spa.Movie.2020.1080p.mkv
+: language: [en, es]
+  title: Movie
+  year: 2020
+  screen_size: 1080p
+  type: movie
+
+# A language tag further along the name is not part of a leading language run:
+# the ambiguous code still starts the title (#968).
+? Spa Weekend 2026 ENG 1080p WEB-DL HEVC x265 5.1 BONE.mkv
+: title: Spa Weekend
+  year: 2026
+  language: en
+  screen_size: 1080p
+  source: Web
+  type: movie

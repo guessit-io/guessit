@@ -240,17 +240,24 @@ class TitleBaseRule(Rule):
             ):
                 # An ambiguous code ("Spa") is also a word: read it as the first
                 # title word unless it belongs to a language run, i.e. another
-                # language tag in the file part or a " - " separator after it.
-                other_language = matches.range(
-                    filepart.start,
-                    filepart.end,
-                    lambda candidate: (
-                        candidate is not match
-                        and candidate.name == "language"
-                        and candidate.value not in NON_SPECIFIC_LANGUAGES
-                    ),
-                )
-                separated = (hole.input_string or "")[match.end : match.end + 3] == " - "
+                # language tag right next to it (only separators in between) or
+                # a " - " separator after it. A language tag further along the
+                # file part ("Spa Weekend 2026 ENG") does not make a run.
+                input_string = hole.input_string or ""
+
+                def adjacent_language(candidate: Match) -> bool:
+                    if candidate is match or candidate.name != "language" or candidate.value in NON_SPECIFIC_LANGUAGES:
+                        return False
+                    if candidate.start >= match.end:
+                        gap = input_string[match.end : candidate.start]
+                    elif candidate.end <= match.start:
+                        gap = input_string[candidate.end : match.start]
+                    else:
+                        return False
+                    return bool(gap) and all(char in seps for char in gap)
+
+                other_language = matches.range(filepart.start, filepart.end, adjacent_language)
+                separated = input_string[match.end : match.end + 3] == " - "
                 return bool(other_language or separated)
 
             if not other_languages and (not starting or len(match.raw or "") <= 3):
