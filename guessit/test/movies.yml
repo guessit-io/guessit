@@ -2565,6 +2565,21 @@
   screen_size: 1080p
   type: movie
 
+? Spa_-_Movie_2020.mkv
+: language: es
+  title: Movie
+  year: 2020
+  container: mkv
+  type: movie
+
+? Spa.-.Movie.2020.1080p.mkv
+: language: es
+  title: Movie
+  year: 2020
+  screen_size: 1080p
+  container: mkv
+  type: movie
+
 ? Eng.Spa.Movie.2020.1080p.mkv
 : language: [en, es]
   title: Movie
