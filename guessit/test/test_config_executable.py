@@ -171,11 +171,14 @@ _SAMPLES = [
 ]
 
 
-@pytest.mark.parametrize("expression", sorted(legacy_expressions()))
-def test_legacy_expression_behaves_as_before(expression: str) -> None:
+_LEGACY = [(kind, expression) for kind, expressions in legacy_expressions().items() for expression in expressions]
+
+
+@pytest.mark.parametrize(("kind", "expression"), _LEGACY)
+def test_legacy_expression_behaves_as_before(kind: str, expression: str) -> None:
     """The strings shipped in 4.5.5 keep working; the reference is each expression, evaluated here by the test."""
     reference = eval(expression)
-    replacement = legacy_expressions()[expression]
+    replacement = legacy_expressions()[kind][expression]
     match = _Probe("probe")
 
     if expression.startswith("lambda match:"):
@@ -189,7 +192,7 @@ def test_legacy_expression_behaves_as_before(expression: str) -> None:
 
 def test_legacy_expression_loads_from_user_configuration() -> None:
     expression = "lambda match, other: other if other.name == 'audio_codec' else '__default__'"
-    assert expression in legacy_expressions()
+    assert expression in legacy_expressions()["conflict_solver"]
 
     guess = _guess(_edition_config("conflict_solver", expression))
 
@@ -281,3 +284,18 @@ def test_rules_are_built_once_for_one_advanced_configuration(monkeypatch: pytest
     api.guessit("Movie.2020.probe.mkv", {**_PLAIN, "type": "movie"})
 
     assert len(builds) == 1
+
+
+@pytest.mark.parametrize(("kind", "expression"), _LEGACY)
+def test_legacy_expression_is_refused_under_another_kind(kind: str, expression: str) -> None:
+    other_kind = "conflict_solver" if kind == "validator" else "validator"
+
+    with pytest.raises(ConfigurationException, match=f"unknown {other_kind}"):
+        _guess(_edition_config(other_kind, expression))
+
+
+def test_legacy_expression_is_refused_as_a_callable() -> None:
+    config = {"advanced_config": {"edition": {"edition": {"_probe": {"callable": _LEGACY[0][1]}}}}}
+
+    with pytest.raises(ConfigurationException, match="unknown callable"):
+        _guess(config)

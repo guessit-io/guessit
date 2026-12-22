@@ -44,24 +44,29 @@ def _registries() -> dict[str, tuple[str, dict[str, Any]]]:
 
 
 @cache
-def legacy_expressions() -> dict[str, Any]:
-    """The expressions the default configuration of guessit 4.5.5 held, with the function that stands for each.
+def legacy_expressions() -> dict[str, dict[str, Any]]:
+    """The expressions the default configuration of guessit 4.5.5 held, for each kind of option, with the function
+    that stands for each.
 
     A user configuration that copied a default section keeps loading; no other expression is accepted.
     """
     validators = _registries()["validator"][1]
     solvers = _registries()["conflict_solver"][1]
     return {
-        "lambda match: 0 < match.value < 100": validators["between_1_and_99"],
-        "lambda match, other: other if other.name == 'audio_codec' else '__default__'": solvers["other_if_audio_codec"],
-        "lambda match, other: match if other.name == 'audio_channels' "
-        "and 'weak-audio_channels' not in other.tags else other": solvers["other_unless_strong_audio_channels"],
-        "lambda match, conflicting: match if conflicting.name in ('video_codec', 'episode') "
-        "and 'weak-episode' not in conflicting.tags else '__default__'": solvers[
-            "match_over_video_codec_or_strong_episode"
-        ],
-        "lambda match, other: other if other.name == 'episode_details' "
-        "and other.value == 'Special' else '__default__'": solvers["other_if_special_episode_details"],
+        "validator": {"lambda match: 0 < match.value < 100": validators["between_1_and_99"]},
+        "conflict_solver": {
+            "lambda match, other: other if other.name == 'audio_codec' else '__default__'": solvers[
+                "other_if_audio_codec"
+            ],
+            "lambda match, other: match if other.name == 'audio_channels' "
+            "and 'weak-audio_channels' not in other.tags else other": solvers["other_unless_strong_audio_channels"],
+            "lambda match, conflicting: match if conflicting.name in ('video_codec', 'episode') "
+            "and 'weak-episode' not in conflicting.tags else '__default__'": solvers[
+                "match_over_video_codec_or_strong_episode"
+            ],
+            "lambda match, other: other if other.name == 'episode_details' "
+            "and other.value == 'Special' else '__default__'": solvers["other_if_special_episode_details"],
+        },
     }
 
 
@@ -69,7 +74,7 @@ def _resolve(kind: str, value: Any) -> Any:
     """Return the registered function a configuration value names. Nothing is evaluated nor imported."""
     module_name, functions = _registries()[kind]
     if isinstance(value, str):
-        legacy = legacy_expressions().get(value)
+        legacy = legacy_expressions().get(kind, {}).get(value)
         if legacy is not None:
             return legacy
         name = value.removeprefix(_import_prefix).removeprefix(module_name + ":")
