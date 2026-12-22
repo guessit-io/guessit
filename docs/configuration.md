@@ -17,9 +17,14 @@ Configuration files are loaded from the following paths:
 
 > -   `~/.guessit/options.(json|yml|yaml)`
 > -   `~/.config/guessit/options.(json|yml|yaml)`
+> -   `guessit.options.(json|yml|yaml)` in the current working directory
+
+These files are read for the command line and for calls to `guessit()` alike.
+A configuration file changes what guessit detects, so only keep one you
+trust in those places, the current directory included.
 
 It is also possible to disable those user configuration files with
-`no-user-config` option.
+`--no-user-config` option.
 
 Additional configuration files can be included using the `-c`/`--config`
 option.
@@ -123,5 +128,32 @@ False
 
 To replace a default list instead of appending to it, reset it first with the
 `pristine` option, exactly as for top-level options.
+
+## Validators, formatters and conflict solvers
+
+A pattern entry can carry a `validator`, a `formatter` or a `conflict_solver`.
+Its value is the name of a function guessit provides; a configuration cannot
+hold code. An unknown name, a `lambda`, an `eval:` expression or the import of
+another module raises `ConfigurationException`.
+
+| Option | Names |
+|---|---|
+| `validator` | `seps_before`, `seps_after`, `seps_surround`, `between_1_and_99` |
+| `formatter` | `cleanup`, `strip`, `raw_cleanup`, `reorder_title` |
+| `conflict_solver` | `other_if_audio_codec`, `other_unless_strong_audio_channels`, `match_over_video_codec_or_strong_episode`, `other_if_special_episode_details` |
+| `callable` | `complete_words` |
+
+```python
+>>> options = {'advanced_config': {'edition': {'edition': {'Roadshow': {'string': 'roadshow', 'validator': 'seps_surround'}}}}}
+>>> guessit('Movie.2020.Roadshow.1080p.mkv', options)['edition']
+'Roadshow'
+
+```
+
+A name may be written with the `import:` prefix (`import:seps_surround`), as
+earlier versions did. The `lambda` expressions the default configuration of
+guessit 4.5.5 contained are still recognised, so a configuration that copied
+a default section keeps loading; any other expression has to be replaced by
+one of the names above.
 
   [config/options.json]: https://github.com/guessit-io/guessit/blob/main/guessit/config/options.json/

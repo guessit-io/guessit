@@ -61,7 +61,7 @@
         "Dolby Digital Plus": {"string": ["DDP", "DD+"], "regex": ["E-?AC-?3"]},
         "FLAC": "Flac",
         "DTS": "DTS",
-        "DTS-HD": {"regex":  ["DTS-?HD", "DTS(?=-?MA)"], "conflict_solver": "lambda match, other: other if other.name == 'audio_codec' else '__default__'"},
+        "DTS-HD": {"regex":  ["DTS-?HD", "DTS(?=-?MA)"], "conflict_solver": "other_if_audio_codec"},
         "DTS:X": {"string": ["DTS:X", "DTS-X", "DTSX"] },
         "Dolby TrueHD": {"regex": ["True-?HD"] },
         "Opus": {"string": "Opus", "tags": "title-word"},
@@ -79,20 +79,20 @@
           "2ch",
           "stereo",
           {"regex": "(2[\\W_]0(?:ch)?)(?=[^\\d]|$)", "children":  true, "tags": "title-word"},
-          {"string": "20", "validator": "import:seps_after", "tags": "weak-audio_channels"}
+          {"string": "20", "validator": "seps_after", "tags": "weak-audio_channels"}
         ],
         "5.1": [
           "5ch",
           "6ch",
           {"regex": "(5[\\W_][01](?:ch)?)(?=[^\\d]|$)", "children":  true},
           {"regex": "(6[\\W_]0(?:ch)?)(?=[^\\d]|$)", "children":  true},
-          {"regex": "5[01]", "validator": "import:seps_after", "tags": "weak-audio_channels"}
+          {"regex": "5[01]", "validator": "seps_after", "tags": "weak-audio_channels"}
         ],
         "7.1": [
           "7ch",
           "8ch",
           {"regex": "(7[\\W_][01](?:ch)?)(?=[^\\d]|$)", "children":  true},
-          {"regex": "7[01]", "validator": "import:seps_after", "tags": "weak-audio_channels"}
+          {"regex": "7[01]", "validator": "seps_after", "tags": "weak-audio_channels"}
         ]
       },
       "audio_profile": {
@@ -109,7 +109,7 @@
       "bit_rate": {
         "_": {
           "regex": ["\\d+-?[kmg]b(ps|its?)", "\\d+\\.\\d+-?[kmg]b(ps|its?)"],
-          "conflict_solver": "lambda match, other: match if other.name == 'audio_channels' and 'weak-audio_channels' not in other.tags else other",
+          "conflict_solver": "other_unless_strong_audio_channels",
           "tags": ["release-group-prefix"]
         }
       }
@@ -120,9 +120,9 @@
           "regex": "x(\\d+)",
           "private_parent": true,
           "children": true,
-          "validator": {"__parent__": "import:seps_surround"},
+          "validator": {"__parent__": "seps_surround"},
           "validate_all": true,
-          "conflict_solver": "lambda match, conflicting: match if conflicting.name in ('video_codec', 'episode') and 'weak-episode' not in conflicting.tags else '__default__'"
+          "conflict_solver": "match_over_video_codec_or_strong_episode"
         }
       }
     },
@@ -130,8 +130,8 @@
       "_cd_of_cd_count": {
         "regex": "(?<!\\d)(?<![^\\W\\d_])cd-?(?P<cd>\\d+)(?:-?of-?(?P<cd_count>\\d+))?",
         "validator": {
-          "cd": "lambda match: 0 < match.value < 100",
-          "cd_count": "lambda match: 0 < match.value < 100"
+          "cd": "between_1_and_99",
+          "cd_count": "between_1_and_99"
         },
         "children": true,
         "private_parent": true,
@@ -140,8 +140,8 @@
       "_cd_count": {
         "regex": "(?P<cd_count>\\d+)-?cds?",
         "validator": {
-          "cd": "lambda match: 0 < match.value < 100",
-          "cd_count": "lambda match: 0 < match.value < 100"
+          "cd": "between_1_and_99",
+          "cd_count": "between_1_and_99"
         },
         "children": true,
         "private_parent": true,
@@ -252,7 +252,7 @@
       "edition": {
         "Collector": {"string": ["collector"], "regex": ["collector'?s?-edition", "edition-collector"]},
         "Special": [
-          {"regex": ["special-edition", "edition-special"], "conflict_solver": "lambda match, other: other if other.name == 'episode_details' and other.value == 'Special' else '__default__'"},
+          {"regex": ["special-edition", "edition-special"], "conflict_solver": "other_if_special_episode_details"},
           {"string": "se", "tags": "has-neighbor"}
         ],
         "Director's Definitive Cut": "ddc",
@@ -378,7 +378,7 @@
     },
     "film": {
       "film": {
-        "_f": {"regex": "f(\\d{1,2})", "name": "film", "validate_all": true, "validator": {"__parent__": "import:seps_surround"}, "private_parent": true, "children": true}
+        "_f": {"regex": "f(\\d{1,2})", "name": "film", "validate_all": true, "validator": {"__parent__": "seps_surround"}, "private_parent": true, "children": true}
       }
     },
     "language": {
@@ -534,7 +534,7 @@
           {"regex": "(?:PS-?)Vita"},
           {"string": "Vita", "tags": "has-neighbor"}
         ],
-        "_HdRip": {"value": {"other": "HD", "another": "Rip"}, "regex": ["(HD)(?P<another>Rip)"], "private_parent": true, "children": true, "validator":{"__parent__": "import:seps_surround"}, "validate_all": true},
+        "_HdRip": {"value": {"other": "HD", "another": "Rip"}, "regex": ["(HD)(?P<another>Rip)"], "private_parent": true, "children": true, "validator":{"__parent__": "seps_surround"}, "validate_all": true},
         "Screener": [
           "Screener",
           {"regex": "Scr(?:eener)?", "validator": null, "tags": ["other.validate.screener", "source-prefix", "source-suffix"]}
@@ -587,7 +587,7 @@
         "Original Animated Video": {"string": ["Ova", "Oav"]},
         "Original Net Animation": "Ona",
         "Original Animation DVD": "Oad",
-        "Mux": {"string": "Mux", "validator": "import:seps_after", "tags": ["other.validate.mux", "video-codec-prefix", "source-suffix"]},
+        "Mux": {"string": "Mux", "validator": "seps_after", "tags": ["other.validate.mux", "video-codec-prefix", "source-suffix"]},
         "Hardcoded Subtitles": ["HC", "vost"],
         "Standard Dynamic Range": {"string": "SDR", "tags": "uhdbluray-neighbor"},
         "HDR10": {"regex": "HDR(?:10)?", "tags": "uhdbluray-neighbor"},
@@ -602,7 +602,7 @@
         "Proof": {"string": "Proof", "tags": ["at-end", "not-a-release-group", "companion-file"]},
         "Obfuscated": {"string": ["Obfuscated", "Scrambled"], "tags": ["at-end", "not-a-release-group"]},
         "Repost": {"string": ["xpost", "postbot", "asrequested"], "tags": "not-a-release-group"},
-        "_complete_words": {"callable": "import:guessit.rules.properties.other:complete_words", "complete_marker_words": ["Complete", "Int[ée]grale"], "season_words": ["seasons?", "mini-?series?", "series?"], "complete_article_words": ["The"], "complete_prefix_words": ["L['’]?", "Coffret"], "season_number_separators": ["&", "and"]}
+        "_complete_words": {"callable": "complete_words", "complete_marker_words": ["Complete", "Int[ée]grale"], "season_words": ["seasons?", "mini-?series?", "series?"], "complete_article_words": ["The"], "complete_prefix_words": ["L['’]?", "Coffret"], "season_number_separators": ["&", "and"]}
       },
       "art": {
         "poster": "Poster",
