@@ -555,7 +555,8 @@
         "tokens": [
           "VQ"
         ],
-        "language": "fr"
+        "language": "fr",
+        "requires_other_language": true
       },
       "VF2": {
         "tokens": [

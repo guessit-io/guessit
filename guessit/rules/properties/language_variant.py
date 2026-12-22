@@ -53,7 +53,10 @@ def language_variant(config: dict[str, Any]) -> Rebulk:
         )
 
     rebulk.rules(
-        LanguageVariantLanguageRule(config), LoneVQ(), TitleLanguageVariantRule(), SubtitleLanguageVariantRule()
+        LanguageVariantLanguageRule(config),
+        LoneAmbiguousVariant(config),
+        TitleLanguageVariantRule(),
+        SubtitleLanguageVariantRule(),
     )
 
     return rebulk
@@ -168,22 +171,32 @@ class SubtitleLanguageVariantRule(Rule):
         ]
 
 
-class LoneVQ(Rule):
-    """A lone ``VQ`` is a title word more often than a Québec tag.
+class LoneAmbiguousVariant(Rule):
+    """Drop a variant that reads as an ordinary word when it stands alone.
 
-    ``VQ`` is two letters and reads as an ordinary word ("Movie VQ 2020").
-    Keep it only when the same file part carries another language or variant
-    tag; the language facet the variant rule adds at the same span does not
-    count as that other tag.
+    Some variant tokens are short enough to be title words: ``VQ`` in
+    "Movie VQ 2020". A variant whose configuration sets
+    ``requires_other_language`` is kept only when the same file part carries
+    another language or variant tag; the language facet the variant rule adds
+    at the same span does not count as that other tag.
     """
 
     consequence = RemoveMatch
     priority = 128
 
+    def __init__(self, config: dict[str, Any]) -> None:
+        """Constructor."""
+        super().__init__()
+        self.ambiguous = {
+            variant
+            for variant, variant_config in config.items()
+            if not variant.startswith("_") and variant_config.get("requires_other_language")
+        }
+
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
         for match in matches.named("language_variant"):
-            if match.value != "VQ":
+            if match.value not in self.ambiguous:
                 continue
             filepart = matches.markers.at_match(match, lambda marker: marker.name == "path", 0)
             start = filepart.start if filepart else 0
