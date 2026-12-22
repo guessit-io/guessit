@@ -49,7 +49,7 @@ def test_expression_is_refused_and_not_evaluated(tmp_path: Path, option: str, pr
     with pytest.raises(ConfigurationException) as error:
         _guess(_edition_config(option, expression))
 
-    assert expression in str(error.value)
+    assert repr(expression) in str(error.value)
     assert not marker.exists()
 
 
@@ -74,7 +74,7 @@ def test_unregistered_import_is_refused_and_not_imported(
     with pytest.raises(ConfigurationException) as error:
         _guess(_edition_config("validator", value))
 
-    assert value in str(error.value)
+    assert repr(value) in str(error.value)
     assert "config_probe_module" not in sys.modules
 
 
