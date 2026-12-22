@@ -295,23 +295,27 @@ class GuessItApi:
             if config_reloaded:
                 config = load_config(options)
                 config = self._fix_encoding(config)
-                self.load_config_options = options
-                self._configured.clear()
             else:
                 assert self.config is not None
                 config = self.config
 
             # merge_options deep-copies its first argument, so building the effective options is costly:
             # keep them per option set, along with the rule set they were built for.
-            cached = self._configured.pop(key, None) if key is not None else None
+            cached = self._configured.pop(key, None) if key is not None and not config_reloaded else None
             configured = cached if use_cache else None
             if configured is None:
                 advanced_config = merge_options(config.get("advanced_config"), options.get("advanced_config"))
-                if force or not self.rebulk or not self.advanced_config or self.advanced_config != advanced_config:
-                    self.advanced_config = deepcopy(advanced_config)
-                    self.rebulk = rules_builder(advanced_config)
-                assert self.rebulk is not None
-                configured = _Configured(config, self.advanced_config, self.rebulk, merge_options(config, options))
+                rebulk, built_for = self.rebulk, self.advanced_config
+                if force or not rebulk or not built_for or built_for != advanced_config:
+                    built_for = deepcopy(advanced_config)
+                    rebulk = rules_builder(advanced_config)
+                configured = _Configured(config, built_for, rebulk, merge_options(config, options))
+
+            # Nothing of the instance changes before this point: a configuration whose rules cannot be built
+            # leaves it as it was, and is refused again at the next call.
+            if config_reloaded:
+                self.load_config_options = options
+                self._configured.clear()
             if key is not None:
                 self._configured[key] = configured
                 self._evict()

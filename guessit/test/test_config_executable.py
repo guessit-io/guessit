@@ -217,3 +217,67 @@ def test_config_module_does_not_evaluate_nor_import() -> None:
     }
 
     assert not called & {"eval", "exec", "compile", "import_module", "__import__"}
+
+
+_REFUSED = _edition_config("validator", "eval:1")
+_PLAIN = {"no_user_config": True}
+
+
+def test_refused_configuration_is_refused_at_each_call() -> None:
+    api = GuessItApi()
+    assert "edition" not in api.guessit("Movie.2020.probe.mkv", _PLAIN)
+
+    for _ in range(3):
+        with pytest.raises(ConfigurationException):
+            api.guessit("Movie.2020.probe.mkv", {**_PLAIN, **_REFUSED})
+
+
+def test_refused_configuration_is_refused_again_on_a_new_api() -> None:
+    api = GuessItApi()
+
+    for _ in range(2):
+        with pytest.raises(ConfigurationException):
+            api.guessit("Movie.2020.probe.mkv", {**_PLAIN, **_REFUSED})
+
+
+def test_refused_configuration_leaves_the_previous_one_usable() -> None:
+    api = GuessItApi()
+    accepted = {**_PLAIN, **_edition_config("validator", "seps_surround")}
+    assert api.guessit("Movie.2020.probe.mkv", accepted)["edition"] == "Probe"
+
+    with pytest.raises(ConfigurationException):
+        api.guessit("Movie.2020.probe.mkv", {**_PLAIN, **_REFUSED})
+
+    assert api.guessit("Movie.2020.probe.mkv", accepted)["edition"] == "Probe"
+    assert "edition" not in api.guessit("Movie.2020.probe.mkv", _PLAIN)
+
+
+def test_refused_configuration_file_is_refused_at_each_call(tmp_path: Path) -> None:
+    config_file = tmp_path / "refused.json"
+    config_file.write_text(json.dumps(_REFUSED), encoding="utf-8")
+    api = GuessItApi()
+    api.guessit("Movie.2020.probe.mkv", _PLAIN)
+
+    for _ in range(2):
+        with pytest.raises(ConfigurationException):
+            api.guessit("Movie.2020.probe.mkv", {**_PLAIN, "config": [str(config_file)]})
+
+
+def test_rules_are_built_once_for_one_advanced_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    from .. import api as api_module
+    from ..rules import rebulk_builder as real_builder
+
+    builds: list[Any] = []
+
+    def counting_builder(advanced_config: Any) -> Any:
+        builds.append(advanced_config)
+        return real_builder(advanced_config)
+
+    monkeypatch.setattr(api_module, "rebulk_builder", counting_builder)
+    api = GuessItApi()
+
+    api.guessit("Movie.2020.probe.mkv", _PLAIN)
+    api.guessit("Movie.2020.probe.mkv", _PLAIN)
+    api.guessit("Movie.2020.probe.mkv", {**_PLAIN, "type": "movie"})
+
+    assert len(builds) == 1
