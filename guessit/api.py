@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, cast
 from rebulk.introspector import introspect
 
 from .__version__ import __version__
-from .options import load_config, merge_options, parse_options
+from .options import ConfigurationException, load_config, merge_options, parse_options
 from .rules import rebulk_builder
 from .schema_builder import build_json_schema, overlay_config_enums
 from .schema_generated import GUESSIT_SCHEMA
@@ -374,6 +374,8 @@ class GuessItApi:
             # rebulk 6 types MatchesDict keys as ``str | None``; every guessit
             # property (and ``input_string``) is named, so the keys are always ``str``.
             return cast("dict[str, Any]", matches_dict)
+        except ConfigurationException:
+            raise
         except Exception as err:
             raise GuessitException(string, options) from err
 

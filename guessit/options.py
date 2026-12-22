@@ -198,7 +198,8 @@ def build_argument_parser() -> ArgumentParser:
         action="store_true",
         default=None,
         help="Disable user configuration. If not defined, guessit tries to read configuration files "
-        "at ~/.guessit/options.(json|yml|yaml) and ~/.config/guessit/options.(json|yml|yaml)",
+        "at ~/.guessit/options.(json|yml|yaml), ~/.config/guessit/options.(json|yml|yaml) "
+        "and guessit.options.(json|yml|yaml) in the current directory",
     )
     conf_opts.add_argument(
         "--no-default-config",

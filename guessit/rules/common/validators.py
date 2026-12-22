@@ -15,11 +15,18 @@ from . import seps
 if TYPE_CHECKING:
     from collections.abc import Callable
 
+    from rebulk.match import Match
+
 _T = TypeVar("_T")
 
 seps_before = partial(chars_before, seps)
 seps_after = partial(chars_after, seps)
 seps_surround = partial(chars_surround, seps)
+
+
+def between_1_and_99(match: Match) -> bool:
+    """Check that the match value is a number from 1 to 99."""
+    return bool(0 < match.value < 100)
 
 
 def int_coercable(string: str) -> bool:

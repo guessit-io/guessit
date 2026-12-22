@@ -4,19 +4,80 @@ Config module.
 
 from __future__ import annotations
 
-from importlib import import_module
+from functools import cache
 from typing import TYPE_CHECKING, Any
 
+from ..options import ConfigurationException
+
 if TYPE_CHECKING:
+    from types import ModuleType
+
     from rebulk import Rebulk
 
 _regex_prefix = "re:"
 _import_prefix = "import:"
-_import_cache: dict[Any, Any] = {}
-_eval_prefix = "eval:"
-_eval_cache: dict[Any, Any] = {}
 _pattern_types = ("regex", "string")
-_default_module_names = {"validator": "guessit.rules.common.validators", "formatter": "guessit.rules.common.formatters"}
+
+
+@cache
+def _registries() -> dict[str, tuple[str, dict[str, Any]]]:
+    """The functions a configuration value can name, for each kind of option."""
+    # Imported here: the rule modules import this one.
+    from ..rules.common import conflict_solvers, formatters, validators
+    from ..rules.properties import other
+
+    def pick(module: ModuleType, *names: str) -> tuple[str, dict[str, Any]]:
+        return module.__name__, {name: getattr(module, name) for name in names}
+
+    return {
+        "validator": pick(validators, "seps_before", "seps_after", "seps_surround", "between_1_and_99"),
+        "formatter": pick(formatters, "cleanup", "strip", "raw_cleanup", "reorder_title"),
+        "conflict_solver": pick(
+            conflict_solvers,
+            "other_if_audio_codec",
+            "other_unless_strong_audio_channels",
+            "match_over_video_codec_or_strong_episode",
+            "other_if_special_episode_details",
+        ),
+        "callable": pick(other, "complete_words"),
+    }
+
+
+@cache
+def legacy_expressions() -> dict[str, Any]:
+    """The expressions the default configuration of guessit 4.5.5 held, with the function that stands for each.
+
+    A user configuration that copied a default section keeps loading; no other expression is accepted.
+    """
+    validators = _registries()["validator"][1]
+    solvers = _registries()["conflict_solver"][1]
+    return {
+        "lambda match: 0 < match.value < 100": validators["between_1_and_99"],
+        "lambda match, other: other if other.name == 'audio_codec' else '__default__'": solvers["other_if_audio_codec"],
+        "lambda match, other: match if other.name == 'audio_channels' "
+        "and 'weak-audio_channels' not in other.tags else other": solvers["other_unless_strong_audio_channels"],
+        "lambda match, conflicting: match if conflicting.name in ('video_codec', 'episode') "
+        "and 'weak-episode' not in conflicting.tags else '__default__'": solvers[
+            "match_over_video_codec_or_strong_episode"
+        ],
+        "lambda match, other: other if other.name == 'episode_details' "
+        "and other.value == 'Special' else '__default__'": solvers["other_if_special_episode_details"],
+    }
+
+
+def _resolve(kind: str, value: Any) -> Any:
+    """Return the registered function a configuration value names. Nothing is evaluated nor imported."""
+    module_name, functions = _registries()[kind]
+    if isinstance(value, str):
+        legacy = legacy_expressions().get(value)
+        if legacy is not None:
+            return legacy
+        name = value.removeprefix(_import_prefix).removeprefix(module_name + ":")
+        if name in functions:
+            return functions[name]
+    raise ConfigurationException(
+        f"Configuration names an unknown {kind}: {value!r}. Expected one of: {', '.join(sorted(functions))}."
+    )
 
 
 def _process_option(name: str, value: Any) -> Any:
@@ -24,54 +85,12 @@ def _process_option(name: str, value: Any) -> Any:
         if isinstance(value, dict):
             return {item_key: _process_option(name, item_value) for item_key, item_value in value.items()}
         if value is not None:
-            return _process_option_executable(value, _default_module_names.get(name))
+            return _resolve(name, value)
     return value
 
 
-def _import(value: str, default_module_name: str | None = None) -> Any:
-    module_name: str | None
-    if "." in value:
-        module_name, target = value.rsplit(":", 1)
-    else:
-        module_name = default_module_name
-        target = value
-    assert module_name is not None
-    import_id = module_name + ":" + target
-    if import_id in _import_cache:
-        return _import_cache[import_id]
-
-    mod = import_module(module_name)
-
-    imported = mod
-    for item in target.split("."):
-        imported = getattr(imported, item)
-
-    _import_cache[import_id] = imported
-
-    return imported
-
-
-def _eval(value: str) -> Any:
-    compiled = _eval_cache.get(value)
-    if not compiled:
-        compiled = compile(value, "<string>", "eval")
-    return eval(compiled)
-
-
-def _process_option_executable(value: str, default_module_name: str | None = None) -> Any:
-    if value.startswith(_import_prefix):
-        value = value[len(_import_prefix) :]
-        return _import(value, default_module_name)
-    if value.startswith(_eval_prefix):
-        value = value[len(_eval_prefix) :]
-        return _eval(value)
-    if value.startswith(("lambda ", "lambda:")):
-        return _eval(value)
-    return value
-
-
-def _process_callable_entry(callable_spec: str, rebulk: Rebulk, entry: dict[str, Any]) -> None:
-    _process_option_executable(callable_spec)(rebulk, **entry)
+def _process_callable_entry(callable_spec: Any, rebulk: Rebulk, entry: dict[str, Any]) -> None:
+    _resolve("callable", callable_spec)(rebulk, **entry)
 
 
 def _build_entry_decl(entry: Any, options: dict[Any, Any], value: str) -> dict[str, Any]:
