@@ -576,10 +576,14 @@ configuration file based on the default one.</p>
 <ul>
 <li><code>~/.guessit/options.(json|yml|yaml)</code></li>
 <li><code>~/.config/guessit/options.(json|yml|yaml)</code></li>
+<li><code>guessit.options.(json|yml|yaml)</code> in the current working directory</li>
 </ul>
 </blockquote>
+<p>These files are read for the command line and for calls to <code>guessit()</code> alike.
+A configuration file changes what guessit detects, so only keep one you
+trust in those places, the current directory included.</p>
 <p>It is also possible to disable those user configuration files with
-<code>no-user-config</code> option.</p>
+<code>--no-user-config</code> option.</p>
 <p>Additional configuration files can be included using the <code>-c</code>/<code>--config</code>
 option.</p>
 <p>As many configuration files can be involved, they are deeply merged to
@@ -658,6 +662,46 @@ concatenated.</p>
 </span></code></pre></div>
 <p>To replace a default list instead of appending to it, reset it first with the
 <code>pristine</code> option, exactly as for top-level options.</p>
+<h2 id="validators-formatters-and-conflict-solvers">Validators, formatters and conflict solvers<a class="headerlink" href="#validators-formatters-and-conflict-solvers" title="Permanent link">&para;</a></h2>
+<p>A pattern entry can carry a <code>validator</code>, a <code>formatter</code> or a <code>conflict_solver</code>.
+Its value is the name of a function guessit provides; a configuration cannot
+hold code. An unknown name, a <code>lambda</code>, an <code>eval:</code> expression or the import of
+another module raises <code>ConfigurationException</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Names</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>validator</code></td>
+<td><code>seps_before</code>, <code>seps_after</code>, <code>seps_surround</code>, <code>between_1_and_99</code></td>
+</tr>
+<tr>
+<td><code>formatter</code></td>
+<td><code>cleanup</code>, <code>strip</code>, <code>raw_cleanup</code>, <code>reorder_title</code></td>
+</tr>
+<tr>
+<td><code>conflict_solver</code></td>
+<td><code>other_if_audio_codec</code>, <code>other_unless_strong_audio_channels</code>, <code>match_over_video_codec_or_strong_episode</code>, <code>other_if_special_episode_details</code></td>
+</tr>
+<tr>
+<td><code>callable</code></td>
+<td><code>complete_words</code></td>
+</tr>
+</tbody>
+</table>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;advanced_config&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;edition&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;edition&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;Roadshow&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;string&#39;</span><span class="p">:</span> <span class="s1">&#39;roadshow&#39;</span><span class="p">,</span> <span class="s1">&#39;validator&#39;</span><span class="p">:</span> <span class="s1">&#39;seps_surround&#39;</span><span class="p">}}}}}</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;Movie.2020.Roadshow.1080p.mkv&#39;</span><span class="p">,</span> <span class="n">options</span><span class="p">)[</span><span class="s1">&#39;edition&#39;</span><span class="p">]</span>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="s1">&#39;Roadshow&#39;</span>
+</span></code></pre></div>
+<p>A name may be written with the <code>import:</code> prefix (<code>import:seps_surround</code>), as
+earlier versions did. The <code>lambda</code> expressions the default configuration of
+guessit 4.5.5 contained are still recognised, so a configuration that copied
+a default section keeps loading; any other expression has to be replaced by
+one of the names above.</p>
 
 
 
