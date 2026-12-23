@@ -14,7 +14,7 @@ ENV UV_COMPILE_BYTECODE=1 \
 WORKDIR /src
 COPY . .
 
-RUN uv sync --locked --no-default-groups --no-editable
+RUN uv sync --locked --no-default-groups --group image --no-editable
 
 FROM base
 

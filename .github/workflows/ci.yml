@@ -182,6 +182,7 @@ jobs:
           docker run --rm --network none guessit -j Movie.2020.mkv > guess.json
           cat guess.json
           jq --exit-status '.title == "Movie" and .year == 2020 and .type == "movie"' guess.json
+          docker run --rm --network none guessit --yaml Movie.2020.mkv | grep 'title: Movie'
           test "$(docker run --rm --entrypoint id guessit -u)" -ne 0
 
   # From here on, the jobs make or publish the release: they never restore uv's cache,

@@ -503,6 +503,9 @@ dev = [
 docs = [
     { name = "zensical" },
 ]
+image = [
+    { name = "pyyaml" },
+]
 lint = [
     { name = "mypy" },
     { name = "ruff" },
@@ -543,6 +546,7 @@ dev = [
     { name = "zensical" },
 ]
 docs = [{ name = "zensical" }]
+image = [{ name = "pyyaml" }]
 lint = [
     { name = "mypy" },
     { name = "ruff" },
