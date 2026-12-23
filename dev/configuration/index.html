@@ -582,6 +582,13 @@ configuration file based on the default one.</p>
 <p>These files are read for the command line and for calls to <code>guessit()</code> alike.
 A configuration file changes what guessit detects, so only keep one you
 trust in those places, the current directory included.</p>
+<p>YAML files need PyYAML, which <code>pip install "guessit[yaml]"</code> installs. Without it,
+a YAML file of those places is ignored with a warning, and one given with
+<code>-c</code>/<code>--config</code> is refused.</p>
+<p>A configuration file that cannot be read, is not valid JSON or YAML, or holds an
+option of the wrong kind raises <code>ConfigurationException</code>, whose message names the
+file. An unknown <code>type</code> or property name raises it too, but is looked for once
+everything is merged: the message names the option only.</p>
 <p>It is also possible to disable those user configuration files with
 <code>--no-user-config</code> option.</p>
 <p>Additional configuration files can be included using the <code>-c</code>/<code>--config</code>

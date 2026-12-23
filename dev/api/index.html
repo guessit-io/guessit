@@ -911,7 +911,8 @@ a CLI-style string).</p>
 </span></code></pre></div>
 <p>Useful flags:</p>
 <ul>
-<li><code>--json</code> / <code>-j</code>, <code>--yaml</code> / <code>-y</code> — structured output.</li>
+<li><code>--json</code> / <code>-j</code>, <code>--yaml</code> / <code>-y</code> — structured output. <code>--yaml</code> needs PyYAML:
+  <code>pip install "guessit[yaml]"</code>.</li>
 <li><code>--advanced</code> / <code>-a</code> — include each match's raw span and position.</li>
 <li><code>--show-property &lt;name&gt;</code> / <code>-P</code> — print a single property value.</li>
 <li><code>--input-file &lt;path&gt;</code> / <code>-f</code> — read filenames from a UTF-8 text file.</li>
@@ -922,6 +923,29 @@ a CLI-style string).</p>
   configuration. Both honour <code>--json</code> / <code>--yaml</code> and reflect <code>--config</code>.</li>
 </ul>
 <p>Run <code>guessit --help</code> for the complete list.</p>
+<p>The exit code tells what happened, and the reason is written on stderr:</p>
+<table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>every name was guessed, or the information asked was printed</td>
+</tr>
+<tr>
+<td>1</td>
+<td>at least one name could not be guessed; the others were</td>
+</tr>
+<tr>
+<td>2</td>
+<td>a mistake in the command: an invalid option, a configuration or input file that is missing or malformed, PyYAML missing for <code>--yaml</code>, or nothing to guess</td>
+</tr>
+</tbody>
+</table>
 <h2 id="python-api">Python API<a class="headerlink" href="#python-api" title="Permanent link">&para;</a></h2>
 <h3 id="guessitstring-optionsnone"><code>guessit(string, options=None)</code><a class="headerlink" href="#guessitstring-optionsnone" title="Permanent link">&para;</a></h3>
 <p>Parse a filename or release name and return a <code>MatchesDict</code> — an ordered dict of
@@ -951,13 +975,17 @@ string is no value.</p>
 names the option and the value: an unknown flag, a <code>type</code> other than <code>movie</code> or
 <code>episode</code>, a value of the wrong kind, or a property name that
 <a href="#discovering-properties-and-values"><code>properties()</code></a> does not list. <code>--help</code> is for the command
-line only, and is an unknown flag here. The command line prints the message on
-one line and exits with code 2.</p>
+line only, and is an unknown flag here. A configuration file that is missing or
+malformed raises it too, and the message names the file. The command line prints
+the message on one line and exits with code 2.</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;Movie.2020.1080p.mkv&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;excludes&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;sesaon&#39;</span><span class="p">]})</span>
 </span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">Traceback</span> <span class="p">(</span><span class="n">most</span> <span class="n">recent</span> <span class="n">call</span> <span class="n">last</span><span class="p">):</span>
 </span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="o">...</span>
 </span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">guessit</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">ConfigurationException</span><span class="p">:</span> <span class="n">Option</span> <span class="n">excludes</span> <span class="n">names</span> <span class="n">an</span> <span class="n">unknown</span> <span class="nb">property</span><span class="p">:</span> <span class="s1">&#39;sesaon&#39;</span>
 </span></code></pre></div>
+<p>A name in bytes that is not ASCII raises <code>ValueError</code>. Any other failure raises
+<code>guessit.GuessitException</code>: an internal error, whose message is a report to send with
+<a href="https://github.com/guessit-io/guessit/issues">an issue</a>.</p>
 <h3 id="guessitapi"><code>GuessItApi</code><a class="headerlink" href="#guessitapi" title="Permanent link">&para;</a></h3>
 <p><code>guessit()</code> delegates to a shared default instance. Building your own instance
 lets you parse many names while reusing the compiled configuration. An instance
