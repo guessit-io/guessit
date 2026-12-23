@@ -46,6 +46,7 @@ jobs:
           REBULK_REGEX_ENABLED: ${{ matrix.regex }}
 
       - name: Codecov
+        if: ${{ !cancelled() }}
         uses: codecov/codecov-action@v7
 
   cross-parser:
