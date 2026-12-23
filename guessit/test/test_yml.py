@@ -123,6 +123,8 @@ class UniqueKeyYAMLLoader(OrderedDictYAMLLoader):
     def construct_mapping(self, node: Any, deep: bool = False) -> OrderedDict[Any, Any]:
         seen = set()
         for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
             key = self.construct_object(key_node, deep=True)
             if key in seen:
                 raise yaml.constructor.ConstructorError(
@@ -177,6 +179,15 @@ def test_with_default_leaves_negated_entries_alone() -> None:
 
     assert TestYml.with_default("Foo", {"year": 1999}, default) == {"type": "movie", "year": 1999}
     assert TestYml.with_default("-Foo", {"year": 1999}, default) == {"year": 1999}
+
+
+def test_load_entries_accepts_merge_keys() -> None:
+    stream = io.StringIO("? Foo\n: &foo\n  title: Foo\n  year: 2000\n\n? Bar\n: <<: *foo\n  title: Bar\n")
+
+    assert _load_entries(stream) == [
+        ("Foo", {"title": "Foo", "year": 2000}),
+        ("Bar", {"title": "Bar", "year": 2000}),
+    ]
 
 
 @pytest.mark.parametrize(
