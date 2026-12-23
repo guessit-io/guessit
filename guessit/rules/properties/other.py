@@ -416,20 +416,20 @@ class ValidateHasNeighbor(Rule):
             if previous_group and (not previous_match or previous_group.end > previous_match.end):
                 previous_match = previous_group
             if previous_match and not (matches.input_string or "")[previous_match.end : to_check.start].strip(seps):
-                break
+                continue
             next_match = matches.next(to_check, index=0)
             next_group = matches.markers.next(to_check, lambda marker: marker.name == "group", 0)
             if next_group and (not next_match or next_group.start < next_match.start):
                 next_match = next_group
             if next_match and not (matches.input_string or "")[to_check.end : next_match.start].strip(seps):
-                break
+                continue
             ret.append(to_check)
         return ret
 
 
 class ValidateHasNeighborBefore(Rule):
     """
-    Validate tag has-neighbor-before that previous match exists.
+    Validate tag has-neighbor-before: the match must come right before another match.
     """
 
     consequence = RemoveMatch
@@ -443,14 +443,14 @@ class ValidateHasNeighborBefore(Rule):
             if next_group and (not next_match or next_group.start < next_match.start):
                 next_match = next_group
             if next_match and not (matches.input_string or "")[to_check.end : next_match.start].strip(seps):
-                break
+                continue
             ret.append(to_check)
         return ret
 
 
 class ValidateHasNeighborAfter(Rule):
     """
-    Validate tag has-neighbor-after that next match exists.
+    Validate tag has-neighbor-after: the match must come right after another match.
     """
 
     consequence = RemoveMatch
@@ -464,7 +464,7 @@ class ValidateHasNeighborAfter(Rule):
             if previous_group and (not previous_match or previous_group.end > previous_match.end):
                 previous_match = previous_group
             if previous_match and not (matches.input_string or "")[previous_match.end : to_check.start].strip(seps):
-                break
+                continue
             ret.append(to_check)
         return ret
 

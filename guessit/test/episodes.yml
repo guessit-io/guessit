@@ -5856,3 +5856,52 @@
   release_group: iVy
   container: mkv
   type: episode
+
+# A has-neighbor keyword is checked even when an earlier one has a neighbor (#1039).
+? Show.Proper.S01E01.The.Trailer.Story.HDTV.mkv
+: title: Show
+  other: Proper
+  proper_count: 1
+  season: 1
+  episode: 1
+  episode_title: The Trailer Story
+  source: HDTV
+  container: mkv
+  type: episode
+
+? Show.S01E01.Proper.HDTV.x264-The Real Thing.mkv
+: title: Show
+  season: 1
+  episode: 1
+  other: Proper
+  proper_count: 1
+  source: HDTV
+  video_codec: H.264
+  release_group: The Real Thing
+  container: mkv
+  type: episode
+
+? Show.1080p.Fixed.S01E01.Fixed.Story.x264-GRP.mkv
+: title: Show
+  screen_size: 1080p
+  other: Fix
+  season: 1
+  episode: 1
+  episode_title: Fixed Story
+  video_codec: H.264
+  release_group: GRP
+  container: mkv
+  type: episode
+
+? Show.S01E01.1080p.Fixed.HDTV.Some.Festival.x264-GRP.mkv
+: title: Show
+  season: 1
+  episode: 1
+  screen_size: 1080p
+  other: Fix
+  source: HDTV
+  -edition: Festival
+  video_codec: H.264
+  release_group: GRP
+  container: mkv
+  type: episode
