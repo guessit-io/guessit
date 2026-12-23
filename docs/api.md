@@ -43,8 +43,9 @@ its code in YAML (`fr`, `FR`). `--show-property` without a format gives the code
 single language: use it with `--json` or `--yaml` to read several. A name leaves out what
 a code can add: `pt-BR` is `Portuguese` in JSON.
 
-Characters that the encoding of stdout does not have are escaped. JSON and YAML
-documents still hold the same values once parsed.
+Characters that the encoding of stdout does not have are escaped in JSON and YAML, which
+hold the same values once parsed. The other formats escape them too, unless stdout has an
+error handler that replaces them.
 
 The exit code tells what happened, and the reason is written on stderr:
 
