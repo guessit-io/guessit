@@ -218,6 +218,7 @@ def episodes(
     weak_discrete_separators = [sep for sep in seps_no_fs if sep not in range_separators]
     strong_discrete_separators = config["discrete_separators"]
     discrete_separators = strong_discrete_separators + weak_discrete_separators
+    separators = [re.escape(separator) for separator in discrete_separators + range_separators]
     episode_max_range = config["episode_max_range"]
     season_max_range = config["season_max_range"]
     max_range_gap = config["max_range_gap"]
@@ -275,12 +276,7 @@ def episodes(
         + build_or_pattern(episode_markers + disc_markers, name="episodeMarker")
         + r"@?(?P<episode>\d+)"
     ).repeater("+").regex(
-        build_or_pattern(
-            episode_markers + disc_markers + discrete_separators + range_separators,
-            name="episodeSeparator",
-            escape=True,
-        )
-        + r"(?P<episode>\d+)"
+        build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
     ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
 
     rebulk.chain(
@@ -302,10 +298,7 @@ def episodes(
     ).defaults(tags=["SxxExx"]).regex(
         r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
     ).regex(
-        build_or_pattern(
-            season_ep_markers + discrete_separators + range_separators, name="episodeSeparator", escape=True
-        )
-        + r"(?P<episode>\d+)"
+        build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
     ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
 
     rebulk.chain(
@@ -319,8 +312,7 @@ def episodes(
         value="Extras",
         tags=["no-release-group-prefix"],
     ).repeater("?").regex(
-        build_or_pattern(season_markers + discrete_separators + range_separators, name="seasonSeparator", escape=True)
-        + r"(?P<season>\d+)"
+        build_or_pattern([*season_markers, *separators], name="seasonSeparator") + r"(?P<season>\d+)"
     ).repeater("*")
 
     # Compact non-English season/episode marker: "T02E22", "T01XE08" (Spanish/Portuguese).

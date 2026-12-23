@@ -43,7 +43,22 @@ def test_added_disc_marker_numbers_a_disc(markers: Any) -> None:
         guess = _guess(name, config)
         assert (guess["title"], guess["season"], guess["disc"]) == ("Show", 1, 2), name
         assert "episode" not in guess, name
+    assert _guess("Show.S01DISK2DISK3.mkv", config)["disc"] == [2, 3]
     assert _guess("Show.S01E02.mkv", config)["episode"] == 2
+
+
+@pytest.mark.parametrize(
+    ("key", "name", "expected"),
+    [
+        ("season_markers", "Show.zorg1zorg2.mkv", {"season": [1, 2]}),
+        ("season_ep_markers", "Show.1zorg2zorg3.mkv", {"season": 1, "episode": [2, 3]}),
+        ("episode_markers", "Show.S01zorg2zorg3.mkv", {"season": 1, "episode": [2, 3]}),
+    ],
+)
+def test_marker_that_is_a_pattern_can_be_repeated(key: str, name: str, expected: dict[str, Any]) -> None:
+    guess = _guess(name, {"episodes": {key: ["zo[rs]g"]}})
+
+    assert {name: guess.get(name) for name in expected} == expected
 
 
 def test_added_season_ep_marker_joins_a_season_and_an_episode() -> None:
