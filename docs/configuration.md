@@ -225,12 +225,21 @@ they are written in, or the name "Ed" would be a marker:
 
 ```
 
-The words of `episodes` are regular expressions too: `season_extras_words` come right
+The words and the markers of `episodes` are regular expressions too: `season_extras_words` come right
 after a season (`S01Extras`), and `season_episode_words` before a season and an episode
-written as one number (`Cap.102`).
+written as one number (`Cap.102`). In any of these lists, a group has to be a
+non-capturing one, `(?:...)`.
 
 To replace a default list instead of appending to it, reset it first with the
-`pristine` option, exactly as for top-level options.
+`pristine` option, exactly as for top-level options. To
+have none, give it empty as well:
+
+```python
+>>> options = {'advanced_config': {'title': {'pristine': ['articles'], 'articles': []}}}
+>>> guessit('The.Collector.S01E02.mkv', options)['title']
+'The'
+
+```
 
 ## Validators, formatters and conflict solvers
 
