@@ -158,14 +158,15 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
 
     output_opts = opts.add_argument_group("Output")
     output_opts.add_argument(
-        "-v", "--verbose", action="store_true", dest="verbose", default=None, help="Display debug output"
+        "-v", "--verbose", action="store_true", dest="verbose", default=None, help="Display debug output on stderr"
     )
     output_opts.add_argument(
         "-P",
         "--show-property",
         dest="show_property",
         default=None,
-        help="Display the value of a single property (title, season, video_codec, year, ...)",
+        help="Display the value of a single property (title, season, video_codec, year, ...), "
+        "in the format of --json or --yaml when given on the command line",
     )
     output_opts.add_argument(
         "-a",
@@ -173,7 +174,7 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         dest="advanced",
         action="store_true",
         default=None,
-        help="Display advanced information for filename guesses, as json output",
+        help="Display advanced information for filename guesses",
     )
     output_opts.add_argument(
         "-s",
@@ -281,7 +282,11 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         help="Display the draft-07 JSON Schema of the output for the effective configuration.",
     )
     information_opts.add_argument(
-        "--version", dest="version", action="store_true", default=None, help="Display the guessit version."
+        "--version",
+        dest="version",
+        action="store_true",
+        default=None,
+        help="Display the guessit version and stop.",
     )
 
     return opts
@@ -526,7 +531,9 @@ def is_yaml_supported() -> bool:
 
 def read_file(filepath: str, description: str) -> str:
     """
-    Read a text file given by the caller, raising ConfigurationException when it cannot be read.
+    Read a UTF-8 text file given by the caller, without its byte order mark
+
+    Raises ConfigurationException when it cannot be read.
     :param filepath:
     :type filepath: str
     :param description: what the file is, to name it in the error
@@ -535,7 +542,7 @@ def read_file(filepath: str, description: str) -> str:
     :rtype: str
     """
     try:
-        with open(filepath, encoding="utf-8") as file:
+        with open(filepath, encoding="utf-8-sig") as file:
             return file.read()
     except (OSError, ValueError) as err:
         reason = err.strerror if isinstance(err, OSError) else err

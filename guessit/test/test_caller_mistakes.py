@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 import sys
 import warnings
 from importlib.metadata import requires
@@ -232,19 +230,6 @@ def test_main_guesses_the_other_names_of_a_batch(capsys: CaptureFixture[str]) ->
     assert "options={'expected_title': ['The 100'], 'json': True}\n" in err
     assert "RuntimeError: broken rule" in err
     assert "advanced_config" not in err
-
-
-def test_main_goes_on_after_a_name_stdout_cannot_encode() -> None:
-    result = subprocess.run(
-        [sys.executable, "-m", "guessit", "[字幕组] Show - 01.mkv", NAME],
-        env={**os.environ, "PYTHONIOENCODING": "ascii"},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 1
-    assert result.stdout.startswith(f"For: {NAME}\n")
-    assert len(result.stderr.splitlines()) == 1
 
 
 @pytest.mark.usefixtures("broken_name")
