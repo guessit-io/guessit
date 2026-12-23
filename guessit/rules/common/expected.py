@@ -11,6 +11,7 @@ from rebulk import Rebulk
 from rebulk.remodule import re
 from rebulk.utils import find_all
 
+from ...options import ConfigurationException
 from . import dash, seps
 
 if TYPE_CHECKING:
@@ -41,12 +42,14 @@ def build_expected_function(context_key: str) -> Callable[[str, dict[str, Any]],
         ret: list[Any] = []
         for search in context.get(context_key) or ():
             if search.startswith("re:"):
-                search = search[3:]
-                search = search.replace(" ", "-")
-                matches = (
-                    Rebulk().regex(search, abbreviations=[dash], flags=re.IGNORECASE).matches(input_string, context)
-                )
-                for match in matches:
+                pattern = search[3:].replace(" ", "-")
+                try:
+                    rules = Rebulk().regex(pattern, abbreviations=[dash], flags=re.IGNORECASE)
+                except (re.error, OverflowError) as err:
+                    raise ConfigurationException(
+                        f'Invalid regular expression in {context_key} option: "{search}" ({err})'
+                    ) from err
+                for match in rules.matches(input_string, context):
                     ret.append(match.span)
             else:
                 for sep in seps:

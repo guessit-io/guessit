@@ -94,7 +94,9 @@ def build_argument_parser() -> ArgumentParser:
         action="append",
         dest="expected_title",
         default=None,
-        help="Expected title to parse (can be used multiple times)",
+        help="Expected title to parse (can be used multiple times). "
+        'A "re:" prefix starts a regular expression, which must come from a trusted source; '
+        'write "re:re:" for a value that itself starts with "re:"',
     )
     naming_opts.add_argument(
         "-G",
@@ -102,7 +104,9 @@ def build_argument_parser() -> ArgumentParser:
         action="append",
         dest="expected_group",
         default=None,
-        help="Expected release group (can be used multiple times)",
+        help="Expected release group (can be used multiple times). "
+        'A "re:" prefix starts a regular expression, which must come from a trusted source; '
+        'write "re:re:" for a value that itself starts with "re:"',
     )
     naming_opts.add_argument(
         "--includes", action="append", dest="includes", default=None, help="List of properties to be detected"

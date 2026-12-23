@@ -8,6 +8,7 @@ from pytest_mock import MockerFixture
 
 from .. import api
 from ..api import GuessitException, default_api, guessit, properties, suggested_expected
+from ..options import ConfigurationException
 
 __location__ = os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__)))
 
@@ -131,6 +132,19 @@ def test_exception() -> None:
     assert "An internal error has occurred in guessit" in str(excinfo.value)
     assert "Guessit Exception Report" in str(excinfo.value)
     assert "Please report at https://github.com/guessit-io/guessit/issues" in str(excinfo.value)
+
+
+@pytest.mark.parametrize("option", ["expected_title", "expected_group"])
+@pytest.mark.parametrize("value", ["re:ze(ro", "re:a{99999999999}"])
+def test_invalid_expected_regex(option: str, value: str) -> None:
+    with pytest.raises(ConfigurationException) as excinfo:
+        guessit("x s01e01.mkv", {option: [value]})
+    assert option in str(excinfo.value)
+    assert value in str(excinfo.value)
+
+
+def test_expected_title_starting_with_regex_prefix() -> None:
+    assert guessit("Re:Zero.S01E01.mkv", {"expected_title": ["re:re:zero"]})["title"] == "Re:Zero"
 
 
 def test_suggested_expected() -> None:
