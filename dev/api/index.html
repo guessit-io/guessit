@@ -946,9 +946,11 @@ with the loaded configuration.</p>
 <li><code>properties(options=None)</code> — a dict mapping every property to the list of
   values it can produce (empty list for free-form values).</li>
 <li><code>schema(options=None)</code> — a mapping of each property to its type, cardinality
-  and (for closed vocabularies) allowed values.</li>
+  and (for closed vocabularies) allowed values. Without options, it describes the
+  default configuration and reads no configuration file; with options, even an empty
+  dict, it describes the effective configuration.</li>
 <li><code>json_schema(options=None)</code> — the same information as a
-  <a href="https://json-schema.org/">JSON Schema</a> (draft-07).</li>
+  <a href="https://json-schema.org/">JSON Schema</a> (draft-07), for the same configuration.</li>
 <li><code>guessit.GUESSIT_SCHEMA</code> — <strong>deprecated</strong> (removed in a future major release;
   use <code>schema()</code>): the frozen schema for the default configuration, i.e. what
   <code>schema()</code> returns with no options. <code>guessit/data/output-schema.json</code> is its
@@ -964,12 +966,16 @@ with the loaded configuration.</p>
 </span></code></pre></div>
 <p><code>schema()</code> and <code>json_schema()</code> are <strong>configuration-aware</strong>: a property's type and
 cardinality are configuration invariants (taken from the frozen <code>GUESSIT_SCHEMA</code>),
-but the closed-vocabulary enums reflect the configuration you pass, so a custom
-<code>advanced_config</code> value shows up in the returned schema:</p>
+but the closed-vocabulary enums hold the default values plus those of the effective
+configuration, so a custom <code>advanced_config</code> value shows up in the returned schema.
+<code>schema({})</code> describes the configuration in use: your configuration files are read.
+<code>schema()</code>, without options, always describes the default one:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">schema</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;advanced_config&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;MyOwnTV&#39;</span><span class="p">:</span> <span class="s1">&#39;myowntv&#39;</span><span class="p">}}}</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;MyOwnTV&#39;</span> <span class="ow">in</span> <span class="n">schema</span><span class="p">(</span><span class="n">options</span><span class="p">)[</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">][</span><span class="s1">&#39;enum&#39;</span><span class="p">]</span>
 </span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kc">True</span>
+</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;MyOwnTV&#39;</span> <span class="ow">in</span> <span class="n">schema</span><span class="p">()[</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">][</span><span class="s1">&#39;enum&#39;</span><span class="p">]</span>
+</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="kc">False</span>
 </span></code></pre></div>
 <p><code>properties()</code>, <code>schema()</code>, <code>json_schema()</code> and <code>suggested_expected()</code> are all
 exported from the top-level <code>guessit</code> package and are also available as methods on
