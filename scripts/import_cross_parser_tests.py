@@ -382,7 +382,7 @@ def regenerate_baseline() -> None:
     total = ok = 0
     for source, name, expected in iter_cases():  # same enumeration the test uses
         total += 1
-        bad = divergences(guessit, name, expected)
+        bad = divergences(lambda string: guessit(string, {"no_user_config": True}), name, expected)
         if bad:
             baseline.setdefault(source, {})[name] = bad
         else:

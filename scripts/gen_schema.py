@@ -52,6 +52,9 @@ VALUE_CONSTRAINED = {
 # Properties rendered as a language/country object (or its string code).
 LANGUAGE_PROPS = {"language", "subtitle_language", "country"}
 
+# The generated files describe the default configuration.
+_OPTIONS = {"no_user_config": True}
+
 _TOKEN_PREFIX = re.compile(r"^[ +-]+")
 
 
@@ -100,7 +103,7 @@ def _collect_runtime() -> tuple[dict[str, set[str]], set[str], set[str], dict[st
 
     for string in _corpus_inputs():
         try:
-            guess = api.guessit(string)
+            guess = api.guessit(string, _OPTIONS)
         except Exception:  # a single bad input must not abort generation
             continue
         for name, value in guess.items():
@@ -116,7 +119,7 @@ def _collect_runtime() -> tuple[dict[str, set[str]], set[str], set[str], dict[st
 
 def build_schema() -> dict[str, dict[str, Any]]:
     """Build the GUESSIT_SCHEMA mapping."""
-    declared = api.properties()  # authoritative declared values (code-complete enum source)
+    declared = api.properties(_OPTIONS)  # authoritative declared values (code-complete enum source)
     types, array, scalar, observed = _collect_runtime()
 
     schema: dict[str, dict[str, Any]] = {}
