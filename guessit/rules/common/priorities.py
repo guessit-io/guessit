@@ -3,8 +3,9 @@
 Priority bands of the rules.
 
 Rebulk runs the rules by decreasing priority, so the bands below are listed in the order they run.
-Inside a band, a rule runs after the ones its ``dependency`` names, which has no effect across
-bands, then in registration order.
+Inside a band, they run by levels: first the rules without a ``dependency`` in the band, then the ones
+that only depend on those, and so on. Registration order only sorts the rules of one level. A
+``dependency`` on a rule of another band has no effect.
 """
 
 from __future__ import annotations
