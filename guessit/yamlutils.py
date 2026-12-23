@@ -87,6 +87,14 @@ def ordered_dict_representer(dumper: Any, data: Any) -> Any:
 CustomDumper.add_representer(OrderedDict, ordered_dict_representer)
 
 
+def str_representer(dumper: Any, data: str) -> Any:
+    """str representer, escaping the next line character that YAML reads back as a space"""
+    return dumper.represent_scalar("tag:yaml.org,2002:str", data, style='"' if "\x85" in data else None)
+
+
+CustomDumper.add_representer(str, str_representer)
+
+
 def match_representer(dumper: Any, data: Any) -> Any:
     """Match representer, for advanced information"""
     return dumper.represent_data(data.advanced)

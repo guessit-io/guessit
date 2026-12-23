@@ -131,9 +131,13 @@ def test_main_yaml_form(capsys: CaptureFixture[str]) -> None:
     assert capsys.readouterr().out == "? Movie.2020.mkv\n: title: Movie\n  year: 2020\n"
 
 
-def test_main_yaml_keeps_unicode_line_separators(capsys: CaptureFixture[str]) -> None:
-    name = "Some\u2028Movie.2020.mkv"
-    assert _yaml_output(capsys, name) == {name: guessit(name)}
+@pytest.mark.parametrize("separator", ["\x85", "\x85\x85", " \x85 ", "\u2028", "\u2029", " \u2028 ", "\x85\u2028"])
+@pytest.mark.parametrize("options", [[], ["-a"], ["-i"]])
+def test_main_yaml_keeps_unicode_line_separators(
+    capsys: CaptureFixture[str], separator: str, options: list[str]
+) -> None:
+    name = f"Some{separator}Movie.2020.mkv"
+    assert _yaml_output(capsys, name, *options) == {name: _json_output(capsys, name, *options)}
 
 
 def test_main_json(capsys: CaptureFixture[str]) -> None:
