@@ -15,7 +15,7 @@ from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ...rules.common.formatters import raw_cleanup
 from ..common import dash, seps
-from ..common.pattern import is_disabled
+from ..common.pattern import is_disabled, is_excluded
 from ..common.priorities import LATE_VALIDATION, POST_PROCESSING, VALIDATION
 from ..common.validators import and_, seps_after, seps_before, seps_surround
 
@@ -34,11 +34,13 @@ def other(config: dict[str, Any]) -> Rebulk:
     :return: Created Rebulk object
     :rtype: Rebulk
     """
-    rebulk = Rebulk(disabled=lambda context: is_disabled(context, "other"))
+    rebulk = Rebulk(disabled=_is_proper_disabled)
     rebulk = rebulk.regex_defaults(flags=re.IGNORECASE, abbreviations=[dash]).string_defaults(ignore_case=True)
-    rebulk.defaults(name="other", validator=seps_surround)
+    rebulk.defaults(name="other", validator=seps_surround, disabled=_is_other_disabled)
 
-    load_config_patterns(rebulk, config.get("other"))
+    for value, entries in (config.get("other") or {}).items():
+        disabled = _is_proper_disabled if _is_proper(value, entries) else _is_other_disabled
+        load_config_patterns(rebulk, {value: entries}, {None: {"disabled": disabled}})
 
     opening_ending_credits(rebulk)
 
@@ -63,6 +65,23 @@ def other(config: dict[str, Any]) -> Rebulk:
     )
 
     return rebulk
+
+
+def _is_other_disabled(context: dict[str, Any] | None) -> bool:
+    return is_disabled(context, "other")
+
+
+def _is_proper_disabled(context: dict[str, Any] | None) -> bool:
+    """``proper_count`` is counted from the ``Proper`` matches: including it alone keeps their patterns."""
+    return _is_other_disabled(context) and (is_excluded(context, "other") or is_disabled(context, "proper_count"))
+
+
+def _is_proper(value: str, entries: Any) -> bool:
+    """Whether a configuration item of ``other`` gives the ``Proper`` value."""
+    return value == "Proper" or any(
+        isinstance(entry, dict) and entry.get("value") in ("Proper", {"other": "Proper"})
+        for entry in (entries if isinstance(entries, list) else [entries])
+    )
 
 
 #: Tag carried by stereoscopic-3D abbreviations that are too ambiguous to trust on
@@ -132,7 +151,7 @@ def opening_ending_credits(rebulk: Rebulk) -> None:
                 "credits_number": _format_credits_number,
                 "version": int,
             },
-            disabled=lambda context: is_disabled(context, "other"),
+            disabled=_is_other_disabled,
         )
 
     # NC*/creditless forms are unambiguous — match them case-insensitively.
@@ -299,6 +318,9 @@ class ImageArtKeywordToOther(Rule):
         super().__init__()
         self.art_keywords = art_keywords
         self.properties = {"other": list(dict.fromkeys(art_keywords.values()))}
+
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return not _is_other_disabled(context)
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []

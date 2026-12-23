@@ -175,7 +175,57 @@ can be repeated on the command line and are lists in the dict form.
 - **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — restrict the
   recognised languages / countries (see [Languages](languages.md)).
 - **`includes`** / **`excludes`** — restrict detection to, or skip, the named
-  properties.
+  properties (see [Including and excluding properties](#including-and-excluding-properties)).
+
+### Including and excluding properties
+
+The result never holds a property that `excludes` names, nor, when `includes` is
+given, one it does not name:
+
+```python
+>>> dict(guessit('Movie.2020.tmdbid-1234.mkv', {'includes': ['tmdb_id']}))
+{'tmdb_id': 1234}
+
+```
+
+The text of a property that is not detected goes back to the others: a title can
+take it.
+
+Some properties are read together or deduced from one another. Include them
+together, as one alone gives nothing:
+
+```python
+>>> dict(guessit('Show.S02E05.mkv', {'includes': ['episode']}))
+{}
+>>> dict(guessit('Show.S02E05.mkv', {'includes': ['season', 'episode']}))
+{'season': 2, 'episode': 5}
+
+```
+
+| To get | Also include |
+| --- | --- |
+| `season`, `episode` | each other, when one marker holds both (`S02E05`, `2x05`) |
+| `disc` | `season` and `episode` (`S01D02`) |
+| `absolute_episode` | `episode`, and `season` when one marker holds both |
+| `episode_count`, `season_count` | `episode` or `season`, the one that is counted |
+| `version` | the `episode` or the `other` it is glued to (`E05v2`, `ED2v2`) |
+| `credits_number` | `other` |
+| `cd_count` | `cd`, except in a name that only gives the count (`2CD`) |
+| `bonus_title`, `film_title` | `bonus`, `film` |
+| `alternative_title` | `title` |
+| `aspect_ratio` | `screen_size` |
+| `frame_rate` | `screen_size`, when glued to it (`1080p25`) |
+| `video_profile`, `color_depth` | `video_codec`, when read next to it (`h265-HP`, `hevc10`) |
+| `audio_profile`, `audio_channels` | `audio_codec`, when read next to it (`DTS.ES`, `DD5.1`) |
+| `other` | `source`, when the source holds it (`DVDRip`) |
+
+`episode_title` and `release_group` are found by their position, and `type` is
+deduced from the other properties: include what surrounds them, or exclude what
+you do not want instead. In the same way, a few words only count next to another
+detected property: `PROPER` gives a `proper_count` with `year` included in
+`Movie.2020.PROPER.mkv`, while `REPACK` does alone.
+
+An excluded property takes with it those that can only be read or deduced from it.
 
 ### Output shaping
 

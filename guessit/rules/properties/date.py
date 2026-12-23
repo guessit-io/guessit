@@ -71,6 +71,7 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
         build_or_pattern(config["week_words"]) + r"-?(\d{1,2})",
         name="week",
         formatter=int,
+        disabled=lambda context: is_disabled(context, "week"),
         children=True,
         flags=re.IGNORECASE,
         abbreviations=[dash],

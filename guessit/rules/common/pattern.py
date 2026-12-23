@@ -22,11 +22,16 @@ def is_disabled(context: dict[str, Any] | None, name: str) -> bool:
     if not context:
         return False
 
-    excludes = context.get("excludes")
-    if excludes and name in excludes:
+    if is_excluded(context, name):
         return True
 
     includes = context.get("includes")
     if includes:
         return name not in includes
     return False
+
+
+def is_excluded(context: dict[str, Any] | None, name: str) -> bool:
+    """Whether the exclusion list (excludes) names the property."""
+    excludes = context.get("excludes") if context else None
+    return bool(excludes and name in excludes)
