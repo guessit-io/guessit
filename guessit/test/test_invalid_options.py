@@ -5,12 +5,14 @@ from typing import TYPE_CHECKING, Any
 
 import pytest
 from rebulk import CustomRule, Rebulk
+from rebulk.utils import find_all
 
 from .. import api as api_module
 from ..__main__ import main
 from ..api import GuessItApi, guessit, json_schema, properties, schema
 from ..options import ConfigurationException, argument_parser, load_config, merge_options
 from ..rules import rebulk_builder
+from ..rules.common import expected
 from ..rules.common.pattern import is_disabled
 
 if TYPE_CHECKING:
@@ -138,6 +140,41 @@ def test_single_string_does_not_change_the_options_of_the_caller() -> None:
 @pytest.mark.parametrize("option", LIST_VALUES)
 def test_empty_string_is_no_value(shared_api: GuessItApi, option: str) -> None:
     assert shared_api.guessit(NAME, {option: ""}) == shared_api.guessit(NAME)
+
+
+@pytest.fixture
+def refuse_empty_search(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Fail on a search for an empty string, which never ends, instead of filling the memory."""
+
+    def checked(string: str, sub: str, **kwargs: Any) -> Any:
+        assert sub, "search for an empty string"
+        return find_all(string, sub, **kwargs)
+
+    monkeypatch.setattr(expected, "find_all", checked)
+
+
+@pytest.mark.usefixtures("refuse_empty_search")
+@pytest.mark.parametrize("option", LIST_VALUES)
+def test_empty_strings_of_a_list_are_no_value(shared_api: GuessItApi, tmp_path: Path, option: str) -> None:
+    path = tmp_path / "custom.json"
+    path.write_text(json.dumps({option: ["", ""]}), encoding="utf-8")
+
+    guess = shared_api.guessit(NAME)
+    assert shared_api.guessit(NAME, {option: [""]}) == guess
+    assert shared_api.guessit(NAME, ["--" + option.replace("_", "-"), ""]) == guess
+    assert shared_api.guessit(NAME, {"config": [str(path)]}) == guess
+
+
+@pytest.mark.usefixtures("refuse_empty_search")
+@pytest.mark.parametrize("flag", ["-T", "-G", "--includes", "--excludes"])
+def test_main_ignores_an_empty_value(capsys: CaptureFixture[str], flag: str) -> None:
+    main([flag, "", "-P", "title", NAME])
+    assert capsys.readouterr().out == "Show\n"
+
+
+def test_empty_config_path_is_refused() -> None:
+    with pytest.raises(ConfigurationException, match="not supported"):
+        guessit(NAME, {"config": [""]})
 
 
 def test_single_string_in_advanced_config_and_pristine() -> None:

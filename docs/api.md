@@ -64,7 +64,8 @@ see [Configuration](configuration.md) for the merge rules and the `pristine`
 override.
 
 An option that takes several values also accepts a single string, as one value:
-`{'expected_title': 'The 100'}` is `{'expected_title': ['The 100']}`.
+`{'expected_title': 'The 100'}` is `{'expected_title': ['The 100']}`. An empty
+string is no value.
 
 A mistake in the options raises `guessit.ConfigurationException`, whose message
 names the option and the value: an unknown flag, a `type` other than `movie` or

@@ -319,7 +319,9 @@ api_argument_parser = build_argument_parser(add_help=False)
 
 def normalize_options(options: dict[str, Any]) -> dict[str, Any]:
     """
-    Give each list option the list of its strings, a single string being one value, and refuse options of a wrong type.
+    Give each list option the list of its strings, and refuse options of a wrong type.
+
+    A single string is one value, and an empty one is no value, except as the path of a configuration file.
     :param options:
     :type options:
     :return: the given options when there is nothing to change, else a copy
@@ -333,6 +335,8 @@ def normalize_options(options: dict[str, Any]) -> dict[str, Any]:
             for item in values:
                 if not isinstance(item, str):
                     raise ConfigurationException(f"Option {option} takes strings, not {item!r}")
+            if option != "config":
+                values = [item for item in values if item]
             if values != value:
                 changes[option] = values
     advanced_config = options.get("advanced_config")
