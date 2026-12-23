@@ -141,7 +141,9 @@ string or, after `re:`, a regular expression whose `-` matches any separator:
 
 ```
 
-The other vocabularies of this section, `video_profile`, `video_api` and
+The words given to a value that guessit already knows join its own. A word that
+needs options is a mapping, `{'string': ...}` or `{'regex': ...}`, alone or in the
+list. The other vocabularies of this section, `video_profile`, `video_api` and
 `color_depth`, have the same form.
 
 Adding a source — `rip_suffix` and `rip_prefix` tell whether `Rip` comes after or

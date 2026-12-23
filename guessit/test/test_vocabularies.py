@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from ..api import GuessItApi
-from ..options import ConfigurationException, load_config
+from ..options import ConfigurationException, load_config, merge_options
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -61,8 +61,28 @@ def test_added_value_of_the_other_video_vocabularies_is_detected(name: str) -> N
     assert _guess("Movie.2020.1080p.x264.ZORG-GRP.mkv", config)[name] == "Probe"
 
 
-def test_word_added_to_a_default_entry_joins_its_words() -> None:
-    config = {"video_codec": {"video_codec": {"VP9": {"string": ["zorg"]}}}}
+@pytest.mark.parametrize("entry", ["zorg", ["zorg"], {"string": "zorg"}, [{"regex": ["zorg"]}]])
+def test_words_added_to_any_default_value_join_its_words(entry: Any) -> None:
+    default = load_config({"no_user_config": True})["advanced_config"]
+    config: dict[str, Any] = {"video_codec": {}}
+    for name, values in default["video_codec"].items():
+        config["video_codec"][name] = dict.fromkeys(values, entry)
+    config.update(_sources(dict.fromkeys(default["source"]["source"], entry)))
+
+    merged = merge_options(default, config)
+
+    for vocabularies, given in (
+        (merged["video_codec"], default["video_codec"]),
+        ({"source": merged["source"]["source"]}, {"source": default["source"]["source"]}),
+    ):
+        for name, values in given.items():
+            for value, entries in values.items():
+                added = entry if isinstance(entry, list) else [entry]
+                assert vocabularies[name][value] == [*entries, *added], value
+
+
+def test_word_added_to_a_default_codec_joins_its_words() -> None:
+    config = {"video_codec": {"video_codec": {"VP9": "zorg"}}}
 
     assert _guess("Movie.2020.zorg-GRP.mkv", config)["video_codec"] == "VP9"
     assert _guess("Movie.2020.VP9-GRP.mkv", config)["video_codec"] == "VP9"
