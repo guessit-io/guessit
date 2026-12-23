@@ -1,5 +1,5 @@
 # Multiple input strings having same expected results can be chained.
-# Use $ marker to check inputs that should not match results.
+# Use - marker to check inputs that should not match results.
 ? +2x5
 ? +2X5
 ? +02x05

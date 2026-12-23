@@ -34,7 +34,7 @@
 : screen_size: 368p
 
 ? +492x368p
-: screen_size:
+: screen_size: 368p
   aspect_ratio: 1.337
 
 ? +654x368

@@ -2694,9 +2694,8 @@
 : options: -t episode
   episode: 7
   source: Web
-  other: Rip
   language: en
-  other: [HD, Rip]
+  other: [Rip, HD]
   screen_size: 1080p
   title: Show Name
   type: episode
