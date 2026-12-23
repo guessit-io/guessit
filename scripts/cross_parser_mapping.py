@@ -133,8 +133,8 @@ def map_audio_codec(value: Any) -> str | None:
 
 
 def map_screen_size(value: Any, known: set[str]) -> str | None:
-    # guessit advertises both "<n>p"/"<n>i" and exact pixel sizes ("1280x720") in
-    # its enum, so a token maps iff it is one of those advertised values.
+    # A token maps iff it is one of the "<n>p"/"<n>i" sizes properties() lists: guessit turns
+    # most exact pixel sizes ("1280x720") into one of these.
     token = _norm_token(value).replace("×", "x")  # noqa: RUF001 (normalise multiplication sign)
     return token if token in known else None
 

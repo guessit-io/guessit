@@ -15,6 +15,7 @@ import pytest
 
 from .. import api
 from ..options import load_config
+from ..schema_generated import GUESSIT_SCHEMA
 from . import _cross_parser
 
 if TYPE_CHECKING:
@@ -111,12 +112,22 @@ def test_suite_ignores_the_user_config(home: Path, cwd: Path, tmp_path: Path, lo
 def test_gen_schema_ignores_the_user_config(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     generator = _load_script("gen_schema", monkeypatch)
     monkeypatch.setattr(generator, "_corpus_inputs", lambda: ["Movie.2020.1080p.BluRay.x264-GRP.mkv"])
-    expected = generator.build_schema()
+    expected = generator.build_schema(generator.corpus_guesses())
 
     _write_config(home / ".guessit" / "options.json")
     api.reset()
 
-    assert generator.build_schema() == expected
+    assert generator.build_schema(generator.corpus_guesses()) == expected
+
+
+@pytest.mark.usefixtures("reset_api")
+def test_schema_reads_the_user_config_only_when_given_options(home: Path) -> None:
+    _write_config(home / ".guessit" / "options.json")
+
+    assert api.schema() == GUESSIT_SCHEMA
+    assert api.schema({"no_user_config": True}) == GUESSIT_SCHEMA
+    assert "MyOwnTV" in api.schema({})["streaming_service"]["enum"]
+    assert "MyOwnTV" in api.json_schema({})["properties"]["streaming_service"]["enum"]
 
 
 @pytest.mark.usefixtures("reset_api")

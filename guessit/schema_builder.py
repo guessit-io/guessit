@@ -18,7 +18,7 @@ from copy import deepcopy
 from typing import Any
 
 
-def _enum_values(values: Any) -> set[Any]:
+def enum_values(values: Any) -> set[Any]:
     """Flatten a ``properties()`` value list into scalar enum members.
 
     Compound declared values (e.g. edition's ``['Ultimate', 'Collector']``) are
@@ -53,13 +53,13 @@ def overlay_config_enums(base: dict[str, Any], properties: dict[str, Any]) -> di
     for name, spec in schema.items():
         if "enum" not in spec:
             continue
-        merged = set(spec["enum"]) | _enum_values(properties.get(name))
+        merged = set(spec["enum"]) | enum_values(properties.get(name))
         spec["enum"] = sorted(merged, key=str)
 
     for name, values in properties.items():
         if name in schema:
             continue
-        members = _enum_values(values)
+        members = enum_values(values)
         numeric = bool(members) and all(isinstance(item, int) and not isinstance(item, bool) for item in members)
         entry: dict[str, Any] = {
             "type": ["number"] if numeric else ["string"],

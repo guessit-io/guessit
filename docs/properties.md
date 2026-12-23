@@ -16,15 +16,21 @@ So, for instance,
 A machine-readable description of every property is available:
 
 -   `guessit.schema(options=None)` — a Python mapping of each property to its type,
-    cardinality and (for closed vocabularies) allowed values, for the effective
-    configuration. (`guessit.GUESSIT_SCHEMA`, the default-configuration snapshot, is
-    deprecated in favour of `schema()`.)
+    cardinality and (for closed vocabularies) allowed values. Without options, it
+    describes the default configuration and reads no configuration file. With options,
+    even an empty dict, it describes the effective configuration: `schema({})` is the
+    one in use, configuration files included. (`guessit.GUESSIT_SCHEMA`, the
+    default-configuration snapshot, is deprecated in favour of `schema()`.)
 -   `guessit.json_schema(options=None)` — the same information as a
-    [JSON Schema](https://json-schema.org/) (draft-07) describing guessit's output.
-    The default-configuration snapshot is shipped as `guessit/data/output-schema.json`.
+    [JSON Schema](https://json-schema.org/) (draft-07) describing guessit's output,
+    for the same configuration. The default-configuration snapshot is shipped as
+    `guessit/data/output-schema.json`.
 
 The frozen defaults are generated from the rules by `scripts/gen_schema.py`; a test
-fails if they drift. The list below is the human-friendly counterpart.
+fails if they drift. `screen_size` and `container` have no list of allowed values there:
+guessit returns any `<width>x<height>` and any split volume extension (`.r01`), and
+`guessit.properties()` lists the values it knows. The list below is the human-friendly
+counterpart.
 
 Main properties
 ---------------

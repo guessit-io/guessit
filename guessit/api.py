@@ -99,7 +99,11 @@ def properties(options: Any = None) -> dict[str, Any]:
 
 def schema(options: Any = None) -> dict[str, Any]:
     """
-    Retrieve the property schema (type, cardinality and enums) for the effective configuration
+    Retrieve the property schema (type, cardinality and enums)
+
+    Without options, it describes the default configuration and reads no configuration file. With options,
+    even an empty dict, it describes the effective configuration: the configuration files, then these options.
+
     :param options:
     :type options: str|dict
     :return:
@@ -110,7 +114,7 @@ def schema(options: Any = None) -> dict[str, Any]:
 
 def json_schema(options: Any = None) -> dict[str, Any]:
     """
-    Retrieve the draft-07 JSON Schema of the output for the effective configuration
+    Retrieve the draft-07 JSON Schema of the output, for the same configuration as :func:`schema`
     :param options:
     :type options: str|dict
     :return:
@@ -391,26 +395,41 @@ class GuessItApi:
         :return:
         :rtype:
         """
+        return _complete_properties(self._declared_properties(options))
+
+    def _declared_properties(self, options: Any = None) -> dict[str, Any]:
+        """
+        Grab only the properties and values the rules declare, without those of :data:`GUESSIT_SCHEMA`.
+        :param options:
+        :type options: str|dict
+        :return:
+        :rtype: dict
+        """
         options = parse_options(options, True)
         options = self._fix_encoding(options)
         configured = self._configure(options, sanitize_options=False)
         rebulk = configured.rebulk
-        unordered = introspect(rebulk, configured.options).properties
+        # `includes` and `excludes` select what a guess returns, not what is known.
+        context = {key: value for key, value in configured.options.items() if key not in ("includes", "excludes")}
+        unordered = introspect(rebulk, context).properties
         ordered = OrderedDict()
         for k in sorted(unordered.keys(), key=str):
             ordered[k] = sorted(unordered[k], key=str)
         if hasattr(rebulk, "customize_properties"):
             ordered = rebulk.customize_properties(ordered)
-        return _complete_properties(ordered)
+        return cast("dict[str, Any]", ordered)
 
     def schema(self, options: Any = None) -> dict[str, Any]:
         """
-        Grab the property schema (type, cardinality and enums) for the effective configuration.
+        Grab the property schema (type, cardinality and enums).
+
+        With no options this returns a copy of :data:`GUESSIT_SCHEMA`, which describes the default
+        configuration, and reads no configuration file. With options, even an empty dict, it describes
+        the effective configuration: the configuration files, then these options.
 
         The type and cardinality of every property are configuration invariants, taken from the
         frozen :data:`GUESSIT_SCHEMA`; only the closed-vocabulary enums depend on the configuration
-        and are overlaid from :meth:`properties`. With no options this returns a copy of
-        :data:`GUESSIT_SCHEMA`.
+        and are overlaid from :meth:`properties`.
 
         :param options:
         :type options: str|dict
@@ -423,7 +442,7 @@ class GuessItApi:
 
     def json_schema(self, options: Any = None) -> dict[str, Any]:
         """
-        Grab the draft-07 JSON Schema of the output for the effective configuration.
+        Grab the draft-07 JSON Schema of the output, for the same configuration as :meth:`schema`.
 
         With no options this equals the committed ``guessit/data/output-schema.json``.
 

@@ -3,7 +3,7 @@
 Generate the machine-readable property schema and JSON Schema.
 
 Source of truth (self-contained — no guessit-js needed):
-  - guessit.api.properties()      → authoritative enum lists (declared values)
+  - the values the rules declare  → enum lists
   - guessit/test/**/*.yml inputs  → runtime type + cardinality (array/scalar)
 
 Outputs (committed):
@@ -20,15 +20,18 @@ import json
 import re
 from collections import defaultdict
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import babelfish
 import yaml
 
 from guessit import api
 from guessit.rules.common.quantity import BitRate, FrameRate, Size
-from guessit.schema_builder import build_json_schema
+from guessit.schema_builder import build_json_schema, enum_values
 from guessit.yamlutils import OrderedDictYAMLLoader
+
+if TYPE_CHECKING:
+    from collections.abc import Iterable
 
 ROOT = Path(__file__).resolve().parent.parent
 TEST_DIR = ROOT / "guessit" / "test"
@@ -38,15 +41,17 @@ OUTPUT_SCHEMA_JSON = ROOT / "guessit" / "data" / "output-schema.json"
 # Closed-vocabulary properties: these expose an `enum`. Everything else is free
 # text / numeric / structured and gets a type only. (Mirrors guessit-js.)
 #
+# `screen_size` and `container` are open: guessit emits any `<width>x<height>` and any `.rNN`.
+#
 # `mimetype` is deliberately NOT constrained: it is computed by the stdlib
 # `mimetypes.guess_type`, whose vocabulary depends on the Python version and the
 # host's mime database (/etc/mime.types). Pinning its enum would make the schema
 # environment-specific and the drift test fail across the CI Python matrix.
 VALUE_CONSTRAINED = {
-    "source", "screen_size", "video_codec", "audio_codec", "audio_channels",
-    "audio_profile", "video_profile", "video_api", "color_depth", "container",
-    "other", "edition", "type", "scan_type", "streaming_service",
-    "episode_format",
+    "source", "video_codec", "audio_codec", "audio_channels",
+    "audio_profile", "video_profile", "video_api", "color_depth",
+    "other", "edition", "type", "streaming_service",
+    "episode_details", "episode_format",
 }  # fmt: skip
 
 # Properties rendered as a language/country object (or its string code).
@@ -89,54 +94,32 @@ def _corpus_inputs() -> list[str]:
     return inputs
 
 
-def _collect_runtime() -> tuple[dict[str, set[str]], set[str], set[str], dict[str, set[Any]]]:
-    """Run the corpus and aggregate per-property base types, cardinality and values."""
+def corpus_guesses() -> list[dict[str, Any]]:
+    """What guessit returns for every input of the corpus."""
+    guesses: list[dict[str, Any]] = []
+    for string in _corpus_inputs():
+        try:
+            guesses.append(api.guessit(string, _OPTIONS))
+        except Exception:  # a single bad input must not abort generation
+            continue
+    return guesses
+
+
+def build_schema(guesses: Iterable[dict[str, Any]], options: dict[str, Any] = _OPTIONS) -> dict[str, dict[str, Any]]:
+    """Build the GUESSIT_SCHEMA mapping: enums from the rules, types and cardinality from the guesses."""
+    declared = api.default_api._declared_properties(options)
+
     types: dict[str, set[str]] = defaultdict(set)
     array: set[str] = set()
     scalar: set[str] = set()
-    values: dict[str, set[Any]] = defaultdict(set)
-
-    def record(name: str, item: Any) -> None:
-        types[name].add(_base_type(item))
-        if name in VALUE_CONSTRAINED and isinstance(item, str | int) and not isinstance(item, bool):
-            values[name].add(item)
-
-    for string in _corpus_inputs():
-        try:
-            guess = api.guessit(string, _OPTIONS)
-        except Exception:  # a single bad input must not abort generation
-            continue
+    for guess in guesses:
         for name, value in guess.items():
-            if isinstance(value, list):
-                array.add(name)
-                for item in value:
-                    record(name, item)
-            else:
-                scalar.add(name)
-                record(name, value)
-    return types, array, scalar, values
-
-
-def build_schema() -> dict[str, dict[str, Any]]:
-    """Build the GUESSIT_SCHEMA mapping."""
-    declared = api.properties(_OPTIONS)  # authoritative declared values (code-complete enum source)
-    types, array, scalar, observed = _collect_runtime()
+            (array if isinstance(value, list) else scalar).add(name)
+            types[name].update(_base_type(item) for item in (value if isinstance(value, list) else [value]))
 
     schema: dict[str, dict[str, Any]] = {}
     for name in sorted(set(declared) | set(types)):
-        # enum = declared (code-complete, e.g. source "Workprint") union corpus-observed
-        # (e.g. every screen_size resolution) — only for closed-vocabulary properties.
-        enum: list[Any] = []
-        if name in VALUE_CONSTRAINED:
-            decl: set[Any] = set()
-            for value in declared.get(name, []):
-                if value is None:
-                    continue
-                if isinstance(value, list):  # compound declared value, e.g. ['Ultimate', 'Collector']
-                    decl.update(value)
-                else:
-                    decl.add(value)
-            enum = sorted(decl | observed.get(name, set()), key=str)
+        enum = sorted(enum_values(declared.get(name)), key=str) if name in VALUE_CONSTRAINED else []
 
         base = sorted(types.get(name, set()))
         if name in LANGUAGE_PROPS:
@@ -180,12 +163,12 @@ def render_schema_py(schema: dict[str, dict[str, Any]]) -> str:
 
 
 def main() -> None:
-    schema = build_schema()
+    schema = build_schema(corpus_guesses())
     SCHEMA_PY.write_text(render_schema_py(schema), encoding="utf-8")
     OUTPUT_SCHEMA_JSON.write_text(
         json.dumps(build_json_schema(schema), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
-    print(f"Wrote {SCHEMA_PY.relative_to(ROOT)} and {OUTPUT_SCHEMA_JSON.relative_to(ROOT)} ({len(schema)} properties)")
+    print(f"Wrote {SCHEMA_PY} and {OUTPUT_SCHEMA_JSON} ({len(schema)} properties)")
 
 
 if __name__ == "__main__":
