@@ -39,6 +39,7 @@ RANGE_EXPANSION: Final = 128
 VALIDATION: Final = 64
 
 #: Second validation, for the rules that judge a match by neighbours that must be validated themselves.
+#: Also renames the ``another`` matches to ``other``: a rule that must see them as ``other`` comes later.
 #: Before: the validation.
 #: After: the removal of the weak episodes, then the titles, which take the text freed here.
 LATE_VALIDATION: Final = 32
