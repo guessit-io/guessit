@@ -36,6 +36,27 @@ BUNDLED = "# Version 1, Last Updated Mon\nAAA\nCOM\n"
 def test_the_file_is_written_only_when_its_tlds_change(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, published: str, expected: str
 ) -> None:
+    script, target = _script(tmp_path, monkeypatch, published)
+
+    script.main()
+
+    assert target.read_text(encoding="utf-8") == expected
+
+
+@pytest.mark.parametrize("answer", ["", "<!DOCTYPE html>\n<title>Maintenance</title>\n"], ids=["empty", "a web page"])
+def test_an_answer_that_is_not_the_list_is_refused(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, answer: str
+) -> None:
+    script, target = _script(tmp_path, monkeypatch, answer)
+
+    with pytest.raises(SystemExit, match="did not answer with the TLD list"):
+        script.main()
+
+    assert target.read_text(encoding="utf-8") == BUNDLED
+
+
+def _script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, published: str) -> tuple[Any, Path]:
+    """The script, with the list bundled in ``tmp_path`` and the one IANA publishes."""
     spec = importlib.util.spec_from_file_location("update_tlds", SCRIPT)
     assert spec is not None
     assert spec.loader is not None
@@ -46,10 +67,7 @@ def test_the_file_is_written_only_when_its_tlds_change(
     target.write_text(BUNDLED, encoding="utf-8")
     monkeypatch.setattr(script, "TARGET", target)
     monkeypatch.setattr(script.urllib.request, "urlopen", lambda *_, **__: io.BytesIO(published.encode()))
-
-    script.main()
-
-    assert target.read_text(encoding="utf-8") == expected
+    return script, target
 
 
 def _workflow() -> dict[str, Any]:

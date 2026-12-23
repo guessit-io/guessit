@@ -31,6 +31,9 @@ def main() -> None:
     with urllib.request.urlopen(req, timeout=60) as resp:
         content = resp.read().decode("utf-8")
 
+    if not content.startswith("# Version "):
+        raise SystemExit(f"{TLDS_URL} did not answer with the TLD list")
+
     tlds = _tlds(content)
     if tlds == _tlds(TARGET.read_text(encoding="utf-8")):
         print(f"Already up to date: {len(tlds)} TLDs")
