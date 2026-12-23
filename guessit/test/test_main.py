@@ -69,7 +69,8 @@ def _yaml_output(capsys: CaptureFixture[str], *args: str) -> Any:
     return yaml.safe_load(capsys.readouterr().out)
 
 
-def test_main_no_args(capsys: CaptureFixture[str]) -> None:
+def test_main_no_args(capsys: CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("PYTHON_COLORS", "0")
     main([])
     assert capsys.readouterr().out.startswith("usage: ")
 
