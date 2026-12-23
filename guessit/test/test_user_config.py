@@ -98,7 +98,7 @@ def test_suite_ignores_the_user_config(home: Path, cwd: Path, tmp_path: Path, lo
             f"{ROOT / 'guessit' / 'test' / 'test_main.py'}::test_main",
         ],
         cwd=cwd,
-        env={**os.environ, "PYTHONPATH": str(ROOT)},
+        env={**os.environ, "PYTHONPATH": os.pathsep.join([str(ROOT), *filter(None, sys.path)])},
         capture_output=True,
         text=True,
     )
