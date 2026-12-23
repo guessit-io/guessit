@@ -42,6 +42,9 @@ def _unnamed_priority(rule: type[Any]) -> str | None:
             value = ast.unparse(node.value)  # type: ignore[attr-defined]
             if value not in BANDS:
                 return f"{rule.__qualname__}: priority = {value}"
+    declaring = next(base for base in rule.__mro__ if "priority" in vars(base))
+    if declaring is CustomRule:
+        return f"{rule.__qualname__}: no priority"
     if rule.priority not in BANDS.values():
         return f"{rule.__qualname__}: priority {rule.priority}"
     return None
@@ -82,6 +85,10 @@ class _UnknownPriority(Rule):
     consequence = RemoveMatch
 
 
+class _NoPriority(Rule):
+    consequence = RemoveMatch
+
+
 class _InertDependency(Rule):
     dependency = (_LiteralPriority, _UnknownPriority)
     priority = 64
@@ -91,6 +98,10 @@ class _InertDependency(Rule):
 def test_a_priority_that_is_not_a_constant_names_the_rule() -> None:
     assert _unnamed_priority(_LiteralPriority) == "_LiteralPriority: priority = 64"
     assert _unnamed_priority(_UnknownPriority) == "_UnknownPriority: priority = priorities.VALIDATION + 1"
+
+
+def test_a_rule_without_a_priority_is_named() -> None:
+    assert _unnamed_priority(_NoPriority) == "_NoPriority: no priority"
 
 
 def test_a_dependency_across_bands_names_both_rules() -> None:

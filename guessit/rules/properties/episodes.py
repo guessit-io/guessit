@@ -902,6 +902,7 @@ class AbstractSeparatorRange(Rule):
     Remove separator matches and create matches for season range.
     """
 
+    priority = RANGE_EXPANSION
     consequence = [RemoveMatch, AppendMatch]
 
     def __init__(self, range_separators: list[str], property_name: str) -> None:
@@ -1022,8 +1023,6 @@ class EpisodeNumberSeparatorRange(AbstractSeparatorRange):
     Runs after :class:`SeePatternRange`, which needs the separators this rule removes.
     """
 
-    priority = RANGE_EXPANSION
-
     def __init__(self, range_separators: list[str]) -> None:
         super().__init__(range_separators, "episode")
 
@@ -1035,8 +1034,6 @@ class SeasonSeparatorRange(AbstractSeparatorRange):
     """
     Remove separator matches and create matches for season range.
     """
-
-    priority = RANGE_EXPANSION
 
     def __init__(self, range_separators: list[str]) -> None:
         super().__init__(range_separators, "season")
