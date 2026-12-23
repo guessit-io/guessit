@@ -9,7 +9,7 @@ from rebulk import Rebulk
 from .. import api as api_module
 from ..__main__ import main
 from ..api import GuessItApi, guessit, json_schema, properties, schema
-from ..options import ConfigurationException, load_config, merge_options
+from ..options import ConfigurationException, argument_parser, load_config, merge_options
 from ..rules import rebulk_builder
 from ..rules.common.pattern import is_disabled
 
@@ -232,3 +232,10 @@ def test_main_show_input_string(capsys: CaptureFixture[str]) -> None:
 def test_json_schema_refuses_unknown_property() -> None:
     with pytest.raises(ConfigurationException, match="'sesaon'"):
         json_schema({"includes": ["sesaon"]})
+
+
+def test_help_of_show_property_names_known_properties() -> None:
+    action = next(action for action in argument_parser._actions if action.dest == "show_property")
+    assert action.help is not None
+    names = action.help[action.help.index("(") + 1 : action.help.index(", ...")].split(", ")
+    assert set(names) <= set(properties())

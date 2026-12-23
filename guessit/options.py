@@ -160,7 +160,7 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         "--show-property",
         dest="show_property",
         default=None,
-        help="Display the value of a single property (title, series, video_codec, year, ...)",
+        help="Display the value of a single property (title, season, video_codec, year, ...)",
     )
     output_opts.add_argument(
         "-a",
