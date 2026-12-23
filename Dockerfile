@@ -20,13 +20,13 @@ FROM base
 
 LABEL org.opencontainers.image.authors="Rémi Alvergnat <toilal.dev@gmail.com>"
 
-RUN adduser -D guessit
+RUN adduser -D -u 1000 guessit
 
 COPY --from=build /opt/guessit /opt/guessit
 
 ENV PATH="/opt/guessit/bin:${PATH}"
 
-USER guessit
+USER 1000
 WORKDIR /home/guessit
 
 ENTRYPOINT ["guessit"]

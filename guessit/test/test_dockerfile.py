@@ -43,7 +43,8 @@ def test_the_process_has_no_privileges() -> None:
     final_stage = DOCKERFILE.read_text(encoding="utf-8").rpartition("\nFROM ")[2]
     users = re.findall(r"^USER\s+(\S+)$", final_stage, re.MULTILINE)
     assert users
-    assert users[-1].split(":")[0] not in {"root", "0"}
+    # By number, as Kubernetes needs to tell that the user is not root.
+    assert re.fullmatch(r"[1-9]\d*", users[-1])
 
 
 def test_dependabot_follows_the_base_images() -> None:
