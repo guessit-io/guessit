@@ -381,7 +381,7 @@ def regenerate_baseline() -> None:
     for source, name, expected in iter_cases():  # same enumeration the test uses
         total += 1
         try:
-            result = guessit(name)
+            result = guessit(name, {"no_user_config": True})
         except Exception:
             disagreements.setdefault(source, {})[name] = ["<exception>"]
             continue
