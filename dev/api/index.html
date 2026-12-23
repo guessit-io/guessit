@@ -478,6 +478,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#including-and-excluding-properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Including and excluding properties
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#output-shaping" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -815,6 +826,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#including-and-excluding-properties" class="md-nav__link">
+    <span class="md-ellipsis">
+      <span class="md-typeset">
+        Including and excluding properties
+      </span>
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#output-shaping" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
@@ -1029,8 +1051,112 @@ can be repeated on the command line and are lists in the dict form.</p>
 <li><strong><code>allowed_languages</code></strong> (<code>-L</code>) / <strong><code>allowed_countries</code></strong> (<code>-C</code>) — restrict the
   recognised languages / countries (see <a href="../languages/">Languages</a>).</li>
 <li><strong><code>includes</code></strong> / <strong><code>excludes</code></strong> — restrict detection to, or skip, the named
-  properties.</li>
+  properties (see <a href="#including-and-excluding-properties">Including and excluding properties</a>).</li>
 </ul>
+<h3 id="including-and-excluding-properties">Including and excluding properties<a class="headerlink" href="#including-and-excluding-properties" title="Permanent link">&para;</a></h3>
+<p>The result never holds a property that <code>excludes</code> names, nor, when <code>includes</code> is
+given, one it does not name:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-9-1"><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="nb">dict</span><span class="p">(</span><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;Movie.2020.tmdbid-1234.mkv&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;includes&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;tmdb_id&#39;</span><span class="p">]}))</span>
+</span><span id="__span-9-2"><a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a><span class="p">{</span><span class="s1">&#39;tmdb_id&#39;</span><span class="p">:</span> <span class="mi">1234</span><span class="p">}</span>
+</span></code></pre></div>
+<p>The text of a property that is not detected goes back to the others: a title can
+take it.</p>
+<p>Some properties are read together or deduced from one another. Include them
+together, as one alone gives nothing or can read the wrong number:</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="nb">dict</span><span class="p">(</span><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;Show.S02E05.mkv&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;includes&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;episode&#39;</span><span class="p">]}))</span>
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a><span class="p">{}</span>
+</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="o">&gt;&gt;&gt;</span> <span class="nb">dict</span><span class="p">(</span><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;Show.S02E05.mkv&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;includes&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;season&#39;</span><span class="p">,</span> <span class="s1">&#39;episode&#39;</span><span class="p">]}))</span>
+</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="p">{</span><span class="s1">&#39;season&#39;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s1">&#39;episode&#39;</span><span class="p">:</span> <span class="mi">5</span><span class="p">}</span>
+</span></code></pre></div>
+<table>
+<thead>
+<tr>
+<th>To get</th>
+<th>Also include</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>season</code>, <code>episode</code></td>
+<td>each other, when one marker holds both (<code>S02E05</code>, <code>2x05</code>)</td>
+</tr>
+<tr>
+<td><code>season</code></td>
+<td><code>year</code> and <code>episode</code>, when the year stands for it (<code>Show.2020.E05</code>)</td>
+</tr>
+<tr>
+<td><code>year</code></td>
+<td><code>season</code> and <code>episode</code>, when the season stands for it (<code>S2020E05</code>)</td>
+</tr>
+<tr>
+<td><code>disc</code></td>
+<td><code>season</code> and <code>episode</code> (<code>S01D02</code>)</td>
+</tr>
+<tr>
+<td><code>absolute_episode</code></td>
+<td><code>episode</code>, and <code>season</code> when one marker holds both</td>
+</tr>
+<tr>
+<td><code>episode_count</code>, <code>season_count</code></td>
+<td><code>episode</code> or <code>season</code>, the one that is counted</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>the <code>episode</code> or the <code>other</code> it is glued to (<code>E05v2</code>, <code>ED2v2</code>), with what that one needs</td>
+</tr>
+<tr>
+<td><code>credits_number</code></td>
+<td><code>other</code></td>
+</tr>
+<tr>
+<td><code>bonus_title</code>, <code>film_title</code></td>
+<td><code>bonus</code>, <code>film</code></td>
+</tr>
+<tr>
+<td><code>alternative_title</code></td>
+<td><code>title</code></td>
+</tr>
+<tr>
+<td><code>aspect_ratio</code></td>
+<td><code>screen_size</code></td>
+</tr>
+<tr>
+<td><code>frame_rate</code></td>
+<td><code>screen_size</code>, when glued to it (<code>1080p25</code>)</td>
+</tr>
+<tr>
+<td><code>video_profile</code>, <code>color_depth</code></td>
+<td><code>video_codec</code>, when read next to it (<code>h265-HP</code>, <code>hevc10</code>)</td>
+</tr>
+<tr>
+<td><code>audio_profile</code></td>
+<td><code>audio_codec</code></td>
+</tr>
+<tr>
+<td><code>audio_codec</code>, <code>audio_channels</code></td>
+<td>each other, when glued (<code>DD5.1</code>)</td>
+</tr>
+<tr>
+<td><code>video_bit_rate</code></td>
+<td><code>audio_bit_rate</code>, the <code>source</code>, <code>screen_size</code> or <code>video_codec</code> before it (<code>1080p.20Mbps</code>) and the <code>audio_codec</code> that can follow</td>
+</tr>
+<tr>
+<td><code>streaming_service</code></td>
+<td>the <code>source</code> next to it (<code>NF.WEBRip</code>)</td>
+</tr>
+<tr>
+<td><code>other</code></td>
+<td><code>source</code>, when the source holds it (<code>DVDRip</code>); <code>title</code> and <code>container</code> for an artwork (<code>poster.jpg</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>The table gives the usual cases. More generally, a value glued to another one may
+need it (<code>WEB-DLx264</code>), and a few words only count next to a detected property:
+<code>PROPER</code> gives a <code>proper_count</code> with <code>year</code> included in <code>Movie.2020.PROPER.mkv</code>,
+while <code>REPACK</code> does alone. <code>episode_title</code> and <code>release_group</code> are found by their
+position, and <code>type</code> is deduced from the other properties. When in doubt, exclude
+what you do not want rather than including what you want.</p>
+<p>An excluded property takes with it those that can only be read or deduced from it.</p>
 <h3 id="output-shaping">Output shaping<a class="headerlink" href="#output-shaping" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>single_value</code></strong> (<code>-s</code>) — keep only the first value found for each property.</li>
