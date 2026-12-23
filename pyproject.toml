@@ -48,7 +48,6 @@ guessit = "guessit.__main__:main"
 test = [
     "pytest",
     "pytest-mock",
-    "pytest-benchmark",
     "pytest-cov",
     "PyYAML",
 ]
@@ -164,4 +163,6 @@ omit = [
 ]
 
 [tool.coverage.report]
+fail_under = 97
+precision = 2
 exclude_lines = ["pragma: no cover"]
