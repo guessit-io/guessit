@@ -166,10 +166,13 @@ def source(config: dict[str, Any]) -> Rebulk:
         conflict_solver=demote_other,
         value={"source": "Ultra HDTV", "other": "Rip"},
     )
+    # A UHD rip says nothing about its source, like an HD rip. The tag keeps the "Rip" of a
+    # trailing "UHD-Rip" from being taken as a dash separated release group.
     rebulk.regex(
-        *build_source_pattern("UHD", suffix=rip_suffix),
+        "(?P<another>UHD)" + rip_suffix,
         conflict_solver=demote_other,
-        value={"source": "Ultra HDTV", "other": "Rip"},
+        value={"another": "Ultra HD", "other": "Rip"},
+        tags=["not-a-release-group"],
     )
 
     rebulk.regex(
