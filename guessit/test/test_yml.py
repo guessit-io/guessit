@@ -215,6 +215,13 @@ def test_entry_refuses(string: str, expected: dict[str, Any]) -> None:
         TestYml().test_entry(("sample.yml", string, expected))
 
 
+def test_negated_property_is_not_extra() -> None:
+    entry = TestYml().check("Movie.2000.avi", {"-year": 1999})
+
+    assert "year" not in dict(entry.extra)
+    assert "title" in dict(entry.extra)
+
+
 class TestYml:
     """
     Run tests from yaml files.
@@ -374,10 +381,12 @@ class TestYml:
         return values == expecteds if strict else set(values) == set(expecteds)
 
     def check_expected(self, result: Any, expected: Any, entry: EntryResult) -> None:
+        listed: set[str] = set()
         for expected_key, expected_value in expected.items():
             if expected_key == "options":
                 continue
             negates_key, _, result_key = self.parse_token_options(expected_key)
+            listed.add(result_key)
             found = result_key in result
             if expected_value is None:
                 same = not found
@@ -395,5 +404,5 @@ class TestYml:
                 entry.missing.append((expected_key, expected_value))
 
         for result_key, result_value in result.items():
-            if result_key not in expected:
+            if result_key not in listed:
                 entry.extra.append((result_key, result_value))
