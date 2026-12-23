@@ -10,7 +10,7 @@
         "object",
         "string"
       ],
-      "description": "A language or country: a string code, or an object.",
+      "description": "A language or a country. The JSON output gives its name (French, France), the YAML output its code (fr, FR), and the Python API a babelfish object.",
       "properties": {
         "name": {
           "type": "string"

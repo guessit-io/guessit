@@ -11,7 +11,7 @@ import logging
 import sys
 import warnings
 from collections import OrderedDict
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from rebulk.__version__ import __version__ as __rebulk_version__
 
@@ -29,6 +29,9 @@ from guessit.options import (
     read_file,
 )
 
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
 
 def guess_filename(filename: str, options: dict[str, Any]) -> None:
     """
@@ -40,40 +43,89 @@ def guess_filename(filename: str, options: dict[str, Any]) -> None:
     :return:
     :rtype:
     """
-    if not options.get("yaml") and not options.get("json") and not options.get("show_property"):
-        print(f"For: {filename}")
+    show_property = options.get("show_property")
+    structured = options.get("json") or options.get("yaml")
+    if not structured and not show_property:
+        _print_text(f"For: {filename}")
 
     guess = api.guessit(filename, options)
 
-    show_property = options.get("show_property")
     if show_property:
-        print(guess.get(show_property, ""))
-        return
-
-    if options.get("json"):
-        print(json.dumps(guess, cls=GuessitEncoder, ensure_ascii=False))
+        if options.get("json"):
+            _print_json(guess.get(show_property))
+        elif options.get("yaml"):
+            # The marker keeps the values of several names apart.
+            print(_dump_yaml(guess.get(show_property), explicit_start=True), end="")
+        else:
+            _print_text(str(guess.get(show_property, "")))
+    elif options.get("json"):
+        _print_json(guess)
     elif options.get("yaml"):
-        import yaml
-
-        from guessit import yamlutils
-
-        ystr = yaml.dump(
-            {filename: OrderedDict(guess)}, Dumper=yamlutils.CustomDumper, default_flow_style=False, allow_unicode=True
-        )
-        # PyYAML writes a long name as an explicit "? name" key instead of "name:", and its next
-        # lines are not the simple key's value block: print that output as is instead of reshaping it.
-        explicit_key = ystr.startswith("? ")
-        for i, yline in enumerate(ystr.splitlines()):
-            if explicit_key:
-                print(yline)
-            elif i == 0:
-                print("? " + yline[:-1])
-            elif i == 1:
-                print(":" + yline[1:])
-            else:
-                print(yline)
+        _print_yaml_guess(filename, guess)
     else:
-        print("GuessIt found:", json.dumps(guess, cls=GuessitEncoder, indent=4, ensure_ascii=False))
+        _print_text("GuessIt found: " + json.dumps(guess, cls=GuessitEncoder, indent=4, ensure_ascii=False))
+
+
+def _print_text(text: str) -> None:
+    """
+    Print text for a human, escaping what stdout cannot encode
+    """
+    encoding = getattr(sys.stdout, "encoding", None)
+    if encoding:
+        try:
+            text.encode(encoding, sys.stdout.errors or "strict")
+        except UnicodeEncodeError:
+            text = text.encode(encoding, "backslashreplace").decode(encoding)
+    print(text)
+
+
+def _print_json(data: Any, indent: int | None = None) -> None:
+    text = json.dumps(data, cls=GuessitEncoder, indent=indent, ensure_ascii=False)
+    if not _survives_stdout(text):
+        text = json.dumps(data, cls=GuessitEncoder, indent=indent)
+    print(text)
+
+
+def _dump_yaml(data: Any, **kwargs: Any) -> str:
+    import yaml
+
+    from guessit import yamlutils
+
+    def dump(allow_unicode: bool) -> str:
+        text: str = yaml.dump(
+            data, Dumper=yamlutils.CustomDumper, default_flow_style=False, allow_unicode=allow_unicode, **kwargs
+        )
+        return text
+
+    text = dump(allow_unicode=True)
+    return text if _survives_stdout(text) else dump(allow_unicode=False)
+
+
+def _print_yaml_guess(filename: str, guess: Mapping[str, Any]) -> None:
+    """
+    Print a guess under its filename, as an explicit "? name" key
+    """
+    text = _dump_yaml({filename: OrderedDict(guess)})
+    # PyYAML writes a long name as an explicit key by itself.
+    if guess and not text.startswith("? "):
+        key, _, value = text.partition("\n")
+        text = f"? {key[:-1]}\n:{value[1:]}"
+    print(text, end="")
+
+
+def _survives_stdout(text: str) -> bool:
+    """
+    Whether text is read back unchanged from stdout
+
+    Some encodings, such as cp932, write a character as another one without any error.
+    """
+    encoding = getattr(sys.stdout, "encoding", None)
+    if not encoding:
+        return True
+    try:
+        return text.encode(encoding).decode(encoding) == text
+    except UnicodeError:
+        return False
 
 
 def display_properties(options: dict[str, Any]) -> None:
@@ -83,33 +135,19 @@ def display_properties(options: dict[str, Any]) -> None:
     properties = api.properties(options)
 
     if options.get("json"):
-        if options.get("values"):
-            print(json.dumps(properties, cls=GuessitEncoder, ensure_ascii=False))
-        else:
-            print(json.dumps(list(properties.keys()), cls=GuessitEncoder, ensure_ascii=False))
+        _print_json(properties if options.get("values") else list(properties))
     elif options.get("yaml"):
-        import yaml
-
-        from guessit import yamlutils
-
-        if options.get("values"):
-            print(yaml.dump(properties, Dumper=yamlutils.CustomDumper, default_flow_style=False, allow_unicode=True))
-        else:
-            print(
-                yaml.dump(
-                    list(properties.keys()), Dumper=yamlutils.CustomDumper, default_flow_style=False, allow_unicode=True
-                )
-            )
+        print(_dump_yaml(properties if options.get("values") else list(properties)))
     else:
         print("GuessIt properties:")
 
         properties_list = sorted(properties.keys())
         for property_name in properties_list:
             property_values = properties.get(property_name)
-            print(2 * " " + f"[+] {property_name}")
+            _print_text(2 * " " + f"[+] {property_name}")
             if property_values and options.get("values"):
                 for property_value in property_values:
-                    print(4 * " " + f"[!] {property_value}")
+                    _print_text(4 * " " + f"[!] {property_value}")
 
 
 def display_schema(options: dict[str, Any]) -> None:
@@ -119,14 +157,23 @@ def display_schema(options: dict[str, Any]) -> None:
     data = api.json_schema(options) if options.get("json_schema") else api.schema(options)
 
     if options.get("yaml"):
-        import yaml
-
-        from guessit import yamlutils
-
-        print(yaml.dump(data, Dumper=yamlutils.CustomDumper, default_flow_style=False, allow_unicode=True))
+        print(_dump_yaml(data))
     else:
-        indent = None if options.get("json") else 2
-        print(json.dumps(data, cls=GuessitEncoder, indent=indent, ensure_ascii=False))
+        _print_json(data, indent=None if options.get("json") else 2)
+
+
+def display_version() -> None:
+    """
+    Display the versions of guessit and rebulk
+    """
+    print("+-------------------------------------------------------+")
+    print("+                   GuessIt " + __version__ + (28 - len(__version__)) * " " + "+")
+    print("+-------------------------------------------------------+")
+    print("+                   Rebulk " + __rebulk_version__ + (29 - len(__rebulk_version__)) * " " + "+")
+    print("+-------------------------------------------------------+")
+    print("|      Please report any bug or feature request at      |")
+    print("|     https://github.com/guessit-io/guessit/issues.     |")
+    print("+-------------------------------------------------------+")
 
 
 def main(args: list[str] | None = None) -> None:
@@ -171,8 +218,7 @@ def _writes_yaml(filenames: list[str], options: dict[str, Any]) -> bool:
         return True
     if options.get("json"):
         return False
-    lists_properties = options.get("properties") or options.get("values")
-    return bool(lists_properties or (filenames and not options.get("show_property")))
+    return bool(filenames or options.get("properties") or options.get("values"))
 
 
 def _guess_filenames(filenames: list[str], options: dict[str, Any], given_options: dict[str, Any]) -> bool:
@@ -187,9 +233,6 @@ def _guess_filenames(filenames: list[str], options: dict[str, Any], given_option
         except api.GuessitException as err:
             succeeded = False
             print(api.GuessitException(filename, given_options, err.__cause__), file=sys.stderr)
-        except UnicodeEncodeError as err:
-            succeeded = False
-            sys.stderr.write(_error_line(f"{filename}: {err}"))
     return succeeded
 
 
@@ -199,36 +242,30 @@ def _run(args: list[str] | None = None) -> bool:
     :return: whether every name was guessed
     """
     options = parse_options() if args is None else parse_options(args)  # pragma: no cover
+    if options.get("version"):
+        display_version()
+        return True
+
     given_options = {name: value for name, value in options.items() if value and name != "filename"}
 
     config = load_config(options)
     options = merge_options(config, options)
 
     if options.get("verbose"):
-        logging.basicConfig(stream=sys.stdout, format="%(message)s")
+        logging.basicConfig(stream=sys.stderr, format="%(message)s")
         logging.getLogger().setLevel(logging.DEBUG)
 
     filenames = _read_filenames(options)
     if (given_options.get("yaml") or _writes_yaml(filenames, options)) and not is_yaml_supported():
         raise ConfigurationException(f"--yaml is not available: {INSTALL_YAML}")
 
-    information_flags = ("version", "properties", "values", "schema", "json_schema")
+    information_flags = ("properties", "values", "schema", "json_schema")
     if not filenames and not any(options.get(flag) for flag in information_flags):
         argument_parser.print_usage(sys.stderr)
         raise ConfigurationException("nothing to guess: give a filename or a non-empty --input-file, or see --help")
     if filenames:
         # Refuses invalid options before anything is printed.
         api.configure(options)
-
-    if options.get("version"):
-        print("+-------------------------------------------------------+")
-        print("+                   GuessIt " + __version__ + (28 - len(__version__)) * " " + "+")
-        print("+-------------------------------------------------------+")
-        print("+                   Rebulk " + __rebulk_version__ + (29 - len(__rebulk_version__)) * " " + "+")
-        print("+-------------------------------------------------------+")
-        print("|      Please report any bug or feature request at      |")
-        print("|     https://github.com/guessit-io/guessit/issues.     |")
-        print("+-------------------------------------------------------+")
 
     if options.get("properties") or options.get("values"):
         display_properties(options)

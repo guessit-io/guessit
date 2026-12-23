@@ -232,6 +232,10 @@ Audio properties
 Localization properties
 -----------------------
 
+In Python, these values are [babelfish](https://github.com/Diaoul/babelfish) objects.
+The JSON output of the command line gives their name (`French`, `France`), and its YAML
+output their code (`fr`, `FR`).
+
 -   **country**
 
     Country(ies) of content. Often found in series, `Shameless (US)` for instance.

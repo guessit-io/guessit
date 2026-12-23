@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
-import subprocess
 import sys
 import warnings
 from importlib.metadata import requires
@@ -165,7 +163,7 @@ def yaml_config(tmp_path: Path) -> str:
 
 
 @pytest.mark.usefixtures("no_yaml")
-@pytest.mark.parametrize("args", [["-j", NAME], ["-P", "title", NAME], ["--version"], ["-j", "-p"]])
+@pytest.mark.parametrize("args", [["-j", NAME], ["-j", "-P", "title", NAME], ["--version"], ["-j", "-p"]])
 def test_main_yaml_of_a_configuration_file_is_not_needed_for_another_output(
     capsys: CaptureFixture[str], yaml_config: str, args: list[str]
 ) -> None:
@@ -174,7 +172,7 @@ def test_main_yaml_of_a_configuration_file_is_not_needed_for_another_output(
 
 
 @pytest.mark.usefixtures("no_yaml")
-@pytest.mark.parametrize("args", [[NAME], ["-p"], ["-V"], ["-j", "--schema"], ["--json-schema"]])
+@pytest.mark.parametrize("args", [[NAME], ["-P", "title", NAME], ["-p"], ["-V"], ["-j", "--schema"], ["--json-schema"]])
 def test_main_yaml_of_a_configuration_file_needs_pyyaml(
     capsys: CaptureFixture[str], yaml_config: str, args: list[str]
 ) -> None:
@@ -232,19 +230,6 @@ def test_main_guesses_the_other_names_of_a_batch(capsys: CaptureFixture[str]) ->
     assert "options={'expected_title': ['The 100'], 'json': True}\n" in err
     assert "RuntimeError: broken rule" in err
     assert "advanced_config" not in err
-
-
-def test_main_goes_on_after_a_name_stdout_cannot_encode() -> None:
-    result = subprocess.run(
-        [sys.executable, "-m", "guessit", "[字幕组] Show - 01.mkv", NAME],
-        env={**os.environ, "PYTHONIOENCODING": "ascii"},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
-    assert result.returncode == 1
-    assert result.stdout.startswith(f"For: {NAME}\n")
-    assert len(result.stderr.splitlines()) == 1
 
 
 @pytest.mark.usefixtures("broken_name")

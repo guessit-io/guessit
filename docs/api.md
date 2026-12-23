@@ -19,8 +19,12 @@ Useful flags:
 - `--json` / `-j`, `--yaml` / `-y` — structured output. `--yaml` needs PyYAML:
   `pip install "guessit[yaml]"`.
 - `--advanced` / `-a` — include each match's raw span and position.
-- `--show-property <name>` / `-P` — print a single property value.
-- `--input-file <path>` / `-f` — read filenames from a UTF-8 text file.
+- `--show-property <name>` / `-P` — print a single property value, as JSON or
+  YAML with `--json` or `--yaml`: `null` when the property is not found.
+- `--input-file <path>` / `-f` — read filenames from a UTF-8 text file, with or
+  without a byte order mark.
+- `--verbose` / `-v` — print debug output on stderr.
+- `--version` — print the version, without guessing anything.
 - `--properties` / `-p`, `--values` / `-V` — list what GuessIt can detect (see
   [Discovering properties and values](#discovering-properties-and-values)).
 - `--schema`, `--json-schema` — print the property schema, or its
@@ -28,6 +32,17 @@ Useful flags:
   configuration. Both honour `--json` / `--yaml` and reflect `--config`.
 
 Run `guessit --help` for the complete list.
+
+`--json` prints one document per line, one for each name. `--yaml` prints a mapping
+of each name to its guess, or one document per name with `--show-property`. Logs,
+warnings and errors go to stderr.
+
+A language or a country is written as its name in JSON (`French`, `France`), and as
+its code in YAML (`fr`, `FR`) and by `--show-property` without `--json`. A name leaves
+out what a code can add: `pt-BR` is `Portuguese` in JSON.
+
+Characters that the encoding of stdout does not have are escaped. JSON and YAML
+documents still hold the same values once parsed.
 
 The exit code tells what happened, and the reason is written on stderr:
 
