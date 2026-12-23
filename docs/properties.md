@@ -233,7 +233,7 @@ Localization properties
 -----------------------
 
 In Python, these values are [babelfish](https://github.com/Diaoul/babelfish) objects.
-The JSON output of the command line gives their name (`French`, `France`), and its YAML
+The JSON output of the command line gives their name (`French`, `FRANCE`), and its YAML
 output their code (`fr`, `FR`).
 
 -   **country**

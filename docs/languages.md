@@ -42,4 +42,4 @@ essentially every ISO 639 language. Use the `allowed_languages` option to
 restrict the recognised set.
 
 On the command line, `--json` gives a language or a country by its name (`French`,
-`France`), and `--yaml` by its code (`fr`, `FR`).
+`FRANCE`), and `--yaml` by its code (`fr`, `FR`).

@@ -37,7 +37,7 @@ Run `guessit --help` for the complete list.
 of each name to its guess, or one document per name with `--show-property`. Logs,
 warnings and errors go to stderr.
 
-A language or a country is written as its name in JSON (`French`, `France`), and as
+A language or a country is written as its name in JSON (`French`, `FRANCE`), and as
 its code in YAML (`fr`, `FR`) and by `--show-property` without `--json`. A name leaves
 out what a code can add: `pt-BR` is `Portuguese` in JSON.
 

@@ -10,14 +10,17 @@ import re
 from pathlib import Path
 from typing import Any
 
+import babelfish
 import fastjsonschema
 import pytest
+import yaml
 
 from guessit import api
 from guessit.jsonutils import GuessitEncoder
 from guessit.options import load_config
 from guessit.schema_builder import overlay_config_enums
 from guessit.schema_generated import GUESSIT_SCHEMA
+from guessit.yamlutils import CustomDumper
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 OUTPUT_SCHEMA_JSON = ROOT / "guessit" / "data" / "output-schema.json"
@@ -204,6 +207,15 @@ def test_output_schema_json_is_draft07_describing_all_properties() -> None:
     assert "draft-07" in output_schema["$schema"]
     for name in GUESSIT_SCHEMA:
         assert name in output_schema["properties"], f"JSON schema missing {name}"
+
+
+def test_json_schema_tells_the_form_of_a_language_and_of_a_country() -> None:
+    description = api.json_schema()["definitions"]["Language"]["description"]
+    values = [babelfish.Language("fra"), babelfish.Country("FR")]
+    names = ", ".join(json.loads(json.dumps(values, cls=GuessitEncoder)))
+    codes = ", ".join(yaml.safe_load(yaml.dump(values, Dumper=CustomDumper)))
+    assert f"JSON output gives its name ({names})" in description
+    assert f"YAML output its code ({codes})" in description
 
 
 def test_guessit_schema_constant_is_deprecated() -> None:

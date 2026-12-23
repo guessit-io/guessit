@@ -77,7 +77,7 @@ def build_json_schema(schema: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Build the draft-07 JSON Schema from a ``GUESSIT_SCHEMA``-shaped mapping."""
     language_def = {
         "type": ["object", "string"],
-        "description": "A language or a country. The JSON output gives its name (French, France), "
+        "description": "A language or a country. The JSON output gives its name (French, FRANCE), "
         "the YAML output its code (fr, FR), and the Python API a babelfish object.",
         "properties": {
             "name": {"type": "string"},
