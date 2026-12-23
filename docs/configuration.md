@@ -48,7 +48,8 @@ Merging keeps values from every source rather than replacing them:
 
 > -   scalar values (string, number, boolean) are replaced by the later source;
 > -   list values are concatenated (the later values are appended to the
->     existing ones, skipping duplicates);
+>     existing ones, skipping duplicates), a dict given for a list being one
+>     more value;
 > -   dict values are deeply merged, key by key.
 
 Because lists are concatenated, you cannot override a list option (such as

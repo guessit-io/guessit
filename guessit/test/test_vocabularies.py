@@ -114,6 +114,24 @@ def test_string_of_a_source_is_not_a_regex() -> None:
     assert "source" not in _guess("Movie.1985.zorg.x264-GRP.mkv", config)
 
 
+@pytest.mark.parametrize(
+    "added",
+    [
+        {"string": "zorg", "rip_suffix": "optional"},
+        [{"string": "zorg", "rip_suffix": "optional"}],
+        ["zorg", "re:zorg-?Rip"],
+    ],
+)
+def test_words_added_to_a_default_source_join_its_words(added: Any) -> None:
+    api = GuessItApi()
+    options = {"no_user_config": True, "advanced_config": _sources({"DVD": added})}
+
+    for written in ("zorg", "ZorgRip", "DVD", "DVDRip", "DVD-9"):
+        assert api.guessit(f"Movie.2020.{written}.x264-GRP.mkv", options)["source"] == "DVD", written
+    for written in ("string", "rip_suffix"):
+        assert "source" not in api.guessit(f"Movie.2020.{written}.x264-GRP.mkv", options), written
+
+
 def test_default_source_can_be_overridden() -> None:
     config = _sources({"pristine": ["Blu-ray"], "Blu-ray": "zorg"})
 
