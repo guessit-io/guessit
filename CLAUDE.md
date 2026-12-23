@@ -56,6 +56,10 @@ uv run tox -e py312
 # ... or the suite on the `regex` module instead of the standard `re`
 uv run tox -e py311-regex
 
+# Run the suite on the lowest declared versions of the runtime dependencies (`uv sync` restores the locked ones)
+uv pip compile pyproject.toml --resolution lowest-direct --python-version 3.10 -o /tmp/lowest.txt
+uv pip install -r /tmp/lowest.txt && uv run --no-sync pytest
+
 # Build the sdist + wheel
 uv build
 

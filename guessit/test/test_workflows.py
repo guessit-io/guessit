@@ -82,7 +82,7 @@ def test_the_jobs_of_a_release_restore_no_uv_cache() -> None:
         for step in job["steps"]
         if step.get("uses", "").startswith("astral-sh/setup-uv@") and step["with"].get("enable-cache") is not False
     }
-    assert cached == {"ci", "cross-parser", "doctest-docs", "pre-commit", "commitizen"}
+    assert cached == {"ci", "lowest-dependencies", "cross-parser", "doctest-docs", "pre-commit", "commitizen"}
 
 
 def test_a_release_waits_for_every_check() -> None:
