@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from ..options import ConfigurationException
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from types import ModuleType
 
     from rebulk import Rebulk
@@ -38,6 +39,7 @@ def _registries() -> dict[str, tuple[str, dict[str, Any]]]:
             "other_unless_strong_audio_channels",
             "match_over_video_codec_or_strong_episode",
             "other_if_special_episode_details",
+            "other_if_other_or_release_group",
         ),
         "callable": pick(other, "complete_words"),
     }
@@ -110,7 +112,7 @@ def _build_entry_decl(entry: Any, options: dict[Any, Any], value: str) -> dict[s
     else:
         entry_decl.update(entry)
     if "pattern" in entry_decl:
-        legacy_pattern = entry.pop("pattern")
+        legacy_pattern = entry_decl.pop("pattern")
         if legacy_pattern.startswith(_regex_prefix):
             entry_decl["regex"] = [legacy_pattern[len(_regex_prefix) :]]
         else:
@@ -138,7 +140,12 @@ def load_patterns(
     getattr(rebulk, pattern_type)(*patterns, **item_options)
 
 
-def load_config_patterns(rebulk: Rebulk, config: dict[str, Any] | None, options: dict[Any, Any] | None = None) -> None:
+def load_config_patterns(
+    rebulk: Rebulk,
+    config: dict[str, Any] | None,
+    options: dict[Any, Any] | None = None,
+    prepare: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
+) -> None:
     """
     Load patterns defined in given config.
     :param rebulk: Rebulk builder to use.
@@ -146,6 +153,8 @@ def load_config_patterns(rebulk: Rebulk, config: dict[str, Any] | None, options:
     :param options: Additional pattern options to use.
     :type options: Dict[Dict[str, str]] A dict where key is the pattern type (regex, string, functional) and value is
     the default kwargs options to pass.
+    :param prepare: Called with the declaration of each entry, its value and patterns included, to return the one to
+    load.
     :return:
     """
     if config is None:
@@ -158,9 +167,12 @@ def load_config_patterns(rebulk: Rebulk, config: dict[str, Any] | None, options:
         entries = raw_entries if isinstance(raw_entries, list) else [raw_entries]
         for entry in entries:
             if isinstance(entry, dict) and "callable" in entry:
-                _process_callable_entry(entry.pop("callable"), rebulk, entry)
+                arguments = {name: argument for name, argument in entry.items() if name != "callable"}
+                _process_callable_entry(entry["callable"], rebulk, arguments)
                 continue
             entry_decl = _build_entry_decl(entry, options, value)
+            if prepare:
+                entry_decl = prepare(entry_decl)
 
             for pattern_type in _pattern_types:
                 patterns = entry_decl.get(pattern_type)

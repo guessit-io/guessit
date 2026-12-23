@@ -88,7 +88,9 @@ are exposed to help you tweaking guessit to better fit your needs.
 
 If no `advanced_config` is declared through all effective configuration
 files, the default one will be used even when `--no-default-config` is
-used.
+used. When one is declared without a `video_codec` or a `source` section, the
+default section is used too, as well as each of `rip_prefix`, `rip_suffix` and
+`source` missing from a `source` section. An empty section (`{}`) detects nothing.
 
 We're willing to keep it backwards compatible, but in order to enhance
 Guessit, these parameters might change without prior notice.
@@ -105,6 +107,8 @@ most likely to tweak are:
 > -   `language` — synonyms, prefixes and suffixes for spoken/subtitle language tags.
 > -   `title` — `articles` and `title_stop_words` used when isolating the title.
 > -   `streaming_service` — mapping of each service name to the tags that trigger it.
+> -   `video_codec` — the names of the video codecs, profiles, APIs and color depths.
+> -   `source` — the names of the sources, and the rip words that come with them.
 > -   `release_group` — `forbidden_names` and `ignored_seps` when isolating the group.
 > -   `screen_size` — `frame_rates`, the interlaced/progressive tags and the
 >     `min_ar`/`max_ar` aspect-ratio bounds.
@@ -123,6 +127,47 @@ Adding to a mapping (deep-merge) — register a streaming service:
 >>> options = {'advanced_config': {'streaming_service': {'MyTV': ['mytv']}}}
 >>> guessit('Show.S01E01.MYTV.WEB-DL.mkv', options)['streaming_service']
 'MyTV'
+
+```
+
+Adding a video codec — each value is given the words that stand for it, a plain
+string or, after `re:`, a regular expression whose `-` matches any separator:
+
+```python
+>>> options = {'advanced_config': {'video_codec': {'video_codec': {'ProRes': ['re:Pro-?Res', 'APCN']}}}}
+>>> guessit('Movie.2020.1080p.Pro.Res-GRP.mkv', options)['video_codec']
+'ProRes'
+
+```
+
+The other vocabularies of this section, `video_profile`, `video_api` and
+`color_depth`, have the same form.
+
+Adding a source — `rip_suffix` and `rip_prefix` tell whether `Rip` comes after or
+before the word: `optional`, `required`, or never when they are left out:
+
+```python
+>>> options = {'advanced_config': {'source': {'source': {'Betamax': {'string': 'Betamax', 'rip_suffix': 'optional'}}}}}
+>>> guessit('Movie.1985.Betamax.x264-GRP.mkv', options)['source']
+'Betamax'
+>>> guess = guessit('Movie.1985.BetamaxRip.x264-GRP.mkv', options)
+>>> guess['source'], guess['other']
+('Betamax', 'Rip')
+
+```
+
+The whole pattern is the source, unless it holds a group named `source`. Any other
+group has to be a named or a non-capturing one, `(?:...)`.
+
+Overriding an entry — drop the default one with `pristine`, in the mapping that
+holds it:
+
+```python
+>>> options = {'advanced_config': {'source': {'source': {'pristine': ['Camera'], 'Camera': 'CAMERA'}}}}
+>>> 'source' in guessit('Movie.2020.CAM.x264-GRP.mkv', options)
+False
+>>> guessit('Movie.2020.Camera.x264-GRP.mkv', options)['source']
+'Camera'
 
 ```
 
@@ -149,7 +194,7 @@ another module raises `ConfigurationException`.
 |---|---|
 | `validator` | `seps_before`, `seps_after`, `seps_surround`, `between_1_and_99` |
 | `formatter` | `cleanup`, `strip`, `raw_cleanup`, `reorder_title` |
-| `conflict_solver` | `other_if_audio_codec`, `other_unless_strong_audio_channels`, `match_over_video_codec_or_strong_episode`, `other_if_special_episode_details` |
+| `conflict_solver` | `other_if_audio_codec`, `other_unless_strong_audio_channels`, `match_over_video_codec_or_strong_episode`, `other_if_special_episode_details`, `other_if_other_or_release_group` |
 | `callable` | `complete_words` |
 
 ```python

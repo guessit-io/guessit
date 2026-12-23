@@ -673,7 +673,128 @@
     },
     "source": {
       "rip_prefix": "(?P<other>Rip)-?",
-      "rip_suffix": "-?(?P<other>Rip)"
+      "rip_suffix": "-?(?P<other>Rip)",
+      "source": {
+        "VHS": [
+          {"regex": ["VHS"], "rip_suffix": "required"},
+          {"regex": ["VHS"], "tags": ["weak.source"]}
+        ],
+        "Camera": {"regex": ["CAM"], "rip_suffix": "optional"},
+        "HD Camera": {"regex": ["HD-?CAM"], "rip_suffix": "optional"},
+        "Telesync": {
+          "regex": ["TELESYNC", "TS"],
+          "rip_suffix": "optional",
+          "tags": ["video-codec-prefix"],
+          "overrides": ["tags"]
+        },
+        "HD Telesync": {"regex": ["HD-?TELESYNC", "HD-?TS"], "rip_suffix": "optional"},
+        "Workprint": {"regex": ["WORKPRINT", "WP"]},
+        "Telecine": {"regex": ["TELECINE", "TC"], "rip_suffix": "optional"},
+        "HD Telecine": {"regex": ["HD-?TELECINE", "HD-?TC"], "rip_suffix": "optional"},
+        "Pay-per-view": {"regex": ["PPV"], "rip_suffix": "optional"},
+        "TV": [
+          {"regex": ["SD-?TV"], "rip_suffix": "optional"},
+          {"regex": ["TV"], "rip_suffix": "required"},
+          {"regex": ["TV", "SD-?TV"], "rip_prefix": "required"},
+          {"regex": ["TV-?(?=Dub)"]}
+        ],
+        "Digital TV": {"regex": ["DVB", "PD-?TV"], "rip_suffix": "optional"},
+        "DVD": [
+          {"regex": ["DVD"], "rip_suffix": "optional"},
+          {"regex": ["VIDEO-?TS", "DVD-?R(?:$|(?!E))", "DVD-?9", "DVD-?5"]}
+        ],
+        "Laserdisc": [
+          {"regex": ["LD"], "rip_suffix": "required"},
+          {"regex": ["LASERDISC"], "rip_suffix": "optional"}
+        ],
+        "Digital Master": {"regex": ["DM"], "rip_suffix": "optional"},
+        "HDTV": [
+          {"regex": ["HD-?TV"], "rip_suffix": "optional", "conflict_solver": "other_if_other_or_release_group"},
+          {"regex": ["TV-?HD"], "rip_suffix": "required", "conflict_solver": "other_if_other_or_release_group"},
+          {
+            "regex": ["(?P<source>TV)-?(?P<other>Rip-?HD)"],
+            "value": {"source": "HDTV", "other": "Rip"},
+            "conflict_solver": "other_if_other_or_release_group"
+          }
+        ],
+        "Video on Demand": {"regex": ["VOD"], "rip_suffix": "optional"},
+        "Web": [
+          {"regex": ["WEB", "WEB-?DL"], "rip_suffix": "required"},
+          {
+            "regex": ["WEB-?(?P<another>Cap)"],
+            "rip_suffix": "optional",
+            "value": {"source": "Web", "another": "Rip"}
+          },
+          {"regex": ["WEB-?DL", "WEB-?U?HD", "DL-?WEB", "DL(?=-?Mux)"]},
+          {"regex": ["WEB"], "tags": ["weak.source"], "overrides": ["tags"]}
+        ],
+        "HD-DVD": {"regex": ["HD-?DVD"], "rip_suffix": "optional"},
+        "Blu-ray": [
+          {"regex": ["Blu-?ray", "BD", "BD[59]", "BD25", "BD50"], "rip_suffix": "optional"},
+          {
+            "regex": ["(?P<another>BR)-?(?=Scr(?:eener)?)", "(?P<another>BR)-?(?=Mux)"],
+            "value": {"source": "Blu-ray", "another": "Reencoded"}
+          },
+          {
+            "regex": ["(?P<another>BR)"],
+            "rip_suffix": "required",
+            "value": {"source": "Blu-ray", "another": "Reencoded"}
+          }
+        ],
+        "Ultra HD Blu-ray": {"regex": ["Ultra-?Blu-?ray", "Blu-?ray-?Ultra"]},
+        "Analog HDTV": {"regex": ["AHDTV"]},
+        "Ultra HDTV": [
+          {"regex": ["UHD-?TV"], "rip_suffix": "optional", "conflict_solver": "other_if_other_or_release_group"},
+          {"regex": ["UHD"], "rip_suffix": "required", "conflict_solver": "other_if_other_or_release_group"}
+        ],
+        "Satellite": [
+          {"regex": ["DSR", "DTH"], "rip_suffix": "optional"},
+          {"regex": ["DSR?", "SAT"], "rip_suffix": "required"}
+        ]
+      }
+    },
+    "video_codec": {
+      "video_codec": {
+        "RealVideo": {"regex": ["Rv\\d{2}"]},
+        "MPEG-2": {"regex": ["Mpe?g-?2", "[hx]-?262"]},
+        "DivX": {"string": ["DVDivX", "DivX"]},
+        "Xvid": {"string": ["XviD"]},
+        "VC-1": {"regex": ["VC-?1"]},
+        "VP7": {"string": ["VP7"]},
+        "VP8": {"string": ["VP8", "VP80"]},
+        "VP9": {"string": ["VP9"]},
+        "H.263": {"regex": ["[hx]-?263"]},
+        "H.264": {"regex": ["[hx]-?264", "(MPEG-?4)?AVC(?:HD)?"]},
+        "H.265": [
+          {"regex": ["[hx]-?265", "HEVC"]},
+          {
+            "regex": ["(?P<video_codec>hevc)(?P<color_depth>10)"],
+            "value": {"video_codec": "H.265", "color_depth": "10-bit"},
+            "tags": ["video-codec-suffix"],
+            "children": true
+          }
+        ]
+      },
+      "video_profile": {
+        "Baseline": {"string": ["BP"], "tags": ["video_profile.rule"]},
+        "Extended": {"string": ["XP", "EP"], "tags": ["video_profile.rule"]},
+        "Main": {"string": ["MP"], "tags": ["video_profile.rule"]},
+        "High": {"string": ["HP", "HiP"], "tags": ["video_profile.rule"]},
+        "Scalable Video Coding": {"string": ["SC", "SVC"], "tags": ["video_profile.rule"]},
+        "Advanced Video Codec High Definition": {"regex": ["AVC(?:HD)?"], "tags": ["video_profile.rule"]},
+        "High Efficiency Video Coding": {"string": ["HEVC"], "tags": ["video_profile.rule"]},
+        "High 4:2:2": {"regex": ["Hi422P"]},
+        "High 4:4:4 Predictive": {"regex": ["Hi444PP"]},
+        "High 10": {"regex": ["Hi10P?"]}
+      },
+      "video_api": {
+        "DXVA": {"string": ["DXVA"]}
+      },
+      "color_depth": {
+        "12-bit": {"regex": ["12.?bits?"]},
+        "10-bit": {"regex": ["10.?bits?", "YUV420P10", "Hi10P?"]},
+        "8-bit": {"regex": ["8.?bits?"]}
+      }
     },
     "website": {
       "safe_tlds": [

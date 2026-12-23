@@ -1,6 +1,6 @@
 #!/usr/bin/env python
 """
-video_codec and video_profile property
+video_codec, video_profile, video_api and color_depth property
 """
 
 from __future__ import annotations
@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, Any
 from rebulk import Rebulk, RemoveMatch, Rule
 from rebulk.remodule import re
 
+from ...config import load_config_patterns
 from ..common import dash
 from ..common.pattern import is_disabled
 from ..common.priorities import MAIN, VALIDATION
@@ -36,26 +37,13 @@ def video_codec(config: dict[str, Any]) -> Rebulk:
         disabled=lambda context: is_disabled(context, "video_codec"),
     )
 
-    rebulk.regex(r"Rv\d{2}", value="RealVideo")
-    rebulk.regex("Mpe?g-?2", "[hx]-?262", value="MPEG-2")
-    rebulk.string("DVDivX", "DivX", value="DivX")
-    rebulk.string("XviD", value="Xvid")
-    rebulk.regex("VC-?1", value="VC-1")
-    rebulk.string("VP7", value="VP7")
-    rebulk.string("VP8", "VP80", value="VP8")
-    rebulk.string("VP9", value="VP9")
-    rebulk.regex("[hx]-?263", value="H.263")
-    rebulk.regex("[hx]-?264", "(MPEG-?4)?AVC(?:HD)?", value="H.264")
-    rebulk.regex("[hx]-?265", "HEVC", value="H.265")
-    rebulk.regex(
-        "(?P<video_codec>hevc)(?P<color_depth>10)",
-        value={"video_codec": "H.265", "color_depth": "10-bit"},
-        tags=["video-codec-suffix"],
-        children=True,
-    )
+    load_config_patterns(rebulk, config.get("video_codec"))
 
     # http://blog.mediacoderhq.com/h264-profiles-and-levels/
     # https://en.wikipedia.org/wiki/H.264/MPEG-4_AVC
+    # https://en.wikipedia.org/wiki/Scalable_Video_Coding
+    # https://en.wikipedia.org/wiki/AVCHD
+    # https://en.wikipedia.org/wiki/H.265/HEVC
     rebulk.defaults(
         clear=True,
         name="video_profile",
@@ -63,23 +51,16 @@ def video_codec(config: dict[str, Any]) -> Rebulk:
         disabled=lambda context: is_disabled(context, "video_profile"),
     )
 
-    rebulk.string("BP", value="Baseline", tags="video_profile.rule")
-    rebulk.string("XP", "EP", value="Extended", tags="video_profile.rule")
-    rebulk.string("MP", value="Main", tags="video_profile.rule")
-    rebulk.string("HP", "HiP", value="High", tags="video_profile.rule")
+    load_config_patterns(rebulk, config.get("video_profile"))
 
-    # https://en.wikipedia.org/wiki/Scalable_Video_Coding
-    rebulk.string("SC", "SVC", value="Scalable Video Coding", tags="video_profile.rule")
-    # https://en.wikipedia.org/wiki/AVCHD
-    rebulk.regex("AVC(?:HD)?", value="Advanced Video Codec High Definition", tags="video_profile.rule")
-    # https://en.wikipedia.org/wiki/H.265/HEVC
-    rebulk.string("HEVC", value="High Efficiency Video Coding", tags="video_profile.rule")
+    rebulk.defaults(
+        clear=True,
+        name="video_api",
+        validator=seps_surround,
+        disabled=lambda context: is_disabled(context, "video_api"),
+    )
 
-    rebulk.regex("Hi422P", value="High 4:2:2")
-    rebulk.regex("Hi444PP", value="High 4:4:4 Predictive")
-    rebulk.regex("Hi10P?", value="High 10")  # no profile validation is required
-
-    rebulk.string("DXVA", value="DXVA", name="video_api", disabled=lambda context: is_disabled(context, "video_api"))
+    load_config_patterns(rebulk, config.get("video_api"))
 
     rebulk.defaults(
         clear=True,
@@ -87,9 +68,8 @@ def video_codec(config: dict[str, Any]) -> Rebulk:
         validator=seps_surround,
         disabled=lambda context: is_disabled(context, "color_depth"),
     )
-    rebulk.regex("12.?bits?", value="12-bit")
-    rebulk.regex("10.?bits?", "YUV420P10", "Hi10P?", value="10-bit")
-    rebulk.regex("8.?bits?", value="8-bit")
+
+    load_config_patterns(rebulk, config.get("color_depth"))
 
     rebulk.rules(ValidateVideoCodec, VideoProfileRule)
 

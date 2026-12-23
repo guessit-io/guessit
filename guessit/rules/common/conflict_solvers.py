@@ -31,3 +31,8 @@ def match_over_video_codec_or_strong_episode(match: Match, conflicting: Match) -
 def other_if_special_episode_details(match: Match, other: Match) -> Any:
     """Give way to the ``Special`` episode detail."""
     return other if other.name == "episode_details" and other.value == "Special" else "__default__"
+
+
+def other_if_other_or_release_group(match: Match, other: Match) -> Any:
+    """Give way to the ``other`` property and to a release group."""
+    return other if other.name in ("other", "release_group") else "__default__"
