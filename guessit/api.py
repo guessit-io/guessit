@@ -327,19 +327,18 @@ class GuessItApi:
                     self.load_config_options, options, ["config", "no_user_config", "no_default_config"]
                 )
             )
-            if config_reloaded:
-                config = load_config(options)
-                config = self._fix_encoding(config)
-            else:
-                assert self.config is not None
-                config = self.config
-
             # merge_options deep-copies its first argument, so building the effective options is costly:
             # keep them per option set, along with the rule set they were built for.
             cached = self._configured.pop(key, None) if key is not None and not config_reloaded else None
             configured = cached if use_cache else None
             if configured is None:
+                # The options may hold iterators, so they are read here only.
                 normalized = normalize_options(options)
+                if config_reloaded:
+                    config = self._fix_encoding(load_config(normalized))
+                else:
+                    assert self.config is not None
+                    config = self.config
                 effective_options = merge_options(config, normalized)
                 _check_type(effective_options)
                 advanced_config = merge_options(config.get("advanced_config"), normalized.get("advanced_config"))
@@ -359,7 +358,7 @@ class GuessItApi:
                 self._configured[key] = configured
                 self._evict()
 
-            self.config = config
+            self.config = configured.config
             self.advanced_config = configured.advanced_config
             self.rebulk = configured.rebulk
             self.effective_options = configured.options

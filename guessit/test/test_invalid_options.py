@@ -27,7 +27,7 @@ NAME = "Show.S01E02.Pilot.FRENCH.1080p.WEB-DL.x264-GRP.mkv"
 
 LIST_VALUES = {
     "allowed_countries": "fr",
-    "allowed_languages": "fr",
+    "allowed_languages": "tr",
     "excludes": "season",
     "expected_group": "The Group",
     "expected_title": "The 100",
@@ -200,6 +200,29 @@ def test_list_option_accepts_any_collection(shared_api: GuessItApi, values: Any)
     shared_api.configure({"expected_group": values})
     assert shared_api.effective_options is not None
     assert shared_api.effective_options["expected_group"] == ["Show"]
+
+
+@pytest.mark.parametrize("option", LIST_VALUES)
+@pytest.mark.parametrize("loaded", [False, True])
+def test_list_option_accepts_an_iterator(option: str, loaded: bool) -> None:
+    custom_api = GuessItApi()
+    if loaded:
+        custom_api.configure()
+    value = LIST_VALUES[option]
+    options = {option: iter([value])}
+    for _ in range(2):
+        custom_api.configure(options)
+        assert custom_api.effective_options is not None
+        assert value in custom_api.effective_options[option]
+
+
+def test_config_accepts_an_iterator(tmp_path: Path) -> None:
+    path = tmp_path / "custom.json"
+    path.write_text(json.dumps({"excludes": ["source"]}), encoding="utf-8")
+    custom_api = GuessItApi()
+    options = {"config": iter([str(path)])}
+    for _ in range(2):
+        assert "source" not in custom_api.guessit(NAME, options)
 
 
 @pytest.mark.parametrize("value", ["fr", ["fr"], 12, False, []])
