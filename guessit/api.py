@@ -330,10 +330,10 @@ class GuessItApi:
             cached = self._configured.pop(key, None) if key is not None and not config_reloaded else None
             configured = cached if use_cache else None
             if configured is None:
-                options = normalize_options(options)
-                effective_options = merge_options(config, options)
+                normalized = normalize_options(options)
+                effective_options = merge_options(config, normalized)
                 _check_type(effective_options)
-                advanced_config = merge_options(config.get("advanced_config"), options.get("advanced_config"))
+                advanced_config = merge_options(config.get("advanced_config"), normalized.get("advanced_config"))
                 rebulk, built_for = self.rebulk, self.advanced_config
                 if force or not rebulk or not built_for or built_for != advanced_config:
                     built_for = deepcopy(advanced_config)

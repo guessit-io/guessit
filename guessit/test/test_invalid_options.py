@@ -90,6 +90,16 @@ def test_single_string_config(tmp_path: Path) -> None:
     assert "source" not in guessit(NAME, {"config": str(path)})
 
 
+def test_single_string_config_is_loaded_once(tmp_path: Path, mocker: MockerFixture) -> None:
+    path = tmp_path / "custom.json"
+    path.write_text(json.dumps({"excludes": "source"}), encoding="utf-8")
+    custom_api = GuessItApi()
+    load = mocker.spy(api_module, "load_config")
+    for _ in range(3):
+        custom_api.guessit(NAME, {"config": str(path)})
+    assert load.call_count == 1
+
+
 def test_single_string_does_not_change_the_options_of_the_caller() -> None:
     options = {"excludes": "source"}
     guessit(NAME, options)
