@@ -459,7 +459,7 @@ def merge_option_value(option: str, value: Any, merged: dict[str, Any]) -> None:
     """
     if value is not None and option != "pristine":
         if option in merged and isinstance(merged[option], list):
-            for val in _as_iterable(option, value):
+            for val in [value] if isinstance(value, Mapping) else _as_iterable(option, value):
                 if val not in merged[option] and val is not None:
                     merged[option].append(val)
         elif option in merged and isinstance(merged[option], dict):

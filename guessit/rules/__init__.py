@@ -5,10 +5,12 @@ Rebulk object default builder
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from rebulk import Rebulk
 
+from ..options import read_text
 from .markers.groups import groups
 from .markers.path import path
 from .processors import processors
@@ -41,6 +43,26 @@ from .properties.volume import volume
 from .properties.website import website
 
 
+def _default_section(name: str) -> dict[str, Any]:
+    section: dict[str, Any] = json.loads(read_text("guessit.config", "options.json"))["advanced_config"][name]
+    return section
+
+
+def _vocabulary(config: dict[str, Any], name: str) -> dict[str, Any]:
+    """The section of a vocabulary, the default one when the configuration has none. An empty one is kept empty."""
+    section: dict[str, Any] | None = config.get(name)
+    return _default_section(name) if section is None else section
+
+
+def _source_vocabulary(config: dict[str, Any]) -> dict[str, Any]:
+    """The section of the sources, where the rip words and the sources are each optional."""
+    section = _vocabulary(config, "source")
+    if section and any(section.get(key) is None for key in ("rip_prefix", "rip_suffix", "source")):
+        given = {key: value for key, value in section.items() if value is not None}
+        return {**_default_section("source"), **given}
+    return section
+
+
 def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     """
     Default builder for main Rebulk object used by api.
@@ -61,8 +83,8 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
 
     rebulk.rebulk(episodes(_config("episodes")))
     rebulk.rebulk(container(_config("container")))
-    rebulk.rebulk(source(_config("source")))
-    rebulk.rebulk(video_codec(_config("video_codec")))
+    rebulk.rebulk(source(_source_vocabulary(config)))
+    rebulk.rebulk(video_codec(_vocabulary(config, "video_codec")))
     rebulk.rebulk(audio_codec(_config("audio_codec")))
     rebulk.rebulk(screen_size(_config("screen_size")))
     rebulk.rebulk(website(_config("website")))
