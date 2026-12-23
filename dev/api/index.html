@@ -914,8 +914,13 @@ a CLI-style string).</p>
 <li><code>--json</code> / <code>-j</code>, <code>--yaml</code> / <code>-y</code> — structured output. <code>--yaml</code> needs PyYAML:
   <code>pip install "guessit[yaml]"</code>.</li>
 <li><code>--advanced</code> / <code>-a</code> — include each match's raw span and position.</li>
-<li><code>--show-property &lt;name&gt;</code> / <code>-P</code> — print a single property value.</li>
-<li><code>--input-file &lt;path&gt;</code> / <code>-f</code> — read filenames from a UTF-8 text file.</li>
+<li><code>--show-property &lt;name&gt;</code> / <code>-P</code> — print a single property value, as JSON or
+  YAML when <code>--json</code> or <code>--yaml</code> is given on the command line: <code>null</code> when the
+  property is not found.</li>
+<li><code>--input-file &lt;path&gt;</code> / <code>-f</code> — read filenames from a UTF-8 text file, with or
+  without a byte order mark.</li>
+<li><code>--verbose</code> / <code>-v</code> — print debug output on stderr.</li>
+<li><code>--version</code> — print the version, without guessing anything.</li>
 <li><code>--properties</code> / <code>-p</code>, <code>--values</code> / <code>-V</code> — list what GuessIt can detect (see
   <a href="#discovering-properties-and-values">Discovering properties and values</a>).</li>
 <li><code>--schema</code>, <code>--json-schema</code> — print the property schema, or its
@@ -923,6 +928,16 @@ a CLI-style string).</p>
   configuration. Both honour <code>--json</code> / <code>--yaml</code> and reflect <code>--config</code>.</li>
 </ul>
 <p>Run <code>guessit --help</code> for the complete list.</p>
+<p><code>--json</code> prints one document per line, one for each name. <code>--yaml</code> prints a mapping
+of each name to its guess, or one document per name with <code>--show-property</code>. Logs,
+warnings and errors go to stderr.</p>
+<p>A language or a country is written as its name in JSON (<code>French</code>, <code>FRANCE</code>), and as
+its code in YAML (<code>fr</code>, <code>FR</code>). <code>--show-property</code> without a format gives the code of a
+single language: use it with <code>--json</code> or <code>--yaml</code> to read several. A name leaves out what
+a code can add: <code>pt-BR</code> is <code>Portuguese</code> in JSON.</p>
+<p>Characters that the encoding of stdout does not have are escaped in JSON and YAML, which
+hold the same values once parsed. The other formats escape them too, unless stdout has an
+error handler that replaces them.</p>
 <p>The exit code tells what happened, and the reason is written on stderr:</p>
 <table>
 <thead>
