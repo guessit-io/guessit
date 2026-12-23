@@ -164,6 +164,8 @@ class ScreenSizeOnlyOne(Rule):
 class ResolveScreenSizeConflicts(Rule):
     """
     Resolve screen_size conflicts with season and episode matches.
+
+    Runs before :class:`TitleFromPosition`, which reads the text this rule frees.
     """
 
     priority = MAIN

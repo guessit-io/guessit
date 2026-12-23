@@ -47,6 +47,8 @@ class LeadingFilmNumberRule(Rule):
     A collection number only makes sense after a collection title
     (e.g. ``James Bond f17``). When ``f\\d`` opens the name with no title
     ahead of it, it belongs to the title itself (e.g. ``F1 The Movie``).
+
+    Runs before :class:`TitleFromPosition`, which reads the text this rule frees.
     """
 
     priority = MAIN

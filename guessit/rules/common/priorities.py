@@ -51,7 +51,8 @@ WEAK_EPISODE_REMOVAL: Final = 16
 
 #: Finds titles, episode titles and release groups in the text no match holds, and converts the validated
 #: matches (subtitle languages, screen sizes, discs...). Rebulk's default priority.
-#: Before: every removal that frees text for a title.
+#: Before: the validations. The other removals that free text for a title are here, and run ahead of the
+#: title rules thanks to the dependencies of :class:`TitleFromPosition`.
 #: After: the corrections of the titles found here.
 MAIN: Final = 0
 

@@ -81,6 +81,8 @@ def website(config: dict[str, Any]) -> Rebulk:
     class PreferTitleOverWebsite(Rule):
         """
         If found match is more likely a title, remove website.
+
+        Runs before :class:`TitleFromPosition`, which reads the text this rule frees.
         """
 
         priority = MAIN
