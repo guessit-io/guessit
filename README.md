@@ -56,6 +56,11 @@ No image is published, but the `Dockerfile` of the repository builds one that ho
     $ docker build --tag guessit .
     $ docker run --rm guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
 
+It reads its [configuration files](https://guessit-io.github.io/guessit/configuration/) from
+`/home/guessit`, as a user with the id 1000, who must be able to read them:
+
+    $ docker run --rm -v ~/.config/guessit:/home/guessit/.config/guessit:ro guessit "Movie.2020.mkv"
+
 Documentation
 -------------
 
