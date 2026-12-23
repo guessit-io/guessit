@@ -39,8 +39,9 @@ of each name to its guess, or one document per name with `--show-property`. Logs
 warnings and errors go to stderr.
 
 A language or a country is written as its name in JSON (`French`, `FRANCE`), and as
-its code in YAML (`fr`, `FR`) and by `--show-property` without `--json`. A name leaves
-out what a code can add: `pt-BR` is `Portuguese` in JSON.
+its code in YAML (`fr`, `FR`). `--show-property` without a format gives the code of a
+single language: use it with `--json` or `--yaml` to read several. A name leaves out what
+a code can add: `pt-BR` is `Portuguese` in JSON.
 
 Characters that the encoding of stdout does not have are escaped. JSON and YAML
 documents still hold the same values once parsed.
