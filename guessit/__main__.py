@@ -158,6 +158,8 @@ def _read_filenames(options: dict[str, Any]) -> list[str]:
     filenames: list[str] = list(options.get("filename") or [])
     input_file = options.get("input_file")
     if input_file:
+        if not isinstance(input_file, str):
+            raise ConfigurationException(f"Option input_file takes a string, not {input_file!r}")
         filenames.extend(line.strip() for line in read_file(input_file, "Input file").split("\n"))
     return [filename for filename in filenames if filename]
 

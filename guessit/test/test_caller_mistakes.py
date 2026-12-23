@@ -205,6 +205,10 @@ def test_main_refuses_a_bad_input_file(
     assert f'Input file "{path}" cannot be read' in _refused(capsys, "-f", str(path), *args)
 
 
+def test_main_refuses_an_input_file_that_is_not_a_string(capsys: CaptureFixture[str]) -> None:
+    assert "input_file takes a string" in _refused(capsys, "-c", '{"input_file": ["names.txt"]}', NAME)
+
+
 @pytest.mark.usefixtures("broken_name")
 def test_main_guesses_the_other_names_of_a_batch(capsys: CaptureFixture[str]) -> None:
     code, out, err = _exit(capsys, "-j", "-T", "The 100", NAME, BROKEN_NAME, "Other.2021.mkv")
