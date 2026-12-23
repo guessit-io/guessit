@@ -198,10 +198,6 @@ def test_entry_accepts(string: str, expected: dict[str, Any]) -> None:
     [
         pytest.param("Movie.2000.avi", {"year": None}, id="null-but-found"),
         pytest.param("Movie.2000.avi", {"-cd": None}, id="negated-null-but-not-found"),
-        pytest.param("Movie.2000.avi", {"yaer": 2000}, id="unknown-key"),
-        pytest.param("Movie.2000.avi", {"yaer": None}, id="unknown-null-key"),
-        pytest.param("Movie.2000.avi", {"-yaer": 2000}, id="unknown-negated-key"),
-        pytest.param("-Movie.2000.avi", {"yaer": 2000}, id="unknown-key-of-negated-entry"),
         pytest.param("Movie.2000.avi", {"year": [2000]}, id="list-for-scalar"),
         pytest.param("Movie.Ita.Eng.avi", {"language": "it"}, id="scalar-for-list"),
         pytest.param("Movie.Ita.Eng.avi", {"language": ["en", "it"]}, id="other-order"),
@@ -211,7 +207,20 @@ def test_entry_accepts(string: str, expected: dict[str, Any]) -> None:
     ],
 )
 def test_entry_refuses(string: str, expected: dict[str, Any]) -> None:
-    with pytest.raises(AssertionError):
+    assert TestYml().check(string, expected).error
+
+
+@pytest.mark.parametrize(
+    ("string", "expected"),
+    [
+        pytest.param("Movie.2000.avi", {"yaer": 2000}, id="unknown-key"),
+        pytest.param("Movie.2000.avi", {"yaer": None}, id="unknown-null-key"),
+        pytest.param("Movie.2000.avi", {"-yaer": 2000}, id="unknown-negated-key"),
+        pytest.param("-Movie.2000.avi", {"yaer": 2000}, id="unknown-key-of-negated-entry"),
+    ],
+)
+def test_entry_refuses_unknown_keys(string: str, expected: dict[str, Any]) -> None:
+    with pytest.raises(AssertionError, match="not in the schema"):
         TestYml().test_entry(("sample.yml", string, expected))
 
 
