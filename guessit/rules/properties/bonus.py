@@ -52,6 +52,9 @@ class BonusTitleRule(Rule):
 
     properties = {"bonus_title": [None]}
 
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return not is_disabled(context, "bonus_title")
+
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         bonus_number = matches.named("bonus", lambda match: not match.private, index=0)
         if bonus_number:

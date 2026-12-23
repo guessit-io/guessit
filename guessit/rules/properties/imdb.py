@@ -23,20 +23,35 @@ def imdb(config: dict[str, Any]) -> Rebulk:
     :return: Created Rebulk object
     :rtype: Rebulk
     """
-    rebulk = Rebulk(disabled=lambda context: is_disabled(context, "imdb_id"))
+    rebulk = Rebulk()
     rebulk = rebulk.regex_defaults(flags=re.IGNORECASE)
     rebulk.defaults(validator=seps_surround)
 
     # IMDb ids are `tt` followed by 7-8 digits, e.g. "Movie.2020.tt1234567.1080p".
-    rebulk.regex(r"tt\d{7,8}", name="imdb_id", formatter=lambda value: value.lower())
+    rebulk.regex(
+        r"tt\d{7,8}",
+        name="imdb_id",
+        formatter=lambda value: value.lower(),
+        disabled=lambda context: is_disabled(context, "imdb_id"),
+    )
 
     # TMDb / TVDb ids in Plex/Jellyfin-style naming: {tmdb-12345}, [tvdbid-12345],
     # tmdb=12345, etc. Capture the numeric id only.
     rebulk.regex(
-        r"tmdb(?:id)?[-=]?(?P<tmdb_id>\d{1,9})", name="tmdb_id", private_parent=True, children=True, formatter=int
+        r"tmdb(?:id)?[-=]?(?P<tmdb_id>\d{1,9})",
+        name="tmdb_id",
+        private_parent=True,
+        children=True,
+        formatter=int,
+        disabled=lambda context: is_disabled(context, "tmdb_id"),
     )
     rebulk.regex(
-        r"tvdb(?:id)?[-=]?(?P<tvdb_id>\d{1,9})", name="tvdb_id", private_parent=True, children=True, formatter=int
+        r"tvdb(?:id)?[-=]?(?P<tvdb_id>\d{1,9})",
+        name="tvdb_id",
+        private_parent=True,
+        children=True,
+        formatter=int,
+        disabled=lambda context: is_disabled(context, "tvdb_id"),
     )
 
     return rebulk
