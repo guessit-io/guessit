@@ -12,6 +12,8 @@ concurrency:
 permissions:
   contents: write
   actions: write
+env:
+  SETUP_UV_VERSION: "0.14.0"
 jobs:
   deploy:
     # Same-repo docs/* PRs only: fork PRs get a read-only token and cannot push to gh-pages.
@@ -21,7 +23,7 @@ jobs:
       && startsWith(github.head_ref, 'docs/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Compute preview slug
         id: slug
         run: |
@@ -29,8 +31,9 @@ jobs:
           name="$(printf '%s' "$name" | tr '/' '-' | tr -cd '[:alnum:]._-')"
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.13"
           enable-cache: true
 
@@ -44,7 +47,7 @@ jobs:
       - run: touch site/.nojekyll
 
       - name: Deploy MR preview 🚀
-        uses: JamesIves/github-pages-deploy-action@v4
+        uses: JamesIves/github-pages-deploy-action@fa24774553152dd7873cd16ebd8d959b010c5445 # v4.9.0
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           branch: gh-pages
@@ -64,7 +67,7 @@ jobs:
       && startsWith(github.head_ref, 'docs/')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: gh-pages
       - name: Remove preview folder

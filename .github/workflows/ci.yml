@@ -2,6 +2,10 @@ name: ci
 on:
   push: ~
   pull_request: ~
+permissions:
+  contents: read
+env:
+  SETUP_UV_VERSION: "0.14.0"
 jobs:
   ci:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
@@ -27,11 +31,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: ${{ matrix.python-version }}
           enable-cache: true
 
@@ -47,7 +52,7 @@ jobs:
 
       - name: Codecov
         if: ${{ !cancelled() }}
-        uses: codecov/codecov-action@v7
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
 
   cross-parser:
     # Opt-in tests that check guessit against other parsers' labelled fixtures
@@ -61,11 +66,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
           enable-cache: true
 
@@ -78,9 +84,8 @@ jobs:
   doctest-docs:
     # Doctest the docs' Python examples on a single pinned environment. The full
     # guessit output is not portable: rebulk's MatchesDict is an OrderedDict, whose
-    # repr changed in Python 3.12 (`[(...)]` -> `{...}`), and `mimetype` values
-    # depend on the OS mime database. Pinning Python 3.14 + Ubuntu 26.04 keeps the
-    # expected output deterministic.
+    # repr changed in Python 3.12 (`[(...)]` -> `{...}`). The default test command
+    # runs them too; this job names a broken example on its own.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
 
     runs-on: ubuntu-26.04
@@ -89,11 +94,12 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
           enable-cache: true
 
@@ -111,11 +117,12 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
 
       - name: Run pre-commit
@@ -127,13 +134,14 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
 
       - name: Check commit messages
@@ -155,6 +163,8 @@ jobs:
           echo "Checking commit range: ${RANGE}"
           uv run cz check --rev-range "${RANGE}"
 
+  # From here on, the jobs make or publish the release: they never restore uv's cache,
+  # which the jobs above write.
   build:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     needs: [ ci ]
@@ -163,15 +173,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Git User config
         run: |
@@ -185,14 +196,14 @@ jobs:
         # Artifacts built from a pull request are never published, so they keep the version
         # already in pyproject.toml.
         if: github.event_name != 'pull_request'
-        run: uvx --from python-semantic-release semantic-release version --no-commit --no-tag --no-push
+        run: uv run --locked --only-group release semantic-release version --no-commit --no-tag --no-push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
         run: uv build
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: guessit-python
           path: ./dist
@@ -205,15 +216,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Install Dependencies
         run: uv sync --locked
@@ -226,7 +238,7 @@ jobs:
       - name: Bump version
         # Skipped on a pull request: detached merge commit, see the build job.
         if: github.event_name != 'pull_request'
-        run: uvx --from python-semantic-release semantic-release version --no-commit --no-tag --no-push
+        run: uv run --locked --only-group release semantic-release version --no-commit --no-tag --no-push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -236,7 +248,7 @@ jobs:
       - name: Check binary
         run: ./dist/guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: guessit-bin-linux
           path: ./dist
@@ -249,15 +261,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Install Dependencies
         run: uv sync --locked
@@ -270,7 +283,7 @@ jobs:
       - name: Bump version
         # Skipped on a pull request: detached merge commit, see the build job.
         if: github.event_name != 'pull_request'
-        run: uvx --from python-semantic-release semantic-release version --no-commit --no-tag --no-push
+        run: uv run --locked --only-group release semantic-release version --no-commit --no-tag --no-push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -280,7 +293,7 @@ jobs:
       - name: Check binary
         run: ./dist/guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: guessit-bin-windows
           path: ./dist
@@ -293,15 +306,16 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Install Dependencies
         run: uv sync --locked
@@ -314,7 +328,7 @@ jobs:
       - name: Bump version
         # Skipped on a pull request: detached merge commit, see the build job.
         if: github.event_name != 'pull_request'
-        run: uvx --from python-semantic-release semantic-release version --no-commit --no-tag --no-push
+        run: uv run --locked --only-group release semantic-release version --no-commit --no-tag --no-push
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -324,36 +338,37 @@ jobs:
       - name: Check binary
         run: ./dist/guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
 
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: guessit-bin-macos
           path: ./dist
 
   release:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [ pre-commit, commitizen, build, build-bin-linux, build-bin-windows, build-bin-macos ]
+    needs: [ pre-commit, commitizen, cross-parser, doctest-docs, build, build-bin-linux, build-bin-windows, build-bin-macos ]
 
     runs-on: ubuntu-latest
 
-    environment: pypi
-
     permissions:
       contents: write   # semantic-release pushes the version bump commit + tag + GitHub release
-      id-token: write   # OIDC token for PyPI Trusted Publishing (no API token needed)
+
+    outputs:
+      tag: ${{ steps.released.outputs.tag }}
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v8.2.0
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
         with:
+          version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
-      - uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: artifacts
 
@@ -371,22 +386,83 @@ jobs:
           git config --global user.name "github-actions"
 
       - name: Bump version
-        run: uvx --from python-semantic-release semantic-release version
+        id: version
+        run: uv run --locked --only-group release semantic-release version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: Upload to pypi
-        # Trusted Publishing via the job's OIDC token (see permissions above);
-        # requires a trusted publisher configured on PyPI for this repo + ci.yml.
-        run: uv publish --trusted-publishing always dist/*.tar.gz dist/*.whl
+      - name: Find the release of this commit
+        # No tag when nothing had to be released. semantic-release's own `released`
+        # output is not enough: re-running this job after a failure past the tag, it
+        # says "false" while the files are still to be published. The release commit
+        # is the child of the pushed one in both attempts.
+        id: released
+        run: |
+          if [ "$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}~1")" != "${GITHUB_SHA}" ]; then
+            echo "No release for ${GITHUB_SHA}."
+            exit 0
+          fi
+          if ! [ -f "dist/guessit-${TAG#v}.tar.gz" ]; then
+            echo "::error::The built files are not those of ${TAG}, as all the jobs were re-run and not only the failed ones: publish ${TAG} by hand, from its checkout."
+            exit 1
+          fi
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+        env:
+          TAG: ${{ steps.version.outputs.tag }}
 
       - name: Publish release
-        run: uvx --from python-semantic-release semantic-release publish
+        if: steps.released.outputs.tag != ''
+        run: uv run --locked --only-group release semantic-release publish --tag "${TAG}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.released.outputs.tag }}
+
+  pypi:
+    if: needs.release.outputs.tag != ''
+    needs: [ release ]
+
+    runs-on: ubuntu-latest
+
+    environment: pypi
+
+    permissions:
+      id-token: write   # OIDC token for PyPI Trusted Publishing (no API token needed)
+
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: guessit-python
+          path: dist
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          version: ${{ env.SETUP_UV_VERSION }}
+          enable-cache: false
+
+      - name: Upload to pypi
+        # Requires a trusted publisher configured on PyPI for this repo + ci.yml +
+        # the `pypi` environment. PyPI ignores an identical file it already holds, so this job
+        # can be re-run.
+        run: uv publish --trusted-publishing always dist/*.tar.gz dist/*.whl
+
+  merge-to-develop:
+    needs: [ release ]
+
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write   # pushes develop
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
 
       - name: Merge main to develop
-        uses: robotology/gh-action-nightly-merge@v1.5.2
+        uses: robotology/gh-action-nightly-merge@81570ba03dd370f582bd3f52d47672d29191829f # v1.5.2
         with:
           stable_branch: 'main'
           development_branch: 'develop'
