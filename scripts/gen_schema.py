@@ -94,12 +94,12 @@ def _corpus_inputs() -> list[str]:
     return inputs
 
 
-def corpus_guesses() -> list[dict[str, Any]]:
-    """What guessit returns for every input of the corpus."""
-    guesses: list[dict[str, Any]] = []
+def corpus_guesses() -> list[tuple[str, dict[str, Any]]]:
+    """Every input of the corpus, with what guessit returns for it."""
+    guesses: list[tuple[str, dict[str, Any]]] = []
     for string in _corpus_inputs():
         try:
-            guesses.append(api.guessit(string, _OPTIONS))
+            guesses.append((string, api.guessit(string, _OPTIONS)))
         except Exception:  # a single bad input must not abort generation
             continue
     return guesses
@@ -163,7 +163,7 @@ def render_schema_py(schema: dict[str, dict[str, Any]]) -> str:
 
 
 def main() -> None:
-    schema = build_schema(corpus_guesses())
+    schema = build_schema(guess for _, guess in corpus_guesses())
     SCHEMA_PY.write_text(render_schema_py(schema), encoding="utf-8")
     OUTPUT_SCHEMA_JSON.write_text(
         json.dumps(build_json_schema(schema), indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

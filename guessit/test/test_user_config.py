@@ -112,12 +112,12 @@ def test_suite_ignores_the_user_config(home: Path, cwd: Path, tmp_path: Path, lo
 def test_gen_schema_ignores_the_user_config(home: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     generator = _load_script("gen_schema", monkeypatch)
     monkeypatch.setattr(generator, "_corpus_inputs", lambda: ["Movie.2020.1080p.BluRay.x264-GRP.mkv"])
-    expected = generator.build_schema(generator.corpus_guesses())
+    expected = generator.build_schema(guess for _, guess in generator.corpus_guesses())
 
     _write_config(home / ".guessit" / "options.json")
     api.reset()
 
-    assert generator.build_schema(generator.corpus_guesses()) == expected
+    assert generator.build_schema(guess for _, guess in generator.corpus_guesses()) == expected
 
 
 @pytest.mark.usefixtures("reset_api")

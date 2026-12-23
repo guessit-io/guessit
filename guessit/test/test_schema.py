@@ -36,16 +36,16 @@ def _load_generator() -> Any:
 
 
 @functools.lru_cache(maxsize=1)
-def _corpus_guesses() -> list[dict[str, Any]]:
+def _corpus_guesses() -> list[tuple[str, dict[str, Any]]]:
     """Guess every corpus input once; reused by every test that needs them."""
-    guesses: list[dict[str, Any]] = _load_generator().corpus_guesses()
+    guesses: list[tuple[str, dict[str, Any]]] = _load_generator().corpus_guesses()
     return guesses
 
 
 @functools.lru_cache(maxsize=1)
 def _built_schema() -> Any:
     """Run the generator once; reused across the drift tests."""
-    return _load_generator().build_schema(_corpus_guesses())
+    return _load_generator().build_schema(guess for _, guess in _corpus_guesses())
 
 
 def _enums(schema: dict[str, Any]) -> dict[str, Any]:
@@ -87,14 +87,14 @@ def test_enums_are_code_complete() -> None:
 
 def test_every_emitted_property_is_in_the_schema() -> None:
     unknown: set[str] = set()
-    for guess in _corpus_guesses():
+    for _string, guess in _corpus_guesses():
         unknown.update(key for key in guess if key not in GUESSIT_SCHEMA)
     assert not unknown, f"emitted properties absent from schema: {sorted(unknown)}"
 
 
 def test_every_emitted_enum_value_is_allowed() -> None:
     violations: list[str] = []
-    for guess in _corpus_guesses():
+    for string, guess in _corpus_guesses():
         for key, value in guess.items():
             spec = GUESSIT_SCHEMA.get(key)
             enum = spec.get("enum") if spec else None
@@ -102,7 +102,7 @@ def test_every_emitted_enum_value_is_allowed() -> None:
                 continue
             for item in value if isinstance(value, list) else [value]:
                 if isinstance(item, str | int) and not isinstance(item, bool) and item not in enum:
-                    violations.append(f"{key}={item!r} ({guess.get('title')})")
+                    violations.append(f"{key}={item!r} ({string[:60]})")
     assert not violations, f"emitted values not in schema enum: {violations[:10]}"
 
 
@@ -124,8 +124,13 @@ def test_guess_with_an_open_value_validates(name: str, expected: dict[str, str])
 
 def test_every_corpus_guess_validates() -> None:
     validate = fastjsonschema.compile(api.json_schema())
-    for guess in _corpus_guesses():
-        validate(_as_json(guess))
+    refused: list[str] = []
+    for string, guess in _corpus_guesses():
+        try:
+            validate(_as_json(guess))
+        except fastjsonschema.JsonSchemaValueException as error:
+            refused.append(f"{error.message} ({string[:60]})")
+    assert not refused, f"guesses the JSON schema refuses: {refused[:10]}"
 
 
 def test_json_schema_refuses_an_unknown_value() -> None:
