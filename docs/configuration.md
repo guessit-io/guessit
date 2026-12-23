@@ -89,9 +89,11 @@ are exposed to help you tweaking guessit to better fit your needs.
 
 If no `advanced_config` is declared through all effective configuration
 files, the default one will be used even when `--no-default-config` is
-used. When one is declared without a `video_codec` or a `source` section, the
-default section is used too, as well as each of `rip_prefix`, `rip_suffix` and
-`source` missing from a `source` section. An empty section (`{}`) detects nothing.
+used. When one is declared, the sections `container`, `episodes`, `numerals`,
+`other`, `source`, `title`, `video_codec` and `year` are completed from the default
+ones: a section or a key which is missing, or null, has its default value. A key
+given empty stays empty, and an empty section (`{}`) empties each of its lists and
+mappings.
 
 We're willing to keep it backwards compatible, but in order to enhance
 Guessit, these parameters might change without prior notice.
@@ -103,8 +105,12 @@ keys and default values lives in [config/options.json][]; the sections you are
 most likely to tweak are:
 
 > -   `common_words` — short words ignored as noise anywhere in the name.
-> -   `episodes` — season/episode markers and ranges, including the per-language
->     keywords behind the [supported languages](languages.md).
+> -   `episodes` — season/episode/disc markers and ranges, including the per-language
+>     keywords behind the [supported languages](languages.md), `episode_details` and
+>     `episode_format`.
+> -   `numerals` — the numbers written in words and in CJK numerals.
+> -   `other` — the values of `other`, the image keywords (`art`) and the markers of the
+>     opening and ending credits.
 > -   `language` — synonyms, prefixes and suffixes for spoken/subtitle language tags.
 > -   `title` — `articles` and `title_stop_words` used when isolating the title.
 > -   `streaming_service` — mapping of each service name to the tags that trigger it.
@@ -146,6 +152,29 @@ needs options is a mapping, `{'string': ...}` or `{'regex': ...}`, alone or in t
 list. The other vocabularies of this section, `video_profile`, `video_api` and
 `color_depth`, have the same form.
 
+Adding episode details — `episode_details` and `episode_format`, in `episodes`, have
+the same form:
+
+```python
+>>> options = {'advanced_config': {'episodes': {'episode_details': {'Recap': 'Recap'}}}}
+>>> guessit('Show.S01E02.Recap.720p.mkv', options)['episode_details']
+'Recap'
+
+```
+
+Adding a number word — `words` gives each number the words that stand for it, which
+season, episode and part numbers accept. They are plain words, not regular
+expressions. One that starts with a Roman numeral (`drei`, for its `d`) or with another
+of these words is not read yet, see [#1097][]. `cjk` does the same for the numerals from 0 to 10, which make the numbers
+up to 99:
+
+```python
+>>> options = {'advanced_config': {'numerals': {'words': {'1': 'eins', '2': ['zwei', 'zwo']}}}}
+>>> guessit('Show.Staffel.Zwei.mkv', options)['season']
+2
+
+```
+
 Adding a source — `rip_suffix` and `rip_prefix` tell whether `Rip` comes after or
 before the word: `optional`, `required`, or never when they are left out:
 
@@ -184,6 +213,22 @@ False
 
 ```
 
+Adding a marker of the opening or ending credits — `creditless_opening`,
+`creditless_ending`, `opening_credits`, `ending_credits` and `opening_ending_credits`,
+in `other`, are lists of regular expressions. The last three are matched in the case
+they are written in, or the name "Ed" would be a marker:
+
+```python
+>>> options = {'advanced_config': {'other': {'creditless_opening': ['textless-?op']}}}
+>>> guessit('[Grp] Show - Textless OP2 [1080p].mkv', options)['other']
+['Opening Credits', 'Creditless']
+
+```
+
+The words of `episodes` are regular expressions too: `season_extras_words` come right
+after a season (`S01Extras`), and `season_episode_words` before a season and an episode
+written as one number (`Cap.102`).
+
 To replace a default list instead of appending to it, reset it first with the
 `pristine` option, exactly as for top-level options.
 
@@ -215,3 +260,4 @@ a default section keeps loading; any other expression has to be replaced by
 one of the names above.
 
   [config/options.json]: https://github.com/guessit-io/guessit/blob/main/guessit/config/options.json/
+  [#1097]: https://github.com/guessit-io/guessit/issues/1097

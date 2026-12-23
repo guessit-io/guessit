@@ -43,8 +43,8 @@ def container(config: dict[str, Any]) -> Rebulk:
     videos = config["videos"]
     torrent = config["torrent"]
     nzb = config["nzb"]
-    archives = config.get("archives", [])
-    images = config.get("images", [])
+    archives = config["archives"]
+    images = config["images"]
 
     def extension(exts: list[str], tag: str, escape: bool = False) -> None:
         rebulk.regex(

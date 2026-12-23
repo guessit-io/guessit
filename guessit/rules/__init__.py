@@ -6,11 +6,14 @@ Rebulk object default builder
 from __future__ import annotations
 
 import json
+from copy import deepcopy
+from functools import cache
 from typing import Any
 
 from rebulk import Rebulk
 
 from ..options import read_text
+from .common.numeral import CjkNumerals, Numerals
 from .markers.groups import groups
 from .markers.path import path
 from .processors import processors
@@ -43,24 +46,27 @@ from .properties.volume import volume
 from .properties.website import website
 
 
-def _default_section(name: str) -> dict[str, Any]:
-    section: dict[str, Any] = json.loads(read_text("guessit.config", "options.json"))["advanced_config"][name]
-    return section
+@cache
+def _default_config() -> dict[str, Any]:
+    config: dict[str, Any] = json.loads(read_text("guessit.config", "options.json"))["advanced_config"]
+    return config
 
 
-def _vocabulary(config: dict[str, Any], name: str) -> dict[str, Any]:
-    """The section of a vocabulary, the default one when the configuration has none. An empty one is kept empty."""
-    section: dict[str, Any] | None = config.get(name)
-    return _default_section(name) if section is None else section
+def _section(config: dict[str, Any], name: str) -> dict[str, Any]:
+    """
+    A section with all of its keys: the ones it does not give are those of the default configuration.
 
-
-def _source_vocabulary(config: dict[str, Any]) -> dict[str, Any]:
-    """The section of the sources, where the rip words and the sources are each optional."""
-    section = _vocabulary(config, "source")
-    if section and any(section.get(key) is None for key in ("rip_prefix", "rip_suffix", "source")):
-        given = {key: value for key, value in section.items() if value is not None}
-        return {**_default_section("source"), **given}
-    return section
+    An empty section, as opposed to a missing one, empties each vocabulary.
+    """
+    default = _default_config()[name]
+    section = config.get(name)
+    if section is None:
+        section = {}
+    elif not section:
+        section = {key: type(value)() for key, value in default.items() if isinstance(value, (dict, list))}
+    given = {key: value for key, value in section.items() if value is not None}
+    # Copied, as the loading of the patterns changes some of the entries.
+    return {**{key: deepcopy(value) for key, value in default.items() if key not in given}, **given}
 
 
 def rebulk_builder(config: dict[str, Any]) -> Rebulk:
@@ -76,33 +82,36 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     rebulk = Rebulk()
 
     common_words = frozenset(_config("common_words"))
-    year_config = _config("year")
+    year_config = _section(config, "year")
+    episodes_config = _section(config, "episodes")
+    numerals_config = _section(config, "numerals")
+    numerals = Numerals(numerals_config)
 
     rebulk.rebulk(path(_config("path")))
     rebulk.rebulk(groups(_config("groups")))
 
-    rebulk.rebulk(episodes(_config("episodes")))
-    rebulk.rebulk(container(_config("container")))
-    rebulk.rebulk(source(_source_vocabulary(config)))
-    rebulk.rebulk(video_codec(_vocabulary(config, "video_codec")))
+    rebulk.rebulk(episodes(episodes_config, year_config, numerals, CjkNumerals(numerals_config)))
+    rebulk.rebulk(container(_section(config, "container")))
+    rebulk.rebulk(source(_section(config, "source")))
+    rebulk.rebulk(video_codec(_section(config, "video_codec")))
     rebulk.rebulk(audio_codec(_config("audio_codec")))
     rebulk.rebulk(screen_size(_config("screen_size")))
     rebulk.rebulk(website(_config("website")))
     rebulk.rebulk(date(_config("date"), year_config))
-    rebulk.rebulk(title(_config("title")))
+    rebulk.rebulk(title(_section(config, "title"), episodes_config))
     rebulk.rebulk(episode_title(_config("episode_title")))
     rebulk.rebulk(language(_config("language"), common_words))
     rebulk.rebulk(country(_config("country"), common_words))
     rebulk.rebulk(release_group(_config("release_group")))
     rebulk.rebulk(streaming_service(_config("streaming_service")))
-    rebulk.rebulk(other(_config("other")))
+    rebulk.rebulk(other(_section(config, "other")))
     rebulk.rebulk(size(_config("size")))
     rebulk.rebulk(bit_rate(_config("bit_rate")))
     rebulk.rebulk(edition(_config("edition")))
     rebulk.rebulk(cd(_config("cd")))
     rebulk.rebulk(bonus(_config("bonus")))
     rebulk.rebulk(film(_config("film")))
-    rebulk.rebulk(part(_config("part")))
+    rebulk.rebulk(part(_config("part"), numerals))
     rebulk.rebulk(crc(_config("crc")))
     rebulk.rebulk(volume(_config("volume")))
     rebulk.rebulk(imdb(_config("imdb")))

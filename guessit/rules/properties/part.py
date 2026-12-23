@@ -12,20 +12,23 @@ from rebulk.remodule import re
 
 from ...reutils import build_or_pattern
 from ..common import dash
-from ..common.numeral import numeral, parse_numeral
 from ..common.pattern import is_disabled
 from ..common.validators import and_, int_coercable, seps_surround
 
 if TYPE_CHECKING:
     from rebulk.match import Match
 
+    from ..common.numeral import Numerals
 
-def part(config: dict[str, Any]) -> Rebulk:
+
+def part(config: dict[str, Any], numerals: Numerals) -> Rebulk:
     """
     Builder for rebulk object.
 
     :param config: rule configuration
     :type config: dict
+    :param numerals: the numbers to detect
+    :type numerals: Numerals
     :return: Created Rebulk object
     :rtype: Rebulk
     """
@@ -47,12 +50,12 @@ def part(config: dict[str, Any]) -> Rebulk:
         return bool(seps_surround(match))
 
     rebulk.regex(
-        build_or_pattern(prefixes) + r"-?(?P<part>" + numeral + r")",
+        build_or_pattern(prefixes) + r"-?(?P<part>" + numerals.pattern + r")",
         prefixes=prefixes,
         validate_all=True,
         private_parent=True,
         children=True,
-        formatter=parse_numeral,
+        formatter=numerals.parse,
         validator={"part": and_(validate_roman, lambda m: 0 < m.value < 100)},
     )
 
