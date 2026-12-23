@@ -45,6 +45,10 @@ MatchesDict({'title': 'Treme', 'season': 1, 'episode': 3, 'episode_title': 'Righ
 A property whose value is a list keeps every match; `enforce_list` (below) forces
 every property to a list for uniform handling.
 
+The name can have any length, and a long one crafted for it can take many seconds
+to parse. Bound the length of names that come from an untrusted source before
+parsing them: most filesystems limit a file name to 255 bytes.
+
 ### Passing options
 
 The second argument accepts either a dict or a command-line-style string. These

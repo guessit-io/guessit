@@ -27,6 +27,63 @@ if TYPE_CHECKING:
     from rebulk.match import Matches
 
 
+def join_individual_and_group(string: str) -> str:
+    r"""
+    Turn ``Individual) [Group]`` into ``Individual Group``.
+
+    Release groups that credit individual members are often written ``Title (MediaInfo Individual) [Group]``, which
+    leaves ``Individual) [Group]`` as the group name.
+
+    Same result as ``re.sub(r"(.+)\)\s?\[(.+)\]", r"\1 \2", string)``, whose backtracking is cubic on a crafted
+    name, in linear time.
+
+    >>> join_individual_and_group("Individual) [Group]")
+    'Individual Group'
+    >>> join_individual_and_group("A)[B) [C]D]")
+    'A)[B C]D'
+    """
+    parts: list[str] = []
+    position = 0
+    while position < len(string):
+        line_end = _line_end(string, position)
+        credit = _find_credit(string, position, line_end)
+        if credit:
+            individual_end, group_start, group_end = credit
+            parts += string[position:individual_end], " ", string[group_start:group_end]
+            position = group_end + 1
+        else:
+            parts.append(string[position : line_end + 1])
+            position = line_end + 1
+    return "".join(parts)
+
+
+def _line_end(string: str, start: int) -> int:
+    end = string.find("\n", start)
+    return len(string) if end < 0 else end
+
+
+def _find_credit(string: str, start: int, line_end: int) -> tuple[int, int, int] | None:
+    """
+    Find the last ``Individual) [Group]`` whose individual starts at ``start``.
+
+    :return: the end of the individual, then the start and the end of the group
+    """
+    if string[line_end - 1 : line_end + 2] == ")\n[" and line_end - 1 > start:
+        group_start = line_end + 2
+        group_end = string.rfind("]", group_start + 1, _line_end(string, group_start))
+        if group_end >= 0:
+            return line_end - 1, group_start, group_end
+
+    group_end = string.rfind("]", start, line_end)
+    bracket = string.rfind("[", start, max(group_end - 1, start))
+    while bracket > start:
+        individual_end = bracket - 2 if string[bracket - 1].isspace() else bracket - 1
+        if individual_end > start and string[individual_end] == ")":
+            return individual_end, bracket + 1, group_end
+        bracket = string.rfind("[", start, bracket)
+    return None
+
+
 def release_group(config: dict[str, Any]) -> Rebulk:
     """
     Builder for rebulk object.
@@ -59,12 +116,10 @@ def release_group(config: dict[str, Any]) -> Rebulk:
                 string = string[len(forbidden) :]
                 string = string.strip(groupname_seps)
             if string.lower().endswith(forbidden) and string[-len(forbidden) - 1 : -len(forbidden)] in seps:
-                string = string[: len(forbidden)]
+                string = string[: -len(forbidden)]
                 string = string.strip(groupname_seps)
 
-        # Release groups that credit individual members often use a format like "Title (MediaInfo Individual) [Group]".
-        # This results in a group name of "Individual) [Group]", which should be transformed to "Individual Group".
-        return re.sub(r"(.+)\)\s?\[(.+)\]", r"\1 \2", string.strip())
+        return join_individual_and_group(string.strip())
 
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "release_group"))
 
