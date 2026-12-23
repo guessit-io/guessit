@@ -90,6 +90,12 @@ def test_new_crash_fails_alone() -> None:
     assert "<exception>: new divergence, got 'ValueError: boom'" in message
 
 
+def test_crash_logs_its_traceback(caplog: pytest.LogCaptureFixture) -> None:
+    divergences(_crash, NAME, {"episode": 2})
+    assert NAME in caplog.text
+    assert "in _crash" in caplog.text
+
+
 def test_entry_out_of_the_dataset_fails_as_stale() -> None:
     (message,) = baseline_drift(_guess(), [], {NAME: {"episode": 3}})
     assert "stale entry, not in the dataset" in message

@@ -13,6 +13,7 @@ regression. That single comparison lives here.
 from __future__ import annotations
 
 import json
+import logging
 import re
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -26,6 +27,8 @@ BASELINE_PATH = DATA_DIR / "baseline.json"
 Baseline = dict[str, dict[str, dict[str, Any]]]
 
 CRASH = "<exception>"
+
+log = logging.getLogger(__name__)
 
 # ``\W`` is Unicode-aware for ``str``, so accented, Cyrillic, CJK… letters are
 # kept (only punctuation/spacing is collapsed) — an ASCII-only class would erase
@@ -75,11 +78,12 @@ def compared_value(result: dict[str, Any], field: str) -> Any:
 def divergences(guess: Callable[[str], dict[str, Any]], name: str, expected: dict[str, Any]) -> dict[str, Any]:
     """Map each field of ``expected`` that guessit does not satisfy to the value it returns.
 
-    A crash is reported as the single field ``<exception>``.
+    A crash is reported as the single field ``<exception>``, and its traceback is logged.
     """
     try:
         result = guess(name)
     except Exception as exc:
+        log.exception("guessit crashed on %s", name)
         cause = exc.__cause__ or exc  # GuessitException's own message holds a traceback, which is not stable
         return {CRASH: f"{type(cause).__name__}: {cause}"}
     values = {field: compared_value(result, field) for field in expected}
