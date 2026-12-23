@@ -68,7 +68,7 @@ uv run guessit "Treme.1x03.HDTV.XviD-NoTV.avi"
 
 The pytest config lives in `pyproject.toml` (`[tool.pytest.ini_options]`) and enables `--doctest-modules` and `--doctest-glob='*.md'`, so docstring examples and those of `README.md` and `docs/*.md` are executed as part of the suite (the Markdown ones on Python 3.12+ only, see the root `conftest.py`) — keep them accurate when editing.
 
-The suite never reads the user's configuration files: a session fixture of `guessit/test/conftest.py` gives it an empty home and current folder. `uv run pytest --cov=guessit` fails under the `fail_under` threshold of `[tool.coverage.report]`, so it is meant for whole runs.
+The suite never reads the user's configuration files: a session fixture of the root `conftest.py` gives it an empty home and current folder. `uv run pytest --cov=guessit` fails under the `fail_under` threshold of `[tool.coverage.report]`, so it is meant for whole runs.
 
 ## Architecture
 

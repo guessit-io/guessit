@@ -1,7 +1,8 @@
-"""Shared pytest configuration for the documented examples (README.md, docs/*.md)."""
+"""Shared pytest configuration for the whole suite, the documented examples (README.md, docs/*.md) included."""
 
 import mimetypes
 import sys
+from collections.abc import Iterator
 
 import pytest
 
@@ -18,3 +19,14 @@ def _documented_mimetypes(request: pytest.FixtureRequest, monkeypatch: pytest.Mo
     if isinstance(request.node, pytest.DoctestItem):
         monkeypatch.setitem(mimetypes.types_map, ".avi", "video/x-msvideo")
         monkeypatch.setitem(mimetypes.types_map, ".mkv", "video/matroska")
+
+
+@pytest.fixture(scope="session", autouse=True)
+def _no_user_configuration(tmp_path_factory: pytest.TempPathFactory) -> Iterator[None]:
+    """Keep the configuration files of the home and current folders out of the tests."""
+    home = str(tmp_path_factory.mktemp("home"))
+    with pytest.MonkeyPatch.context() as monkeypatch:
+        monkeypatch.setenv("HOME", home)
+        monkeypatch.setenv("USERPROFILE", home)
+        monkeypatch.chdir(tmp_path_factory.mktemp("cwd"))
+        yield
