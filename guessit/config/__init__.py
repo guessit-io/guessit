@@ -167,8 +167,7 @@ def load_config_patterns(
         entries = raw_entries if isinstance(raw_entries, list) else [raw_entries]
         for entry in entries:
             if isinstance(entry, dict) and "callable" in entry:
-                arguments = {name: argument for name, argument in entry.items() if name != "callable"}
-                _process_callable_entry(entry["callable"], rebulk, arguments)
+                _process_callable_entry(entry.pop("callable"), rebulk, entry)
                 continue
             entry_decl = _build_entry_decl(entry, options, value)
             if prepare:

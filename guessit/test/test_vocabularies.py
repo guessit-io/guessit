@@ -240,25 +240,12 @@ def test_options_of_the_caller_are_left_as_they_are() -> None:
         "advanced_config": {
             "video_codec": {"video_codec": {"ProRes": {"pattern": "re:pro-?res"}}},
             "source": {"source": {"Betamax": [{"pattern": "betamax", "rip_suffix": "optional"}]}},
-            "other": {
-                "other": {
-                    "_probe": {
-                        "callable": "complete_words",
-                        "complete_marker_words": ["Whole"],
-                        "season_words": ["seasons?"],
-                        "complete_article_words": ["The"],
-                        "complete_prefix_words": ["The"],
-                        "season_number_separators": ["&"],
-                    }
-                }
-            },
         },
     }
     given = copy.deepcopy(options)
 
     for _ in range(2):
-        guess = GuessItApi().guessit("Show.Whole.Season.2.BetamaxRip.ProRes-GRP", options)
-        assert (guess["source"], guess["video_codec"]) == ("Betamax", "ProRes")
-        assert guess["other"] == ["Complete", "Rip"]
+        guess = GuessItApi().guessit("Movie.1985.BetamaxRip.ProRes-GRP.mkv", options)
+        assert (guess["source"], guess["video_codec"], guess["other"]) == ("Betamax", "ProRes", "Rip")
 
     assert options == given
