@@ -38,7 +38,6 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "guessit" / "test" / "cross_parser"
-SCHEMA_PATH = ROOT / "guessit" / "data" / "output-schema.json"
 
 # --- common tooling: declarative per-source spec ------------------------------
 #
@@ -191,10 +190,10 @@ def fetch(url: str) -> bytes:
 
 
 def load_screen_sizes() -> set[str]:
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    prop = schema["properties"]["screen_size"]
-    enum = prop.get("enum") or prop.get("items", {}).get("enum") or []
-    return set(enum)
+    sys.path.insert(0, str(ROOT))
+    from guessit import properties
+
+    return {size for size in properties({"no_user_config": True})["screen_size"] if size}
 
 
 # --- common engine: mappers, assembler, loaders ------------------------------

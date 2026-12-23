@@ -77,7 +77,9 @@ def screen_size(config: dict[str, Any]) -> Rebulk:
         disabled=lambda context: is_disabled(context, "frame_rate"),
     )
 
-    rebulk.rules(PostProcessScreenSize(progressive, min_ar, max_ar), ScreenSizeOnlyOne, ResolveScreenSizeConflicts)
+    rebulk.rules(
+        PostProcessScreenSize(interlaced, progressive, min_ar, max_ar), ScreenSizeOnlyOne, ResolveScreenSizeConflicts
+    )
 
     return rebulk
 
@@ -95,11 +97,19 @@ class PostProcessScreenSize(Rule):
     priority = MAIN
     consequence = AppendMatch
 
-    def __init__(self, standard_heights: frozenset[str], min_ar: float, max_ar: float) -> None:
+    def __init__(self, interlaced: frozenset[str], progressive: frozenset[str], min_ar: float, max_ar: float) -> None:
         super().__init__()
-        self.standard_heights = standard_heights
+        self.standard_sizes = [f"{height}i" for height in interlaced] + [f"{height}p" for height in progressive]
+        self.standard_heights = progressive
         self.min_ar = min_ar
         self.max_ar = max_ar
+
+    @property
+    def properties(self) -> dict[str, list[str]]:  # type: ignore[override]
+        """
+        Properties for this rule.
+        """
+        return {"screen_size": self.standard_sizes}
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_append: list[Match] = []

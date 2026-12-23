@@ -16,7 +16,7 @@ from typing import TYPE_CHECKING, Any, NamedTuple, cast
 from rebulk.introspector import introspect
 
 from .__version__ import __version__
-from .options import ConfigurationException, load_config, merge_options, parse_options
+from .options import TYPES, ConfigurationException, load_config, merge_options, normalize_options, parse_options
 from .rules import rebulk_builder
 from .schema_builder import build_json_schema, overlay_config_enums
 from .schema_generated import GUESSIT_SCHEMA
@@ -99,7 +99,11 @@ def properties(options: Any = None) -> dict[str, Any]:
 
 def schema(options: Any = None) -> dict[str, Any]:
     """
-    Retrieve the property schema (type, cardinality and enums) for the effective configuration
+    Retrieve the property schema (type, cardinality and enums)
+
+    Without options, it describes the default configuration and reads no configuration file. With options,
+    even an empty dict, it describes the effective configuration: the configuration files, then these options.
+
     :param options:
     :type options: str|dict
     :return:
@@ -110,7 +114,7 @@ def schema(options: Any = None) -> dict[str, Any]:
 
 def json_schema(options: Any = None) -> dict[str, Any]:
     """
-    Retrieve the draft-07 JSON Schema of the output for the effective configuration
+    Retrieve the draft-07 JSON Schema of the output, for the same configuration as :func:`schema`
     :param options:
     :type options: str|dict
     :return:
@@ -157,6 +161,41 @@ def _complete_properties(ordered: dict[str, Any]) -> dict[str, Any]:
     # Newly added keys are appended; re-sort so the key order stays alphabetical
     # (the contract introspection already followed before completion).
     return dict(sorted(ordered.items(), key=lambda item: str(item[0])))
+
+
+def _check_type(options: dict[str, Any]) -> None:
+    value = options.get("type")
+    if value is not None and value not in TYPES:
+        raise ConfigurationException(f"Option type must be {' or '.join(TYPES)}, not {value!r}")
+
+
+def _declared_properties(options: dict[str, Any], rebulk: Rebulk) -> dict[str, Any]:
+    """Properties of every rule of the set, those that the options disable included."""
+    declared: dict[str, Any] = {}
+    for part in (rebulk, *rebulk._descendants(None, include_disabled=True)):
+        for name, values in introspect(part, options).properties.items():
+            declared.setdefault(name, []).extend(values)
+    if hasattr(rebulk, "customize_properties"):
+        declared = rebulk.customize_properties(declared)
+    return declared
+
+
+def _check_property_names(options: dict[str, Any], rebulk: Rebulk) -> None:
+    """Refuse a property name that neither ``properties()`` lists nor a rule disabled by the options declares."""
+    names = [
+        (option, name) for option in ("includes", "excludes") for name in options.get(option) or () if name is not None
+    ]
+    show_property = options.get("show_property")
+    if show_property and not (show_property == "input_string" and options.get("output_input_string")):
+        names.append(("show_property", show_property))
+
+    unknown = [(option, name) for option, name in names if not isinstance(name, str) or name not in GUESSIT_SCHEMA]
+    if not unknown:
+        return
+    known = _declared_properties(options, rebulk)
+    for option, name in unknown:
+        if not isinstance(name, str) or name not in known:
+            raise ConfigurationException(f"Option {option} names an unknown property: {name!r}")
 
 
 class _Configured(NamedTuple):
@@ -292,27 +331,30 @@ class GuessItApi:
                     self.load_config_options, options, ["config", "no_user_config", "no_default_config"]
                 )
             )
-            if config_reloaded:
-                config = load_config(options)
-                config = self._fix_encoding(config)
-            else:
-                assert self.config is not None
-                config = self.config
-
             # merge_options deep-copies its first argument, so building the effective options is costly:
             # keep them per option set, along with the rule set they were built for.
             cached = self._configured.pop(key, None) if key is not None and not config_reloaded else None
             configured = cached if use_cache else None
             if configured is None:
-                advanced_config = merge_options(config.get("advanced_config"), options.get("advanced_config"))
+                # The options may hold iterators, so they are read here only.
+                normalized = normalize_options(options)
+                if config_reloaded:
+                    config = self._fix_encoding(load_config(normalized))
+                else:
+                    assert self.config is not None
+                    config = self.config
+                effective_options = merge_options(config, normalized)
+                _check_type(effective_options)
+                advanced_config = merge_options(config.get("advanced_config"), normalized.get("advanced_config"))
                 rebulk, built_for = self.rebulk, self.advanced_config
                 if force or not rebulk or not built_for or built_for != advanced_config:
                     built_for = deepcopy(advanced_config)
                     rebulk = rules_builder(advanced_config)
-                configured = _Configured(config, built_for, rebulk, merge_options(config, options))
+                _check_property_names(effective_options, rebulk)
+                configured = _Configured(config, built_for, rebulk, effective_options)
 
-            # Nothing of the instance changes before this point: a configuration whose rules cannot be built
-            # leaves it as it was, and is refused again at the next call.
+            # Nothing of the instance changes before this point: options that are refused, or whose rules cannot
+            # be built, leave it as it was, and are refused again at the next call.
             if config_reloaded:
                 self.load_config_options = options
                 self._configured.clear()
@@ -320,7 +362,7 @@ class GuessItApi:
                 self._configured[key] = configured
                 self._evict()
 
-            self.config = config
+            self.config = configured.config
             self.advanced_config = configured.advanced_config
             self.rebulk = configured.rebulk
             self.effective_options = configured.options
@@ -391,26 +433,41 @@ class GuessItApi:
         :return:
         :rtype:
         """
+        return _complete_properties(self._declared_properties(options))
+
+    def _declared_properties(self, options: Any = None) -> dict[str, Any]:
+        """
+        Grab only the properties and values the rules declare, without those of :data:`GUESSIT_SCHEMA`.
+        :param options:
+        :type options: str|dict
+        :return:
+        :rtype: dict
+        """
         options = parse_options(options, True)
         options = self._fix_encoding(options)
         configured = self._configure(options, sanitize_options=False)
         rebulk = configured.rebulk
-        unordered = introspect(rebulk, configured.options).properties
+        # `includes` and `excludes` select what a guess returns, not what is known.
+        context = {key: value for key, value in configured.options.items() if key not in ("includes", "excludes")}
+        unordered = introspect(rebulk, context).properties
         ordered = OrderedDict()
         for k in sorted(unordered.keys(), key=str):
             ordered[k] = sorted(unordered[k], key=str)
         if hasattr(rebulk, "customize_properties"):
             ordered = rebulk.customize_properties(ordered)
-        return _complete_properties(ordered)
+        return cast("dict[str, Any]", ordered)
 
     def schema(self, options: Any = None) -> dict[str, Any]:
         """
-        Grab the property schema (type, cardinality and enums) for the effective configuration.
+        Grab the property schema (type, cardinality and enums).
+
+        With no options this returns a copy of :data:`GUESSIT_SCHEMA`, which describes the default
+        configuration, and reads no configuration file. With options, even an empty dict, it describes
+        the effective configuration: the configuration files, then these options.
 
         The type and cardinality of every property are configuration invariants, taken from the
         frozen :data:`GUESSIT_SCHEMA`; only the closed-vocabulary enums depend on the configuration
-        and are overlaid from :meth:`properties`. With no options this returns a copy of
-        :data:`GUESSIT_SCHEMA`.
+        and are overlaid from :meth:`properties`.
 
         :param options:
         :type options: str|dict
@@ -423,7 +480,7 @@ class GuessItApi:
 
     def json_schema(self, options: Any = None) -> dict[str, Any]:
         """
-        Grab the draft-07 JSON Schema of the output for the effective configuration.
+        Grab the draft-07 JSON Schema of the output, for the same configuration as :meth:`schema`.
 
         With no options this equals the committed ``guessit/data/output-schema.json``.
 

@@ -151,6 +151,7 @@ def opening_ending_credits(rebulk: Rebulk) -> None:
                 "credits_number": _format_credits_number,
                 "version": int,
             },
+            properties={"other": [value], "credits_number": [None], "version": [None]},
             disabled=_is_other_disabled,
         )
 
