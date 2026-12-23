@@ -910,6 +910,9 @@ the detected properties:</p>
 </span></code></pre></div>
 <p>A property whose value is a list keeps every match; <code>enforce_list</code> (below) forces
 every property to a list for uniform handling.</p>
+<p>The name can have any length, and a long one crafted for it can take many seconds
+to parse. Bound the length of names that come from an untrusted source before
+parsing them: most filesystems limit a file name to 255 bytes.</p>
 <h3 id="passing-options">Passing options<a class="headerlink" href="#passing-options" title="Permanent link">&para;</a></h3>
 <p>The second argument accepts either a dict or a command-line-style string. These
 are equivalent:</p>
