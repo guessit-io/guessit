@@ -162,6 +162,17 @@ def _read_filenames(options: dict[str, Any]) -> list[str]:
     return [filename for filename in filenames if filename]
 
 
+def _writes_yaml(filenames: list[str], options: dict[str, Any]) -> bool:
+    if not options.get("yaml"):
+        return False
+    if options.get("schema") or options.get("json_schema"):
+        return True
+    if options.get("json"):
+        return False
+    lists_properties = options.get("properties") or options.get("values")
+    return bool(lists_properties or (filenames and not options.get("show_property")))
+
+
 def _guess_filenames(filenames: list[str], options: dict[str, Any], given_options: dict[str, Any]) -> bool:
     """
     Guess each name, reporting on stderr those that fail
@@ -195,10 +206,10 @@ def _run(args: list[str] | None = None) -> bool:
         logging.basicConfig(stream=sys.stdout, format="%(message)s")
         logging.getLogger().setLevel(logging.DEBUG)
 
-    if options.get("yaml") and not is_yaml_supported():
+    filenames = _read_filenames(options)
+    if (given_options.get("yaml") or _writes_yaml(filenames, options)) and not is_yaml_supported():
         raise ConfigurationException(f"--yaml is not available: {INSTALL_YAML}")
 
-    filenames = _read_filenames(options)
     information_flags = ("version", "properties", "values", "schema", "json_schema")
     if not filenames and not any(options.get(flag) for flag in information_flags):
         argument_parser.print_usage(sys.stderr)

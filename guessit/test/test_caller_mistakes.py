@@ -138,9 +138,33 @@ def test_user_configuration_file_ignored_without_pyyaml_warns(
 
 
 @pytest.mark.usefixtures("no_yaml")
-@pytest.mark.parametrize("args", [[NAME], ["-p"], ["--schema"]])
+@pytest.mark.parametrize("args", [[NAME], ["-p"], ["--schema"], ["-j", NAME], ["-P", "title", NAME]])
 def test_main_yaml_needs_pyyaml(capsys: CaptureFixture[str], args: list[str]) -> None:
     assert "guessit[yaml]" in _refused(capsys, "-y", *args)
+
+
+@pytest.fixture
+def yaml_config(tmp_path: Path) -> str:
+    path = tmp_path / "yaml.json"
+    path.write_text('{"yaml": true}', encoding="utf-8")
+    return str(path)
+
+
+@pytest.mark.usefixtures("no_yaml")
+@pytest.mark.parametrize("args", [["-j", NAME], ["-P", "title", NAME], ["--version"], ["-j", "-p"]])
+def test_main_yaml_of_a_configuration_file_is_not_needed_for_another_output(
+    capsys: CaptureFixture[str], yaml_config: str, args: list[str]
+) -> None:
+    main(["-c", yaml_config, *args])
+    assert capsys.readouterr().out
+
+
+@pytest.mark.usefixtures("no_yaml")
+@pytest.mark.parametrize("args", [[NAME], ["-p"], ["-V"], ["-j", "--schema"], ["--json-schema"]])
+def test_main_yaml_of_a_configuration_file_needs_pyyaml(
+    capsys: CaptureFixture[str], yaml_config: str, args: list[str]
+) -> None:
+    assert "guessit[yaml]" in _refused(capsys, "-c", yaml_config, *args)
 
 
 def test_yaml_extra_installs_pyyaml() -> None:
