@@ -171,11 +171,12 @@ can be repeated on the command line and are lists in the dict form.
 
     In both `expected_title` and `expected_group`, a value starting with `re:` is
     not taken literally: the rest of it is a case-insensitive regular expression,
-    in which a space or a `-` also matches the usual separators. To expect a
-    value that itself starts with `re:`, write it as an expression, for example
-    `re:re:zero` for the title `Re:Zero`. An invalid expression raises
-    `ConfigurationException`. These expressions are run as given, so they must
-    come from a trusted source.
+    in which a space or a `-` also matches the usual separators. This applies
+    inside brackets too, so a range such as `[0-9]` cannot be used: write `\d`
+    instead. To expect a value that itself starts with `re:`, write it as an
+    expression, for example `re:re:zero` for the title `Re:Zero`. An invalid
+    expression raises `ConfigurationException`. These expressions are run as
+    given, so they must come from a trusted source.
 - **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — restrict the
   recognised languages / countries (see [Languages](languages.md)).
 - **`includes`** / **`excludes`** — restrict detection to, or skip, the named
