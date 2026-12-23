@@ -436,12 +436,20 @@ def episodes(
         disabled=lambda context: context.get("type") != "episode" or is_disabled(context, "episode"),
     )
 
-    rebulk.regex(
-        r"S?(?P<season>\d+)-?" + build_or_pattern(episode_markers) + "-?(?P<other>" + build_or_pattern(all_words) + ")",
-        tags=["SxxExx"],
-        formatter={"other": lambda match: "Complete"},
-        disabled=lambda context: is_disabled(context, "season"),
-    )
+    # After a bare number, a marker that is an episode word too counts the episodes: "24 ep All Subs".
+    number_markers = [marker for marker in episode_markers if marker not in episode_words]
+    for prefix, markers in ((build_or_pattern(season_markers), episode_markers), ("", number_markers)):
+        rebulk.regex(
+            prefix
+            + r"(?P<season>\d+)-?"
+            + build_or_pattern(markers)
+            + "-?(?P<other>"
+            + build_or_pattern(all_words)
+            + ")",
+            tags=["SxxExx"],
+            formatter={"other": lambda match: "Complete"},
+            disabled=lambda context: is_disabled(context, "season"),
+        )
 
     # 12, 13
     rebulk.chain(

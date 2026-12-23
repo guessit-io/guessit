@@ -81,6 +81,17 @@ def test_every_default_episode_marker_is_known_to_the_rules_downstream(marker: s
     assert _guess(f"Show.S01{marker}All.mkv", {})["other"] == "Complete"
 
 
+def test_added_season_marker_joins_all() -> None:
+    guess = _guess("Show.Z01EAll.mkv", {"episodes": {"season_markers": ["z"]}})
+
+    assert (guess["title"], guess["season"], guess["other"]) == ("Show", 1, "Complete")
+
+
+@pytest.mark.parametrize("name", ["Show.24.ep.All.Subs.mkv", "Show 5 EP All Tracks.mkv", "10.Ep.All.mkv"])
+def test_episode_word_after_a_bare_number_is_not_a_complete_season(name: str) -> None:
+    assert not {"season", "other"} & set(_guess(name, {}))
+
+
 def test_season_word_does_not_number_a_year_of_the_configuration() -> None:
     name = "Show.Season.2050.mkv"
 
