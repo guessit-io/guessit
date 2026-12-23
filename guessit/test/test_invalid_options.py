@@ -4,7 +4,7 @@ import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
-from rebulk import Rebulk
+from rebulk import CustomRule, Rebulk
 
 from .. import api as api_module
 from ..__main__ import main
@@ -19,6 +19,7 @@ if TYPE_CHECKING:
 
     from _pytest.capture import CaptureFixture
     from pytest_mock import MockerFixture
+    from rebulk.match import Matches
 
 NAME = "Show.S01E02.Pilot.FRENCH.1080p.WEB-DL.x264-GRP.mkv"
 
@@ -41,6 +42,34 @@ def _custom_builder(config: dict[str, Any]) -> Rebulk:
     mood = Rebulk(disabled=lambda context: is_disabled(context, "mood"))
     mood.string("Pilot", name="mood", value="Hopeful")
     return rebulk_builder(config).rebulk(mood)
+
+
+@pytest.fixture(scope="module")
+def conditional_api() -> GuessItApi:
+    """An api whose rules builder adds properties that some options disable."""
+
+    class FromRule(CustomRule):
+        properties = {"from_rule": [None]}  # noqa: RUF012
+
+        def when(self, matches: Matches, context: dict[str, Any] | None) -> None:
+            return None
+
+        def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
+            return None
+
+    def builder(config: dict[str, Any]) -> Rebulk:
+        not_movie = Rebulk(disabled=lambda context: (context or {}).get("type") == "movie")
+        not_movie.string("Pilot", name="not_movie").rules(FromRule)
+        not_movie.rebulk(Rebulk().string("Pilot", name="nested"))
+        episode_only = Rebulk(disabled=lambda context: (context or {}).get("type") != "episode")
+        episode_only.string("Pilot", name="episode_only")
+        advanced_only = Rebulk(disabled=lambda context: not (context or {}).get("advanced"))
+        advanced_only.string("Pilot", name="advanced_only")
+        return rebulk_builder(config).rebulk(not_movie, episode_only, advanced_only)
+
+    custom_api = GuessItApi()
+    custom_api.configure(rules_builder=builder)
+    return custom_api
 
 
 @pytest.mark.parametrize("call", [guessit, lambda _, options: properties(options), lambda _, options: schema(options)])
@@ -170,16 +199,29 @@ def test_property_of_a_custom_rules_builder_is_accepted() -> None:
         custom_api.guessit(NAME, {"excludes": ["mood", "sesaon"]})
 
 
+@pytest.mark.parametrize("option", ["includes", "excludes", "show_property"])
+@pytest.mark.parametrize(
+    "name", ["not_movie", "episode_only", "advanced_only", "nested", "from_rule", "season", "year"]
+)
+@pytest.mark.parametrize("others", [{}, {"type": "movie"}, {"type": "episode"}, {"advanced": True}])
+def test_property_of_a_disabled_rule_is_accepted(
+    conditional_api: GuessItApi, option: str, name: str, others: dict[str, Any]
+) -> None:
+    conditional_api.configure({option: name, **others})
+    with pytest.raises(ConfigurationException, match="'sesaon'"):
+        conditional_api.configure({option: "sesaon", **others})
+
+
 def test_property_names_are_checked_once_per_option_set(mocker: MockerFixture) -> None:
     custom_api = GuessItApi()
     custom_api.configure(rules_builder=_custom_builder)
-    introspect = mocker.spy(api_module, "introspect")
+    declared_properties = mocker.spy(api_module, "_declared_properties")
 
     custom_api.guessit(NAME, {"excludes": ["season"]})
-    assert introspect.call_count == 0
+    assert declared_properties.call_count == 0
     for _ in range(3):
         custom_api.guessit(NAME, {"excludes": ["mood"]})
-    assert introspect.call_count == 1
+    assert declared_properties.call_count == 1
 
 
 @pytest.mark.parametrize(

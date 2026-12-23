@@ -165,8 +165,19 @@ def _check_type(options: dict[str, Any]) -> None:
         raise ConfigurationException(f"Option type must be {' or '.join(TYPES)}, not {value!r}")
 
 
+def _declared_properties(options: dict[str, Any], rebulk: Rebulk) -> dict[str, Any]:
+    """Properties of every rule of the set, those that the options disable included."""
+    declared: dict[str, Any] = {}
+    for part in (rebulk, *rebulk._descendants(None, include_disabled=True)):
+        for name, values in introspect(part, options).properties.items():
+            declared.setdefault(name, []).extend(values)
+    if hasattr(rebulk, "customize_properties"):
+        declared = rebulk.customize_properties(declared)
+    return declared
+
+
 def _check_property_names(options: dict[str, Any], rebulk: Rebulk) -> None:
-    """Refuse a property name that ``properties()`` does not list, whether or not the options disable it."""
+    """Refuse a property name that neither ``properties()`` lists nor a rule disabled by the options declares."""
     names = [
         (option, name) for option in ("includes", "excludes") for name in options.get(option) or () if name is not None
     ]
@@ -177,9 +188,7 @@ def _check_property_names(options: dict[str, Any], rebulk: Rebulk) -> None:
     unknown = [(option, name) for option, name in names if not isinstance(name, str) or name not in GUESSIT_SCHEMA]
     if not unknown:
         return
-    known = introspect(rebulk, {**options, "includes": None, "excludes": None}).properties
-    if hasattr(rebulk, "customize_properties"):
-        known = rebulk.customize_properties(known)
+    known = _declared_properties(options, rebulk)
     for option, name in unknown:
         if not isinstance(name, str) or name not in known:
             raise ConfigurationException(f"Option {option} names an unknown property: {name!r}")
