@@ -11,6 +11,7 @@ from rebulk.remodule import re
 
 from ...options import ConfigurationException
 from ...reutils import build_or_pattern
+from . import seps_no_fs
 
 digital_numeral = r"\d{1,4}"
 
@@ -37,6 +38,10 @@ _roman_numeral_re = re.compile("^" + roman_numeral + "$")
 _clean_re = re.compile(r"[^\d]*(\d+)[^\d]*")
 
 _CJK_TEN = 10
+
+# The dash is not written as such, or it would be read as an abbreviation of the patterns.
+_ANY_SEPS = "[" + re.escape(seps_no_fs).replace(r"\-", r"\x2d") + "]+"
+_SEPS_RE = re.compile(_ANY_SEPS)
 
 
 def _parse_roman(value: str) -> int:
@@ -68,14 +73,20 @@ def _numbers_by_word(name: str, config: dict[Any, Any]) -> dict[str, int]:
             raise ConfigurationException(f"Configuration of numerals has an invalid number in {name}: {number!r}.")
         for word in words if isinstance(words, list) else [words]:
             if word:
-                numbers.setdefault(word.lower(), int(number))
+                numbers.setdefault(_normalize(word), int(number))
     return numbers
 
 
-def _escape_word(word: str) -> str:
-    """Escape a word, whose dash still is the abbreviation of any separator where the pattern has it."""
-    escaped: str = re.escape(word)
-    return escaped.replace(r"\-", "-")
+def _normalize(word: str) -> str:
+    """Give a number of several words the same spelling whatever its separators and its case."""
+    normalized: str = _SEPS_RE.sub(" ", word.strip(seps_no_fs)).lower()
+    return normalized
+
+
+def _word_pattern(word: str) -> str:
+    """The pattern of a normalized word, whose separators may be any others."""
+    pattern: str = _ANY_SEPS.join(re.escape(part) for part in word.split())
+    return pattern
 
 
 class Numerals:
@@ -85,7 +96,7 @@ class Numerals:
 
     def __init__(self, config: dict[str, Any]) -> None:
         self._words = _numbers_by_word("words", config["words"])
-        self.pattern = build_or_pattern([digital_numeral, roman_numeral, *map(_escape_word, self._words)])
+        self.pattern = build_or_pattern([digital_numeral, roman_numeral, *map(_word_pattern, self._words)])
 
     def parse(self, value: str) -> int:
         """
@@ -99,16 +110,13 @@ class Numerals:
         digits = _clean_re.match(value)
         if digits:
             return int(digits.group(1))
-        for word in value.split():
-            try:
-                return _parse_roman(word.upper())
-            except ValueError:
-                pass
-        for word in [*value.split(), value]:
-            number = self._words.get(word.lower())
-            if number is not None:
-                return number
-        raise ValueError("Invalid numeral: " + value)
+        try:
+            return _parse_roman(value.strip().upper())
+        except ValueError:
+            number = self._words.get(_normalize(value))
+        if number is None:
+            raise ValueError("Invalid numeral: " + value)
+        return number
 
 
 class CjkNumerals:

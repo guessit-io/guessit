@@ -165,6 +165,16 @@ def test_added_number_word_is_detected(words: Any) -> None:
             assert _guess(name.format(word), config, type="episode")[key] == number, (name, word)
 
 
+@pytest.mark.parametrize("words", ["forty-two", "Forty Two", "forty.two"])
+@pytest.mark.parametrize("written", ["forty-two", "Forty Two", "FORTY.TWO", "forty_two", "forty - two"])
+def test_number_of_several_words_takes_any_separator(words: str, written: str) -> None:
+    config = {"numerals": {"words": {"42": words}}}
+
+    for name, key in (("Show Season {} 720p", "season"), ("Show Episode {}", "episode"), ("Movie Part {}", "part")):
+        assert _guess(name.format(written), config, type="episode")[key] == 42, name
+        assert _guess(name.format("two"), config, type="episode")[key] == 2, name
+
+
 def test_number_word_is_not_a_pattern() -> None:
     config = {"numerals": {"words": {"21": "z.g+"}}}
 
