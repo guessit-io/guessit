@@ -15,7 +15,7 @@ from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ...rules.common.formatters import raw_cleanup
 from ..common import dash, seps
-from ..common.pattern import is_disabled, is_excluded
+from ..common.pattern import is_disabled, is_disabled_with
 from ..common.priorities import LATE_VALIDATION, POST_PROCESSING, VALIDATION
 from ..common.validators import and_, seps_after, seps_before, seps_surround
 
@@ -73,7 +73,7 @@ def _is_other_disabled(context: dict[str, Any] | None) -> bool:
 
 def _is_proper_disabled(context: dict[str, Any] | None) -> bool:
     """``proper_count`` is counted from the ``Proper`` matches: including it alone keeps their patterns."""
-    return _is_other_disabled(context) and (is_excluded(context, "other") or is_disabled(context, "proper_count"))
+    return is_disabled_with(context, "other", "proper_count")
 
 
 def _is_proper(value: str, entries: Any) -> bool:

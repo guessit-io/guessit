@@ -10,6 +10,7 @@ import pytest
 
 from .. import guessit
 from ..rules.common.pattern import is_disabled
+from ..rules.properties.cd import cd
 from ..schema_generated import GUESSIT_SCHEMA
 
 #: Names of the schema that no guess holds.
@@ -80,6 +81,7 @@ def test_a_property_included_alone_comes_alone(name: str) -> None:
         ("Movie.2020.REPACK2.1080p.mkv", "proper_count", 2),
         ("Movie.2020.RERIP.1080p.mkv", "proper_count", 1),
         ("Queen - A Kind of Magic 2CD 2014", "cd_count", 2),
+        ("Movie cd1of3.avi", "cd_count", 3),
     ],
 )
 def test_a_property_with_its_own_pattern_is_detected_alone(string: str, name: str, value: Any) -> None:
@@ -99,7 +101,6 @@ def test_a_property_with_its_own_pattern_is_detected_alone(string: str, name: st
         ("Show E05v2.mkv", "version", ["episode"]),
         ("Show_ED2v2.mkv", "version", ["other"]),
         ("Show_ED2v2.mkv", "credits_number", ["other"]),
-        ("Movie cd1of3.avi", "cd_count", ["cd"]),
         ("Movie Title-x01-Other Title.mkv", "bonus_title", ["bonus"]),
         ("Film Title-f01-Series Title.mkv", "film_title", ["film"]),
         ("Queen - A Kind.of.Magic", "alternative_title", ["title"]),
@@ -124,7 +125,6 @@ def test_a_joined_property_is_detected_with_its_companions(string: str, name: st
         ("Movie.2020.tmdbid-1234.mkv", "imdb_id", "tmdb_id"),
         ("Movie.2020.tvdbid-1234.mkv", "imdb_id", "tvdb_id"),
         ("Movie.2020.c329b27187d44a94b4a25b21502db552.mkv", "crc32", "uuid"),
-        ("Queen - A Kind of Magic 2CD 2014", "cd", "cd_count"),
         ("Movie Title-x01-Other Title.mkv", "bonus_title", "bonus"),
         ("Movie.2020.DVDRip.x264-GRP.mkv", "other", "source"),
     ],
@@ -138,6 +138,32 @@ def test_excluding_other_leaves_the_proper_words_to_the_title() -> None:
 
     assert "proper_count" not in result
     assert result["title"] == "Real"
+
+
+@pytest.mark.parametrize(
+    ("string", "kept"),
+    [
+        ("Movie.S01.CD2.avi", {"season": 1, "type": "episode"}),
+        ("Movie.(2010).DVDRip.AC3.CD1.avi", {"year": 2010, "audio_codec": "Dolby Digital"}),
+        ("Movie.12.cd1of2.avi", {"episode": 12}),
+        ("Movie cd1of3.avi", {"title": "Movie cd1of3"}),
+        ("Movie 2CD 2014.avi", {"title": "Movie 2CD", "year": 2014}),
+    ],
+)
+def test_excluding_cd_invents_no_count(string: str, kept: dict[str, Any]) -> None:
+    result = guessit(string, {"excludes": ["cd"]})
+
+    assert "cd_count" not in result
+    assert {name: result.get(name) for name in kept} == kept
+
+
+def test_a_custom_entry_can_mix_both_cd_patterns() -> None:
+    patterns = ["cd-?(?P<cd>\\d+)(?:of(?P<cd_count>\\d+))?", "(?P<cd_count>\\d+)-?cds?"]
+    entry = [{"regex": pattern, "children": True, "private_parent": True} for pattern in patterns]
+
+    matches = cd({"_mixed": entry}).matches("Movie 2CD", {"includes": ["cd_count"]})
+
+    assert dict(matches.to_dict()) == {"cd_count": 2}
 
 
 def test_excluding_the_week_leaves_its_word_to_the_title() -> None:

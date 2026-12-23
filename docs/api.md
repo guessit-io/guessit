@@ -210,7 +210,6 @@ together, as one alone gives nothing:
 | `episode_count`, `season_count` | `episode` or `season`, the one that is counted |
 | `version` | the `episode` or the `other` it is glued to (`E05v2`, `ED2v2`) |
 | `credits_number` | `other` |
-| `cd_count` | `cd`, except in a name that only gives the count (`2CD`) |
 | `bonus_title`, `film_title` | `bonus`, `film` |
 | `alternative_title` | `title` |
 | `aspect_ratio` | `screen_size` |
