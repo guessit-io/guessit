@@ -14,6 +14,7 @@ from ...config import load_config_patterns
 from ..common.formatters import cleanup
 from ..common.keys import BONUS
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN
 from .title import TitleFromPosition
 
 if TYPE_CHECKING:
@@ -45,6 +46,7 @@ class BonusTitleRule(Rule):
     Find bonus title after bonus.
     """
 
+    priority = MAIN
     dependency = TitleFromPosition
     consequence = AppendMatch
 

@@ -8,7 +8,7 @@ from __future__ import annotations
 import contextlib
 from typing import TYPE_CHECKING, Any
 
-from rebulk import POST_PROCESS, AppendMatch, AppendTags, Rebulk, RemoveMatch, Rule
+from rebulk import AppendMatch, AppendTags, Rebulk, RemoveMatch, Rule
 from rebulk.formatters import formatters
 from rebulk.match import Match
 from rebulk.remodule import re
@@ -18,6 +18,7 @@ from ..common.comparators import marker_sorted
 from ..common.expected import build_expected_function
 from ..common.formatters import cleanup, reorder_title
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN, POST_PROCESSING, TITLE_EXTENSION, TITLE_FALLBACK, VALIDATION
 from ..common.validators import seps_surround
 from .film import FilmTitleRule
 from .language import (
@@ -90,6 +91,7 @@ class TitleBaseRule(Rule):
     Add title match in existing matches
     """
 
+    priority = MAIN
     consequence = [AppendMatch, RemoveMatch]
 
     def __init__(
@@ -458,6 +460,7 @@ class PreferTitleWithYear(Rule):
     Prefer title where filepart contains year.
     """
 
+    priority = MAIN
     dependency = TitleFromPosition
     consequence = [RemoveMatch, AppendTags(["equivalent-ignore"])]
 
@@ -510,9 +513,12 @@ class CountryAtTitlePosition(Rule):
     The casing anchor is load-bearing: "Us" (Title-Case) is the title, but "US" (a real
     country tag) is kept, so "The.Office.(US).1x03" keeps country: US. An ``edition`` or a
     scene/streaming release tag (e.g. Extended, Proper) is a property, never a title.
+
+    Runs after :class:`AudioValidatorRule`: a false audio match in the gap would make the word a
+    genuine tag.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -572,7 +578,7 @@ class TitleWordAtTitlePosition(Rule):
     ``M3GAN.2.0.2025`` is the title's sequel number (#963).
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -608,9 +614,12 @@ class ExtendLoneArticleTitle(Rule):
     A title or episode_title made of a single article ("The") swallows the following edition/
     language/country/other/source word (upstream #652, #737, #743): "The" + edition "Collector"
     -> "The Collector"; "Chapter.19.The.Convert" -> episode_title "The Convert".
+
+    Runs after :class:`TitleFromPosition` and :class:`EpisodeTitleFromPosition`, which leave the
+    lone article.
     """
 
-    priority = -32
+    priority = TITLE_EXTENSION
     consequence = RemoveMatch
 
     def __init__(self, articles: frozenset[str]) -> None:
@@ -671,9 +680,11 @@ class PropertyAtTitlePositionAsTitle(Rule):
 
     Excludes editions and scene/streaming release tags (Extended, Proper, ...) which are
     properties, never titles; a leading country must be Title-Case ("Us", not "US").
+
+    Runs after :class:`TitleFromPosition`: only a part it left without a title gets one here.
     """
 
-    priority = -48
+    priority = TITLE_FALLBACK
     consequence = AppendMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -734,7 +745,7 @@ class KeepTrailingStopWordTitle(Rule):
     keep the word in the title and drop the language/country match instead.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = RemoveMatch
 
     def __init__(self, title_stop_words: frozenset[str]) -> None:
@@ -793,7 +804,7 @@ class SplitOriginalScriptTitle(Rule):
     titles already separated on "/" are untouched (each side is its own segment).
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = [RemoveMatch, AppendMatch]
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:

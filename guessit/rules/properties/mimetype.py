@@ -8,11 +8,12 @@ from __future__ import annotations
 import mimetypes
 from typing import TYPE_CHECKING, Any
 
-from rebulk import POST_PROCESS, CustomRule, Rebulk
+from rebulk import CustomRule, Rebulk
 from rebulk.match import Match
 
 from ...rules.processors import Processors
 from ..common.pattern import is_disabled
+from ..common.priorities import POST_PROCESSING
 
 if TYPE_CHECKING:
     from rebulk.match import Matches
@@ -44,7 +45,7 @@ class Mimetype(CustomRule):
     :rtype:
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
 
     dependency = Processors
 

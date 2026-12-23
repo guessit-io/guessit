@@ -9,12 +9,13 @@ import copy
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
-from rebulk import POST_PROCESS, PRE_PROCESS, AppendMatch, CustomRule, Rebulk, RemoveMatch, Rule
+from rebulk import AppendMatch, CustomRule, Rebulk, RemoveMatch, Rule
 
 from .common import seps_no_groups
 from .common.comparators import marker_sorted, marker_weight
 from .common.date import valid_year
 from .common.formatters import cleanup
+from .common.priorities import CONFLICT_SOLVER, POST_PROCESSING
 from .common.words import iter_words
 
 if TYPE_CHECKING:
@@ -28,7 +29,7 @@ class EnlargeGroupMatches(CustomRule):
     Enlarge matches that are starting and/or ending group to include brackets in their span.
     """
 
-    priority = PRE_PROCESS
+    priority = CONFLICT_SOLVER
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         starting: list[Match] = []
@@ -63,9 +64,12 @@ class EnlargeGroupMatches(CustomRule):
 class EquivalentHoles(Rule):
     """
     Creates equivalent matches for holes that have same values than existing (case insensitive)
+
+    Runs after rebulk's ``PrivateRemover``, so that no private match takes a hole, and before
+    :class:`RemoveAmbiguous`, which also sorts out the matches added here.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = AppendMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -105,9 +109,12 @@ class RemoveAmbiguous(Rule):
     """
     If multiple matches are found with same name and different values, keep the one in the most valuable filepart.
     Also keep others match with same name and values than those kept ones.
+
+    Runs after :class:`RemoveLessSpecificSeasonEpisode`, whose choice of season and episode
+    prevails.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = RemoveMatch
 
     def __init__(
@@ -228,7 +235,7 @@ class SeasonYear(Rule):
     If a season is a valid year and no year was found, create an match with year.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = AppendMatch
 
     def __init__(self, min_year: int, max_year: int) -> None:
@@ -252,7 +259,7 @@ class YearSeason(Rule):
     If a year is found, no season found, and episode is found, create an match with season.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = AppendMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -270,7 +277,7 @@ class Processors(CustomRule):
     Empty rule for ordering post_processing properly.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         pass
@@ -284,7 +291,7 @@ class StripSeparators(CustomRule):
     Strip separators from matches. Keep separators if they are from acronyms, like in ".S.H.I.E.L.D."
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         return matches
