@@ -150,6 +150,21 @@ def test_unknown_presence_of_a_rip_word_is_refused(option: str, value: Any) -> N
     assert repr(value) in str(error.value)
 
 
+@pytest.mark.parametrize("prefix", ["optional", "required"])
+@pytest.mark.parametrize("suffix", ["optional", "required"])
+def test_rip_words_on_both_sides_in_one_entry_are_refused(prefix: str, suffix: str) -> None:
+    with pytest.raises(ConfigurationException, match=r"rip_prefix and rip_suffix in one entry.*zorg"):
+        _guess(NAME, _sources({"Probe": {"string": "zorg", "rip_prefix": prefix, "rip_suffix": suffix}}))
+
+
+def test_rip_words_on_either_side_take_two_entries() -> None:
+    entries = [{"string": "zorg", "rip_prefix": "required"}, {"string": "zorg", "rip_suffix": "optional"}]
+
+    for written, other in (("zorg", None), ("RipZorg", "Rip"), ("ZorgRip", "Rip")):
+        guess = _guess(f"Movie.2020.{written}.x264-GRP.mkv", _sources({"Probe": entries}))
+        assert (guess["source"], guess.get("other")) == ("Probe", other), written
+
+
 def test_added_values_are_declared() -> None:
     config = {"video_codec": {"video_codec": {"ProRes": "prores"}}, **_sources({"Betamax": "betamax"})}
     properties = GuessItApi().properties({"no_user_config": True, "advanced_config": config})

@@ -69,6 +69,10 @@ def source(config: dict[str, Any]) -> Rebulk:
     def build_source_pattern(entry: dict[str, Any]) -> dict[str, Any]:
         """Complete the patterns of an entry with the rip words it accepts, and capture its source."""
         entry = dict(entry)
+        if entry.get("rip_prefix") is not None and entry.get("rip_suffix") is not None:
+            raise ConfigurationException(
+                f"Configuration of a source has rip_prefix and rip_suffix in one entry: {entry!r}. Split it in two."
+            )
         prefix = _rip_pattern(entry, "rip_prefix", config)
         suffix = _rip_pattern(entry, "rip_suffix", config)
 

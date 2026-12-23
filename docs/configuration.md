@@ -157,7 +157,8 @@ before the word: `optional`, `required`, or never when they are left out:
 
 ```
 
-The whole pattern is the source, unless it holds a group named `source`. Any other
+An entry takes one of the two: when `Rip` can come on either side, give a list of
+two entries. The whole pattern is the source, unless it holds a group named `source`. Any other
 group has to be a named or a non-capturing one, `(?:...)`.
 
 Overriding an entry — drop the default one with `pristine`, in the mapping that
