@@ -75,6 +75,16 @@ def test_write_permissions_are_only_where_needed() -> None:
     assert [name for name, job in workflow["jobs"].items() if "uv publish" in _commands(job)] == ["pypi"]
 
 
+def test_the_jobs_of_a_release_restore_no_uv_cache() -> None:
+    cached = {
+        name
+        for name, job in _load("ci.yml")["jobs"].items()
+        for step in job["steps"]
+        if step.get("uses", "").startswith("astral-sh/setup-uv@") and step["with"].get("enable-cache") is not False
+    }
+    assert cached == {"ci", "cross-parser", "doctest-docs", "pre-commit", "commitizen"}
+
+
 def test_a_release_waits_for_every_check() -> None:
     jobs = _load("ci.yml")["jobs"]
     after_release = {"pypi", "merge-to-develop"}

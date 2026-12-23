@@ -162,6 +162,8 @@ jobs:
           echo "Checking commit range: ${RANGE}"
           uv run cz check --rev-range "${RANGE}"
 
+  # From here on, the jobs make or publish the release: they never restore uv's cache,
+  # which the jobs above write.
   build:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     needs: [ ci ]
@@ -179,7 +181,7 @@ jobs:
         with:
           version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Git User config
         run: |
@@ -222,7 +224,7 @@ jobs:
         with:
           version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Install Dependencies
         run: uv sync --locked
@@ -267,7 +269,7 @@ jobs:
         with:
           version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Install Dependencies
         run: uv sync --locked
@@ -312,7 +314,7 @@ jobs:
         with:
           version: ${{ env.SETUP_UV_VERSION }}
           python-version: "3.14"
-          enable-cache: true
+          enable-cache: false
 
       - name: Install Dependencies
         run: uv sync --locked
