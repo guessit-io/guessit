@@ -171,6 +171,15 @@ _SAMPLES = [
 ]
 
 
+def test_source_solver_removes_other_and_release_group_only() -> None:
+    match = _Probe("source", "HDTV")
+
+    for name, removed in (("other", True), ("release_group", True), ("source", False), ("title", False)):
+        conflicting = _Probe(name)
+        result = conflict_solvers.other_if_other_or_release_group(match, conflicting)  # type: ignore[arg-type]
+        assert result is conflicting if removed else result == "__default__"
+
+
 _LEGACY = [(kind, expression) for kind, expressions in legacy_expressions().items() for expression in expressions]
 
 
