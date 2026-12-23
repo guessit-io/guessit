@@ -14,7 +14,9 @@ from rebulk.remodule import re
 from rebulk.utils import is_iterable
 
 from .. import guessit
-from ..options import parse_options
+from ..options import load_config, parse_options
+from ..rules.properties.country import GuessitCountryConverter
+from ..rules.properties.language import GuessitConverter
 from ..schema_generated import GUESSIT_SCHEMA
 from ..yamlutils import OrderedDictYAMLLoader
 
@@ -26,6 +28,10 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 __location__ = os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__)))
+
+_DEFAULTS = load_config({"no_user_config": True})["advanced_config"]
+_LANGUAGES = GuessitConverter(_DEFAULTS["language"]["synonyms"])
+_COUNTRIES = GuessitCountryConverter(_DEFAULTS["country"]["synonyms"])
 
 
 class EntryResult:
@@ -403,9 +409,9 @@ class TestYml:
         values = list(value) if is_iterable(value) else [value]
         expecteds = list(expected) if is_iterable(expected) else [expected]
         if values and isinstance(values[0], babelfish.Language):
-            expecteds = [babelfish.Language.fromguessit(item) for item in expecteds]
+            expecteds = [babelfish.Language(*_LANGUAGES.reverse(item)) for item in expecteds]
         elif values and isinstance(values[0], babelfish.Country):
-            expecteds = [babelfish.Country.fromguessit(item) for item in expecteds]
+            expecteds = [babelfish.Country(_COUNTRIES.reverse(item)) for item in expecteds]
         return values == expecteds if strict else set(values) == set(expecteds)
 
     def check_expected(self, result: Any, expected: Any, entry: EntryResult) -> None:
