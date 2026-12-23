@@ -40,6 +40,7 @@ Changelog = "https://github.com/guessit-io/guessit/blob/develop/CHANGELOG.md"
 
 [project.optional-dependencies]
 regex = ["regex"]
+yaml = ["PyYAML>=6.0"]
 
 [project.scripts]
 guessit = "guessit.__main__:main"

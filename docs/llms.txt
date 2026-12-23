@@ -4,7 +4,7 @@
 
 Install it from PyPI with `pip install guessit`, or add it to a project with `uv add guessit`. The CLI can also be run without installing it: `uvx guessit "<filename>"`. GuessIt requires Python 3.10 or later (tested on 3.10 to 3.14) and is licensed under the LGPLv3.
 
-Command line: `guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"` prints the guessed properties (`title`, `season`, `episode`, `episode_title`, `source`, `video_codec`, `release_group`, `container`, `mimetype`, `type`); add `--json` or `--yaml` for structured output.
+Command line: `guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"` prints the guessed properties (`title`, `season`, `episode`, `episode_title`, `source`, `video_codec`, `release_group`, `container`, `mimetype`, `type`); add `--json` or `--yaml` (which needs `pip install "guessit[yaml]"`) for structured output.
 
 Python API: `from guessit import guessit; guessit('The.Matrix.1999.1080p.BluRay.x264-GROUP.mkv')` returns an ordered `MatchesDict` such as `{'title': 'The Matrix', 'year': 1999, 'screen_size': '1080p', 'source': 'Blu-ray', 'video_codec': 'H.264', 'release_group': 'GROUP', 'container': 'mkv', 'mimetype': 'video/matroska', 'type': 'movie'}`. Options (a dict such as `{'type': 'episode'}` or a CLI-style string such as `'--type episode'`) can be passed as the second argument. `properties()`, `schema()` and `json_schema()` describe every property guessit can emit and its possible values.
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import logging
 import sys
+import warnings
 from collections import OrderedDict
 from typing import Any
 
@@ -17,7 +18,16 @@ from rebulk.__version__ import __version__ as __rebulk_version__
 from guessit import api
 from guessit.__version__ import __version__
 from guessit.jsonutils import GuessitEncoder
-from guessit.options import ConfigurationException, argument_parser, load_config, merge_options, parse_options
+from guessit.options import (
+    INSTALL_YAML,
+    ConfigurationException,
+    argument_parser,
+    is_yaml_supported,
+    load_config,
+    merge_options,
+    parse_options,
+    read_file,
+)
 
 
 def guess_filename(filename: str, options: dict[str, Any]) -> None:
@@ -31,7 +41,7 @@ def guess_filename(filename: str, options: dict[str, Any]) -> None:
     :rtype:
     """
     if not options.get("yaml") and not options.get("json") and not options.get("show_property"):
-        print("For:", filename)
+        print(f"For: {filename}")
 
     guess = api.guessit(filename, options)
 
@@ -122,19 +132,74 @@ def display_schema(options: dict[str, Any]) -> None:
 def main(args: list[str] | None = None) -> None:
     """
     Main function for entry point
+
+    Exits with code 2 for a mistake of the caller, and with code 1 when a name could not be guessed.
     """
-    try:
-        _run(args)
-    except ConfigurationException as err:
-        message = " ".join(str(err).splitlines())
-        argument_parser.exit(2, f"{argument_parser.prog}: error: {message}\n")
+    with warnings.catch_warnings():
+        warnings.showwarning = _show_warning
+        try:
+            succeeded = _run(args)
+        except (ConfigurationException, Warning) as err:
+            argument_parser.exit(2, _error_line(err))
+    if not succeeded:
+        sys.exit(1)
 
 
-def _run(args: list[str] | None = None) -> None:
+def _error_line(error: Any) -> str:
+    message = " ".join(line.strip() for line in str(error).splitlines())
+    return f"{argument_parser.prog}: error: {message}\n"
+
+
+def _show_warning(message: Warning | str, *_args: Any, **_kwargs: Any) -> None:
+    print(f"{argument_parser.prog}: warning: {message}", file=sys.stderr)
+
+
+def _read_filenames(options: dict[str, Any]) -> list[str]:
+    filenames: list[str] = list(options.get("filename") or [])
+    input_file = options.get("input_file")
+    if input_file:
+        if not isinstance(input_file, str):
+            raise ConfigurationException(f"Option input_file takes a string, not {input_file!r}")
+        filenames.extend(line.strip() for line in read_file(input_file, "Input file").split("\n"))
+    return [filename for filename in filenames if filename]
+
+
+def _writes_yaml(filenames: list[str], options: dict[str, Any]) -> bool:
+    if not options.get("yaml"):
+        return False
+    if options.get("schema") or options.get("json_schema"):
+        return True
+    if options.get("json"):
+        return False
+    lists_properties = options.get("properties") or options.get("values")
+    return bool(lists_properties or (filenames and not options.get("show_property")))
+
+
+def _guess_filenames(filenames: list[str], options: dict[str, Any], given_options: dict[str, Any]) -> bool:
+    """
+    Guess each name, reporting on stderr those that fail
+    :return: whether every name was guessed
+    """
+    succeeded = True
+    for filename in filenames:
+        try:
+            guess_filename(filename, options)
+        except api.GuessitException as err:
+            succeeded = False
+            print(api.GuessitException(filename, given_options, err.__cause__), file=sys.stderr)
+        except UnicodeEncodeError as err:
+            succeeded = False
+            sys.stderr.write(_error_line(f"{filename}: {err}"))
+    return succeeded
+
+
+def _run(args: list[str] | None = None) -> bool:
     """
     Run the command line, letting ConfigurationException out
+    :return: whether every name was guessed
     """
     options = parse_options() if args is None else parse_options(args)  # pragma: no cover
+    given_options = {name: value for name, value in options.items() if value and name != "filename"}
 
     config = load_config(options)
     options = merge_options(config, options)
@@ -143,7 +208,17 @@ def _run(args: list[str] | None = None) -> None:
         logging.basicConfig(stream=sys.stdout, format="%(message)s")
         logging.getLogger().setLevel(logging.DEBUG)
 
-    help_required = True
+    filenames = _read_filenames(options)
+    if (given_options.get("yaml") or _writes_yaml(filenames, options)) and not is_yaml_supported():
+        raise ConfigurationException(f"--yaml is not available: {INSTALL_YAML}")
+
+    information_flags = ("version", "properties", "values", "schema", "json_schema")
+    if not filenames and not any(options.get(flag) for flag in information_flags):
+        argument_parser.print_usage(sys.stderr)
+        raise ConfigurationException("nothing to guess: give a filename or a non-empty --input-file, or see --help")
+    if filenames:
+        # Refuses invalid options before anything is printed.
+        api.configure(options)
 
     if options.get("version"):
         print("+-------------------------------------------------------+")
@@ -154,44 +229,14 @@ def _run(args: list[str] | None = None) -> None:
         print("|      Please report any bug or feature request at      |")
         print("|     https://github.com/guessit-io/guessit/issues.     |")
         print("+-------------------------------------------------------+")
-        help_required = False
-
-    if options.get("yaml"):
-        try:
-            import yaml  # noqa: F401
-        except ImportError:  # pragma: no cover
-            del options["yaml"]
-            print("PyYAML is not installed. '--yaml' option will be ignored ...", file=sys.stderr)
 
     if options.get("properties") or options.get("values"):
         display_properties(options)
-        help_required = False
 
     if options.get("schema") or options.get("json_schema"):
         display_schema(options)
-        help_required = False
 
-    filenames: list[str] = []
-    filename_option = options.get("filename")
-    if filename_option:
-        for filename in filename_option:
-            filenames.append(filename)
-    input_file_option = options.get("input_file")
-    if input_file_option:
-        with open(input_file_option, encoding="utf-8") as input_file:
-            filenames.extend([line.strip() for line in input_file.readlines()])
-
-    filenames = list(filter(lambda f: f, filenames))
-
-    if filenames:
-        # Refuses invalid options before anything is printed.
-        api.configure(options)
-        for filename in filenames:
-            help_required = False
-            guess_filename(filename, options)
-
-    if help_required:  # pragma: no cover
-        argument_parser.print_help()
+    return _guess_filenames(filenames, options, given_options)
 
 
 if __name__ == "__main__":  # pragma: no cover

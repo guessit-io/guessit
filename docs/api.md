@@ -16,7 +16,8 @@ $ guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
 
 Useful flags:
 
-- `--json` / `-j`, `--yaml` / `-y` — structured output.
+- `--json` / `-j`, `--yaml` / `-y` — structured output. `--yaml` needs PyYAML:
+  `pip install "guessit[yaml]"`.
 - `--advanced` / `-a` — include each match's raw span and position.
 - `--show-property <name>` / `-P` — print a single property value.
 - `--input-file <path>` / `-f` — read filenames from a UTF-8 text file.
@@ -27,6 +28,14 @@ Useful flags:
   configuration. Both honour `--json` / `--yaml` and reflect `--config`.
 
 Run `guessit --help` for the complete list.
+
+The exit code tells what happened, and the reason is written on stderr:
+
+| Code | Meaning |
+| ---- | ------- |
+| 0    | every name was guessed, or the information asked was printed |
+| 1    | at least one name could not be guessed; the others were |
+| 2    | a mistake in the command: an invalid option, a configuration or input file that is missing or malformed, PyYAML missing for `--yaml`, or nothing to guess |
 
 ## Python API
 
@@ -71,8 +80,9 @@ A mistake in the options raises `guessit.ConfigurationException`, whose message
 names the option and the value: an unknown flag, a `type` other than `movie` or
 `episode`, a value of the wrong kind, or a property name that
 [`properties()`](#discovering-properties-and-values) does not list. `--help` is for the command
-line only, and is an unknown flag here. The command line prints the message on
-one line and exits with code 2.
+line only, and is an unknown flag here. A configuration file that is missing or
+malformed raises it too, and the message names the file. The command line prints
+the message on one line and exits with code 2.
 
 ```python
 >>> guessit('Movie.2020.1080p.mkv', {'excludes': ['sesaon']})
@@ -81,6 +91,10 @@ Traceback (most recent call last):
 guessit.options.ConfigurationException: Option excludes names an unknown property: 'sesaon'
 
 ```
+
+A name in bytes that is not ASCII raises `ValueError`. Any other failure raises
+`guessit.GuessitException`: an internal error, whose message is a report to send with
+[an issue](https://github.com/guessit-io/guessit/issues).
 
 ### `GuessItApi`
 
