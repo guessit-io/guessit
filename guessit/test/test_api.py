@@ -69,6 +69,11 @@ def test_forced_unicode_japanese_options() -> None:
     assert ret["title"] == "阿维达"
 
 
+def test_website_requires_domain_extension() -> None:
+    assert "website" not in guessit("Movie.2010.www.example.-GRP.avi")
+    assert guessit("Movie.2010.www.example.org-GRP.avi")["website"] == "www.example.org"
+
+
 def test_properties() -> None:
     props = properties()
     assert "video_codec" in props
