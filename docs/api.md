@@ -93,9 +93,11 @@ Several mechanisms expose what GuessIt can emit:
 - `properties(options=None)` — a dict mapping every property to the list of
   values it can produce (empty list for free-form values).
 - `schema(options=None)` — a mapping of each property to its type, cardinality
-  and (for closed vocabularies) allowed values.
+  and (for closed vocabularies) allowed values. Without options, it describes the
+  default configuration and reads no configuration file; with options, even an empty
+  dict, it describes the effective configuration.
 - `json_schema(options=None)` — the same information as a
-  [JSON Schema](https://json-schema.org/) (draft-07).
+  [JSON Schema](https://json-schema.org/) (draft-07), for the same configuration.
 - `guessit.GUESSIT_SCHEMA` — **deprecated** (removed in a future major release;
   use `schema()`): the frozen schema for the default configuration, i.e. what
   `schema()` returns with no options. `guessit/data/output-schema.json` is its
@@ -115,14 +117,18 @@ True
 
 `schema()` and `json_schema()` are **configuration-aware**: a property's type and
 cardinality are configuration invariants (taken from the frozen `GUESSIT_SCHEMA`),
-but the closed-vocabulary enums reflect the configuration you pass, so a custom
-`advanced_config` value shows up in the returned schema:
+but the closed-vocabulary enums hold the default values plus those of the effective
+configuration, so a custom `advanced_config` value shows up in the returned schema.
+`schema({})` describes the configuration in use: your configuration files are read.
+`schema()`, without options, always describes the default one:
 
 ```python
 >>> from guessit import schema
 >>> options = {'advanced_config': {'streaming_service': {'MyOwnTV': 'myowntv'}}}
 >>> 'MyOwnTV' in schema(options)['streaming_service']['enum']
 True
+>>> 'MyOwnTV' in schema()['streaming_service']['enum']
+False
 
 ```
 
