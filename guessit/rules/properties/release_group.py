@@ -59,7 +59,7 @@ def release_group(config: dict[str, Any]) -> Rebulk:
                 string = string[len(forbidden) :]
                 string = string.strip(groupname_seps)
             if string.lower().endswith(forbidden) and string[-len(forbidden) - 1 : -len(forbidden)] in seps:
-                string = string[: len(forbidden)]
+                string = string[: -len(forbidden)]
                 string = string.strip(groupname_seps)
 
         # Release groups that credit individual members often use a format like "Title (MediaInfo Individual) [Group]".
