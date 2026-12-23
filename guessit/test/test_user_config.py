@@ -126,7 +126,7 @@ def test_cross_parser_baseline_ignores_the_user_config(
     importer = _load_script("import_cross_parser_tests", monkeypatch)
     cases = [("fake", "Movie.2020.1080p.BluRay.x264-GRP.mkv", {"title": "Movie", "source": "Blu-ray"})]
     monkeypatch.setattr(_cross_parser, "iter_cases", lambda: iter(cases))
-    monkeypatch.setattr(importer, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(_cross_parser, "BASELINE_PATH", tmp_path / "baseline.json")
 
     _write_config(home / ".guessit" / "options.json")
     importer.regenerate_baseline()

@@ -28,6 +28,8 @@ uv run pytest guessit/test/test_yml.py
 
 # Run the opt-in cross-parser tests (excluded from the default run)
 uv run pytest -m cross_parser
+# Regenerate the cross-parser baseline after an intentional behaviour change (no network)
+uv run python scripts/import_cross_parser_tests.py --baseline-only
 # Re-import / refresh the cross-parser datasets + baseline (needs network; run rarely)
 uv run python scripts/import_cross_parser_tests.py
 
@@ -107,7 +109,7 @@ The core parsing is built on **Rebulk**, a declarative pattern matching library.
 
 Tests live in `guessit/test/`. The YAML files (`episodes.yml`, `movies.yml`, `various.yml`, etc.) are the primary regression corpus: `test_yml.py` discovers every `.yml`/`.yaml` file and parametrizes one pytest case per entry, mapping a filename to its expected parsed properties. **To cover a new filename pattern or fix, add an entry to the relevant YAML file** rather than writing a new Python test. Entry strings support token prefixes parsed by `parse_token_options` (e.g. negation and "global match" checks). Python test files (`test_api.py`, `test_main.py`, `test_options.py`) handle API, CLI and options.
 
-**Cross-parser tests** (`test_cross_parser.py`, marker `cross_parser`, opt-in via `pytest -m cross_parser`, excluded from the default run): thousands of `(release_name → expected fields)` assertions imported from the test fixtures of other permissively-licensed parsers (PTT, anitomy, scene-release-parser, PTN, go-ptn) and mapped into the guessit vocabulary by `scripts/import_cross_parser_tests.py`. The vendored data lives in `guessit/test/cross_parser/*.json` (generated — do not hand-edit; see `cross_parser/NOTICE.md` for MIT/MPL-2.0 attribution). There is **one test per external parser**. Independent parsers legitimately disagree, so these tests are not meant to make guessit match every label: every field guessit does not currently satisfy is recorded in `cross_parser/baseline.json`, and a parser's test fails only on a **new** divergence (a regression). Regenerate the datasets + baseline with `python scripts/import_cross_parser_tests.py` after an intentional behaviour change.
+**Cross-parser tests** (`test_cross_parser.py`, marker `cross_parser`, opt-in via `pytest -m cross_parser`, excluded from the default run): thousands of `(release_name → expected fields)` assertions imported from the test fixtures of other permissively-licensed parsers (PTT, anitomy, scene-release-parser, PTN, go-ptn) and mapped into the guessit vocabulary by `scripts/import_cross_parser_tests.py`. The vendored data lives in `guessit/test/cross_parser/*.json` (generated — do not hand-edit; see `cross_parser/NOTICE.md` for MIT/MPL-2.0 attribution). There is **one test per external parser**. Independent parsers legitimately disagree, so these tests are not meant to make guessit match every label: every field guessit does not currently satisfy is recorded in `cross_parser/baseline.json` with the value guessit returns for it, and a parser's test fails on a **new** divergence, on a recorded value that **changed**, and on a **stale** entry (the field no longer diverges). After an intentional behaviour change, regenerate the baseline with `uv run python scripts/import_cross_parser_tests.py --baseline-only` (no network, datasets untouched) and review its diff: one line per changed value.
 
 ## Branch Strategy
 
