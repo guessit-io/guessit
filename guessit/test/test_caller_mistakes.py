@@ -146,6 +146,9 @@ def test_user_configuration_file_ignored_without_pyyaml_warns(
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         load_config({"no_user_config": True})
+        with pytest.raises(UserWarning, match=r"guessit\.options\.yml"):
+            GuessItApi().guessit(NAME)
+        assert "guessit.options.yml" in _refused(capsys, NAME)
 
 
 @pytest.mark.usefixtures("no_yaml")

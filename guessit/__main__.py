@@ -139,7 +139,7 @@ def main(args: list[str] | None = None) -> None:
         warnings.showwarning = _show_warning
         try:
             succeeded = _run(args)
-        except ConfigurationException as err:
+        except (ConfigurationException, Warning) as err:
             argument_parser.exit(2, _error_line(err))
     if not succeeded:
         sys.exit(1)

@@ -428,7 +428,7 @@ class GuessItApi:
             # rebulk 6 types MatchesDict keys as ``str | None``; every guessit
             # property (and ``input_string``) is named, so the keys are always ``str``.
             return cast("dict[str, Any]", matches_dict)
-        except ConfigurationException:
+        except (ConfigurationException, Warning):
             raise
         except Exception as err:
             raise GuessitException(string, given_options) from err
