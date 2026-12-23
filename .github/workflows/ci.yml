@@ -400,7 +400,7 @@ jobs:
             exit 0
           fi
           if ! [ -f "dist/guessit-${TAG#v}.tar.gz" ]; then
-            echo "::error::The built files are not those of ${TAG}: re-run the failed jobs only, not all of them."
+            echo "::error::The built files are not those of ${TAG}, as all the jobs were re-run and not only the failed ones: publish ${TAG} by hand, from its checkout."
             exit 1
           fi
           echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"

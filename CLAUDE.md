@@ -113,7 +113,7 @@ Tests live in `guessit/test/`. The YAML files (`episodes.yml`, `movies.yml`, `va
   `SETUP_UV_VERSION`, the same in every workflow, and is bumped by hand. `test_workflows.py` checks both.
 - A release on `main` is three jobs of `ci.yml`: `release` (bump, tag, GitHub release), then `pypi` and
   `merge-to-develop`. When one fails, use "Re-run failed jobs", never "Re-run all jobs": the files would be rebuilt
-  without the new version.
+  without the new version, and the release left to publish by hand from its tag.
 
 ## Branch Strategy
 

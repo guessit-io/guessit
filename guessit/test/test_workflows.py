@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -84,3 +87,66 @@ def test_a_release_waits_for_every_check() -> None:
                 needed.add(name)
                 to_visit.append(name)
     assert needed == set(jobs) - after_release - {"release"}
+
+
+@pytest.mark.skipif(not (shutil.which("bash") and shutil.which("git")), reason="needs bash and git")
+class TestReleaseOfTheCommit:
+    """The step of the release job that tells whether the pushed commit has a release to publish."""
+
+    @pytest.fixture
+    def repository(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        for role in ("AUTHOR", "COMMITTER"):
+            monkeypatch.setenv(f"GIT_{role}_NAME", "test")
+            monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.invalid")
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+        self._git(tmp_path, "init", "--quiet")
+        (tmp_path / "dist").mkdir()
+        return tmp_path
+
+    @staticmethod
+    def _git(repository: Path, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=repository, check=True, capture_output=True, text=True).stdout.strip()
+
+    def _commit(self, repository: Path, tag: str | None = None) -> str:
+        self._git(repository, "commit", "--quiet", "--allow-empty", "--message", "commit")
+        if tag:
+            self._git(repository, "tag", tag)
+        return self._git(repository, "rev-parse", "HEAD")
+
+    @staticmethod
+    def _run_step(repository: Path, tag: str, pushed: str) -> tuple[int, str, str]:
+        step = next(step for step in _load("ci.yml")["jobs"]["release"]["steps"] if step.get("id") == "released")
+        output = repository / "output"
+        output.touch()
+        env = {**os.environ, "TAG": tag, "GITHUB_SHA": pushed, "GITHUB_OUTPUT": str(output)}
+        result = subprocess.run(
+            ["bash", "-e", "-c", step["run"]], cwd=repository, env=env, capture_output=True, text=True
+        )
+        return result.returncode, output.read_text(encoding="utf-8"), result.stdout
+
+    def test_release_just_made(self, repository: Path) -> None:
+        pushed = self._commit(repository)
+        self._commit(repository, "v1.0.1")
+        (repository / "dist" / "guessit-1.0.1.tar.gz").touch()
+        assert self._run_step(repository, "v1.0.1", pushed)[:2] == (0, "tag=v1.0.1\n")
+
+    def test_re_run_after_the_tag(self, repository: Path) -> None:
+        pushed = self._commit(repository)
+        self._commit(repository, "v1.0.1")
+        self._git(repository, "checkout", "--quiet", pushed)
+        (repository / "dist" / "guessit-1.0.1.tar.gz").touch()
+        assert self._run_step(repository, "v1.0.1", pushed)[:2] == (0, "tag=v1.0.1\n")
+
+    def test_nothing_to_release(self, repository: Path) -> None:
+        self._commit(repository)
+        self._commit(repository, "v1.0.1")
+        (repository / "dist" / "guessit-1.0.1.tar.gz").touch()
+        assert self._run_step(repository, "v1.0.1", self._commit(repository))[:2] == (0, "")
+
+    def test_files_rebuilt_without_the_new_version(self, repository: Path) -> None:
+        pushed = self._commit(repository)
+        self._commit(repository, "v1.0.1")
+        (repository / "dist" / "guessit-1.0.0.tar.gz").touch()
+        code, output, message = self._run_step(repository, "v1.0.1", pushed)
+        assert (code, output) == (1, "")
+        assert "publish v1.0.1 by hand" in message
