@@ -374,7 +374,18 @@
       ],
       "all_words": [
         "All"
-      ]
+      ],
+      "season_extras_words": ["Extras"],
+      "season_episode_words": ["cap"],
+      "episode_details": {
+        "Special": ["Special"],
+        "Pilot": ["Pilot"],
+        "Unaired": ["Unaired"],
+        "Final": ["Final"]
+      },
+      "episode_format": {
+        "Minisode": ["re:Minisodes?"]
+      }
     },
     "film": {
       "film": {
@@ -616,6 +627,49 @@
         "clearlogo": "Clear Logo",
         "logo": "Logo",
         "discart": "Disc Art"
+      },
+      "creditless_opening": ["NC-?OP", "creditless-?op(?:ening)?"],
+      "creditless_ending": ["NC-?ED", "creditless-?(?:ed|ending)"],
+      "opening_ending_credits": ["OPED"],
+      "opening_credits": ["OP"],
+      "ending_credits": ["ED"]
+    },
+    "numerals": {
+      "words": {
+        "0": ["zero", "zéro"],
+        "1": ["one", "un", "une"],
+        "2": ["two", "deux"],
+        "3": ["three", "trois"],
+        "4": ["four", "quatre"],
+        "5": ["five", "cinq"],
+        "6": ["six"],
+        "7": ["seven", "sept"],
+        "8": ["eight", "huit"],
+        "9": ["nine", "neuf"],
+        "10": ["ten", "dix"],
+        "11": ["eleven", "onze"],
+        "12": ["twelve", "douze"],
+        "13": ["thirteen", "treize"],
+        "14": ["fourteen", "quatorze"],
+        "15": ["fifteen", "quinze"],
+        "16": ["sixteen", "seize"],
+        "17": ["seventeen", "dix-sept", "dixsept"],
+        "18": ["eighteen", "dix-huit", "dixhuit"],
+        "19": ["nineteen", "dix-neuf", "dixneuf"],
+        "20": ["twenty", "vingt"]
+      },
+      "cjk": {
+        "0": ["零"],
+        "1": ["一"],
+        "2": ["二", "两"],
+        "3": ["三"],
+        "4": ["四"],
+        "5": ["五"],
+        "6": ["六"],
+        "7": ["七"],
+        "8": ["八"],
+        "9": ["九"],
+        "10": ["十"]
       }
     },
     "part": {

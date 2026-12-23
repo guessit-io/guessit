@@ -13,6 +13,7 @@ from rebulk.formatters import formatters
 from rebulk.match import Match
 from rebulk.remodule import re
 
+from ...reutils import build_or_pattern
 from ..common import seps, title_seps
 from ..common.comparators import marker_sorted
 from ..common.expected import build_expected_function
@@ -47,17 +48,24 @@ NON_LATIN_SCRIPT_RE = re.compile(
 )
 
 
-def title(config: dict[str, Any]) -> Rebulk:
+def title(config: dict[str, Any], episodes_config: dict[str, Any]) -> Rebulk:
     """
     Builder for rebulk object.
 
     :param config: rule configuration
     :type config: dict
+    :param episodes_config: rule configuration of the episodes, for their markers
+    :type episodes_config: dict
     :return: Created Rebulk object
     :rtype: Rebulk
     """
-    articles = frozenset(config.get("articles", ()))
-    title_stop_words = frozenset(config.get("title_stop_words", ()))
+    articles = frozenset(config["articles"])
+    title_stop_words = frozenset(config["title_stop_words"])
+    markers = [
+        marker
+        for key in ("season_markers", "season_ep_markers", "disc_markers", "episode_markers")
+        for marker in episodes_config[key]
+    ]
 
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "title"))
     rebulk.rules(
@@ -65,7 +73,7 @@ def title(config: dict[str, Any]) -> Rebulk:
         TitleWordAtTitlePosition,
         TitleFromPosition,
         PreferTitleWithYear,
-        ExtendLoneArticleTitle(articles),
+        ExtendLoneArticleTitle(articles, markers),
         PropertyAtTitlePositionAsTitle,
         KeepTrailingStopWordTitle(title_stop_words),
         SplitOriginalScriptTitle,
@@ -622,9 +630,11 @@ class ExtendLoneArticleTitle(Rule):
     priority = TITLE_EXTENSION
     consequence = RemoveMatch
 
-    def __init__(self, articles: frozenset[str]) -> None:
+    def __init__(self, articles: frozenset[str], markers: list[str]) -> None:
         super().__init__()
         self.articles = articles
+        # The longest first, or a marker would leave the end of the ones it starts.
+        self.markers_re = re.compile(build_or_pattern(sorted(markers, key=len, reverse=True)), re.IGNORECASE)
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         input_string = matches.input_string or ""
@@ -655,9 +665,9 @@ class ExtendLoneArticleTitle(Rule):
                 0,
             )
             if following:
-                # The gap may hold season/episode marker letters (S/E/x/d) and separators,
+                # The gap may hold season/episode/disc markers and separators,
                 # but no real title text — otherwise the article is not a lone title.
-                gap = re.sub(r"[sexd]", "", input_string[prop.end : following.start], flags=re.IGNORECASE)
+                gap = self.markers_re.sub("", input_string[prop.end : following.start])
                 if any(ch not in seps for ch in gap):
                     continue
             ret.append((title_match, prop))

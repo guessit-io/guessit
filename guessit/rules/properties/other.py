@@ -38,13 +38,11 @@ def other(config: dict[str, Any]) -> Rebulk:
     rebulk = rebulk.regex_defaults(flags=re.IGNORECASE, abbreviations=[dash]).string_defaults(ignore_case=True)
     rebulk.defaults(name="other", validator=seps_surround, disabled=_is_other_disabled)
 
-    for value, entries in (config.get("other") or {}).items():
+    for value, entries in config["other"].items():
         disabled = _is_proper_disabled if _is_proper(value, entries) else _is_other_disabled
         load_config_patterns(rebulk, {value: entries}, {None: {"disabled": disabled}})
 
-    opening_ending_credits(rebulk)
-
-    art_keywords = config.get("art", {})
+    opening_ending_credits(rebulk, config)
 
     rebulk.rules(
         AppendCreditless,
@@ -59,7 +57,7 @@ def other(config: dict[str, Any]) -> Rebulk:
         ValidateAtEnd,
         ValidateReal,
         ValidateStereoVRContext,
-        ImageArtKeywordToOther(art_keywords),
+        ImageArtKeywordToOther(config["art"]),
         ProperCountRule,
     )
 
@@ -126,20 +124,23 @@ def _format_credits_number(value: str) -> str:
     return str(int(number)) + letter.lower()
 
 
-def opening_ending_credits(rebulk: Rebulk) -> None:
+def opening_ending_credits(rebulk: Rebulk, config: dict[str, Any]) -> None:
     """
     Match anime opening/ending credit sequences (OP/ED, NCOP/NCED, creditless…).
 
     Emits ``other: Opening Credits`` / ``Ending Credits`` plus, when present, the
     sequence ordinal as ``credits_number`` (string, e.g. ``4a``) and the ``version``.
-    The bare two-letter ``OP``/``ED`` tokens are matched case-sensitively (uppercase
-    only) so common mixed-case words such as the name "Ed" are never captured; the
+    The bare tokens (``OP``/``ED``) are matched as they are written in the configuration
+    so common mixed-case words such as the name "Ed" are never captured; the
     unambiguous NC*/creditless forms stay case-insensitive.
     """
 
-    def add(pattern: str, value: str, *, ignore_case: bool) -> None:
+    def add(key: str, value: str, *more_values: str, ignore_case: bool) -> None:
+        words = config[key]
+        if not words:
+            return
         rebulk.regex(
-            "(?P<other>" + pattern + ")" + _CREDITS_SUFFIX,
+            build_or_pattern(words, name="other") + _CREDITS_SUFFIX,
             flags=re.IGNORECASE if ignore_case else 0,
             name="other",
             children=True,
@@ -151,16 +152,29 @@ def opening_ending_credits(rebulk: Rebulk) -> None:
                 "credits_number": _format_credits_number,
                 "version": int,
             },
-            properties={"other": [value], "credits_number": [None], "version": [None]},
+            properties={"other": [value, *more_values], "credits_number": [None], "version": [None]},
             disabled=_is_other_disabled,
         )
 
-    # NC*/creditless forms are unambiguous — match them case-insensitively.
-    add(r"NC-?OP|creditless-?op(?:ening)?", "Opening Credits", ignore_case=True)
-    add(r"NC-?ED|creditless-?(?:ed|ending)", "Ending Credits", ignore_case=True)
-    # Bare uppercase tokens. OPED is the combined opening+ending sequence (not creditless).
-    add(r"OPED|OP", "Opening Credits", ignore_case=False)
-    add(r"ED", "Ending Credits", ignore_case=False)
+    add("creditless_opening", "Opening Credits", "Creditless", ignore_case=True)
+    add("creditless_ending", "Ending Credits", "Creditless", ignore_case=True)
+    add("opening_ending_credits", "Opening Credits", "Ending Credits", ignore_case=False)
+    add("opening_credits", "Opening Credits", ignore_case=False)
+    add("ending_credits", "Ending Credits", ignore_case=False)
+
+
+def _credits_giving(matches: Matches, value: str) -> list[Match]:
+    """The credits whose pattern gives this value along with the one they hold."""
+    credits: list[Match] = matches.named(
+        "other",
+        predicate=lambda m: (
+            m.value in ("Opening Credits", "Ending Credits")
+            and m.value != value
+            and m.pattern is not None
+            and value in m.pattern.properties.get("other", ())
+        ),
+    )
+    return credits
 
 
 #: A match may only start on a token boundary. Without it a leading word part is a valid starting
@@ -375,12 +389,10 @@ class AppendCreditless(Rule):
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_append: list[Match] = []
-        for match in matches.named("other", predicate=lambda m: m.value in ("Opening Credits", "Ending Credits")):
-            raw = re.sub(r"[\s._-]+", "", (match.raw or "").lower())
-            if raw.startswith("nc") or "creditless" in raw:
-                to_append.append(
-                    Match(match.start, match.end, name="other", value="Creditless", input_string=matches.input_string)
-                )
+        for match in _credits_giving(matches, "Creditless"):
+            to_append.append(
+                Match(match.start, match.end, name="other", value="Creditless", input_string=matches.input_string)
+            )
         return to_append
 
 
@@ -398,13 +410,10 @@ class AppendOpedEndingCredits(Rule):
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_append: list[Match] = []
-        for match in matches.named("other", predicate=lambda m: m.value == "Opening Credits"):
-            if re.sub(r"[\s._-]+", "", (match.raw or "").lower()) == "oped":
-                to_append.append(
-                    Match(
-                        match.start, match.end, name="other", value="Ending Credits", input_string=matches.input_string
-                    )
-                )
+        for match in _credits_giving(matches, "Ending Credits"):
+            to_append.append(
+                Match(match.start, match.end, name="other", value="Ending Credits", input_string=matches.input_string)
+            )
         return to_append
 
 
