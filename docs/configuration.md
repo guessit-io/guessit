@@ -27,8 +27,10 @@ YAML files need PyYAML, which `pip install "guessit[yaml]"` installs. Without it
 a YAML file of those places is ignored with a warning, and one given with
 `-c`/`--config` is refused.
 
-A configuration file that cannot be read, or whose content is not valid, raises
-`ConfigurationException`, whose message names the file.
+A configuration file that cannot be read, is not valid JSON or YAML, or holds an
+option of the wrong kind raises `ConfigurationException`, whose message names the
+file. An unknown `type` or property name raises it too, but is looked for once
+everything is merged: the message names the option only.
 
 It is also possible to disable those user configuration files with
 `--no-user-config` option.
