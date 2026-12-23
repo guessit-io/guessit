@@ -248,13 +248,17 @@ def _root_parent(match: Match) -> Match | None:
 
 
 class PreferLeadingYearAsEpisodeTitle(Rule):
-    """Prefer a lone leading year-range number as the title of episode files.
+    """
+    Prefer a lone leading year-range number as the title of episode files.
 
     A filename like 1923.S01E01.mkv is an episode of a show titled "1923":
     with an episode marker present, a lone number leading the filepart is
     more likely the title than the year. 1883 and 24 already parse that way
     only because they fall outside the year range. Release the year match so
     the title rules can pick the number up.
+
+    Runs after :class:`KeepMarkedYearInFilepart`, which leaves the one year to look at, and before
+    :class:`TitleFromPosition`, which reads the freed number.
     """
 
     priority = LATE_VALIDATION

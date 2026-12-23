@@ -178,6 +178,9 @@ class DolbyDigitalRule(AudioProfileRule):
 class HqConflictRule(Rule):
     """
     Solve conflict between HQ from other property and from audio_profile.
+
+    Runs after the audio profile rules of the validation: only a profile they kept takes the span
+    from the other property.
     """
 
     priority = MAIN

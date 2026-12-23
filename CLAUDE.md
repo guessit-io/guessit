@@ -80,7 +80,9 @@ The suite never reads the user's configuration files: a session fixture of the r
 
 The core parsing is built on **Rebulk**, a declarative pattern matching library. Each media property (episodes, codec, language, etc.) has its own rule module under `guessit/rules/properties/`, exposing a factory function that takes a config dict and returns a configured `Rebulk` instance. All rules are composed together in `guessit/rules/__init__.py:rebulk_builder()`.
 
-**Rule ordering matters.** `rebulk_builder()` registers properties in a deliberate sequence, and later rules can post-process or override earlier matches. When adding a property, create a module under `rules/properties/`, then import and register it in `rebulk_builder()` at the right position. `rules/processors.py` and `rules/markers/` (path, groups) handle cross-cutting post-processing of the match set; `rules/common/` holds shared validators/formatters.
+**Rule ordering matters.** `rebulk_builder()` registers properties in a deliberate sequence, and later rules can post-process or override earlier matches. Across
+modules the order comes first from each rule's `priority`: use the bands named in
+`guessit/rules/common/priorities.py`, and declare a `dependency` only on a rule of the same band. When adding a property, create a module under `rules/properties/`, then import and register it in `rebulk_builder()` at the right position. `rules/processors.py` and `rules/markers/` (path, groups) handle cross-cutting post-processing of the match set; `rules/common/` holds shared validators/formatters.
 
 ### API Layers
 

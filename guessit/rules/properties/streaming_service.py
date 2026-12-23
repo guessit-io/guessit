@@ -41,7 +41,12 @@ def streaming_service(config: dict[str, Any]) -> Rebulk:
 
 
 class ValidateStreamingService(Rule):
-    """Validate streaming service matches."""
+    """
+    Validate streaming service matches.
+
+    Runs before :class:`ValidateSourcePrefixSuffix`, which accepts a source glued to a streaming
+    service: a false service must be gone by then.
+    """
 
     priority = RANGE_EXPANSION
     consequence = RemoveMatch

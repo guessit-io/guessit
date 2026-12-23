@@ -69,6 +69,9 @@ class LeadingFilmNumberRule(Rule):
 class FilmTitleRule(Rule):
     """
     Rule to find out film_title (hole after film property
+
+    Runs after :class:`LeadingFilmNumberRule`, which must still see the text before the film number
+    as a hole.
     """
 
     priority = MAIN

@@ -87,6 +87,11 @@ def episode_title(config: dict[str, Any]) -> Rebulk:
 class RemoveConflictsWithEpisodeTitle(Rule):
     """
     Remove conflicting matches that might lead to wrong episode_title parsing.
+
+    Runs last among the validation rules it relies on (:class:`RemoveWeakIfMovie`,
+    :class:`RemoveWeakIfSxxExx`, :class:`ValidateSourcePrefixSuffix`, :class:`AudioValidatorRule`,
+    :class:`KeepMarkedYearInFilepart`): it looks at the nearest matches, and one that these rules
+    remove would hide the real neighbour.
     """
 
     priority = VALIDATION
@@ -429,6 +434,8 @@ class Filepart2EpisodeTitle(Rule):
 
     If BBBB contains an episode and no season exists anywhere
     then title is to be found in AAAA.
+
+    Runs after :class:`Filepart3EpisodeTitle`, which stands down once this rule has tagged a title.
     """
 
     priority = MAIN

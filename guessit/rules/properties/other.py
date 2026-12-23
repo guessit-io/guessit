@@ -341,7 +341,7 @@ class AppendCreditless(Rule):
     so the creditless attribute is distinguishable. The combined ``OPED`` token
     is opening+ending, not creditless, so it is left untouched.
 
-    Runs at POST_PROCESS so a credits match removed by the has-neighbor
+    Runs in POST_PROCESSING so a credits match removed by the has-neighbor
     validators never leaves an orphan `Creditless` behind.
     """
 
@@ -400,6 +400,9 @@ class RenameAnotherToOther(Rule):
 class ValidateHasNeighbor(Rule):
     """
     Validate tag has-neighbor
+
+    Runs after :class:`AudioValidatorRule` and :class:`RemoveWeakIfMovie`: a match they remove is
+    not a neighbour.
     """
 
     consequence = RemoveMatch
@@ -486,6 +489,8 @@ class ValidateScreenerRule(Rule):
 class ValidateMuxRule(Rule):
     """
     Validate tag other.validate.mux
+
+    Runs after :class:`ValidateSourcePrefixSuffix`: a source it removes does not validate the mux.
     """
 
     consequence = RemoveMatch
@@ -631,6 +636,9 @@ class ValidateStereoVRContext(Rule):
 class ValidateReal(Rule):
     """
     Validate Real
+
+    Runs after :class:`AudioValidatorRule`: a match it removes does not count as one before the
+    word.
     """
 
     consequence = RemoveMatch

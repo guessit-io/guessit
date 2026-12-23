@@ -513,6 +513,9 @@ class CountryAtTitlePosition(Rule):
     The casing anchor is load-bearing: "Us" (Title-Case) is the title, but "US" (a real
     country tag) is kept, so "The.Office.(US).1x03" keeps country: US. An ``edition`` or a
     scene/streaming release tag (e.g. Extended, Proper) is a property, never a title.
+
+    Runs after :class:`AudioValidatorRule`: a false audio match in the gap would make the word a
+    genuine tag.
     """
 
     priority = VALIDATION
@@ -611,6 +614,9 @@ class ExtendLoneArticleTitle(Rule):
     A title or episode_title made of a single article ("The") swallows the following edition/
     language/country/other/source word (upstream #652, #737, #743): "The" + edition "Collector"
     -> "The Collector"; "Chapter.19.The.Convert" -> episode_title "The Convert".
+
+    Runs after :class:`TitleFromPosition` and :class:`EpisodeTitleFromPosition`, which leave the
+    lone article.
     """
 
     priority = TITLE_EXTENSION
@@ -674,6 +680,8 @@ class PropertyAtTitlePositionAsTitle(Rule):
 
     Excludes editions and scene/streaming release tags (Extended, Proper, ...) which are
     properties, never titles; a leading country must be Title-Case ("Us", not "US").
+
+    Runs after :class:`TitleFromPosition`: only a part it left without a title gets one here.
     """
 
     priority = TITLE_FALLBACK

@@ -1018,6 +1018,8 @@ class RenameToAbsoluteEpisode(Rule):
 class EpisodeNumberSeparatorRange(AbstractSeparatorRange):
     """
     Remove separator matches and create matches for episoderNumber range.
+
+    Runs after :class:`SeePatternRange`, which needs the separators this rule removes.
     """
 
     priority = RANGE_EXPANSION
@@ -1049,6 +1051,9 @@ class AbstractSeasonSeparatorAsEpisode(Rule):
     ``seasonSeparator`` hop is really an anime "absolute/season - episode" annotation rather
     than a genuine season range/list; this base handles the shared single-hop guard and the
     season -> episode rename once that evidence holds.
+
+    Runs before :class:`SeasonSeparatorRange`, which consumes the separators and expands the range
+    these matches would wrongly make.
     """
 
     priority = SEPARATOR_READING
@@ -1222,6 +1227,9 @@ class RemoveWeakIfMovie(Rule):
 class RemoveWeak(Rule):
     """
     Remove weak-episode matches which appears after video, source, and audio matches.
+
+    Runs after :class:`RemoveWeakIfMovie` and :class:`RemoveWeakIfSxxExx`: the first weak episode of
+    the part decides for all of them, so it must be one that these rules kept.
     """
 
     priority = WEAK_EPISODE_REMOVAL
@@ -1496,6 +1504,9 @@ class RemoveWeakDuplicate(Rule):
 class EpisodeDetailValidator(Rule):
     """
     Validate episode_details if they are detached or next to season or episode.
+
+    Runs before :class:`AudioValidatorRule`: a false audio match next to the detail still counts as
+    the neighbour that detaches it from the season or the episode ("S01-S10 + Movies + Specials").
     """
 
     priority = VALIDATION

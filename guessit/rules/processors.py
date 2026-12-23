@@ -64,6 +64,9 @@ class EnlargeGroupMatches(CustomRule):
 class EquivalentHoles(Rule):
     """
     Creates equivalent matches for holes that have same values than existing (case insensitive)
+
+    Runs after rebulk's ``PrivateRemover``, so that no private match takes a hole, and before
+    :class:`RemoveAmbiguous`, which also sorts out the matches added here.
     """
 
     priority = POST_PROCESSING
@@ -106,6 +109,9 @@ class RemoveAmbiguous(Rule):
     """
     If multiple matches are found with same name and different values, keep the one in the most valuable filepart.
     Also keep others match with same name and values than those kept ones.
+
+    Runs after :class:`RemoveLessSpecificSeasonEpisode`, whose choice of season and episode
+    prevails.
     """
 
     priority = POST_PROCESSING

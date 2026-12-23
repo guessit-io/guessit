@@ -58,11 +58,13 @@ def _inert_dependencies(rule: type[Any]) -> list[str]:
 
 
 def test_every_rule_priority_is_a_named_band() -> None:
-    assert [unnamed for rule in _guessit_rules() if (unnamed := _unnamed_priority(rule))] == []
+    unnamed = [described for rule in _guessit_rules() if (described := _unnamed_priority(rule))]
+    assert not unnamed, "\n".join(unnamed)
 
 
 def test_every_dependency_is_inside_its_band() -> None:
-    assert [inert for rule in _guessit_rules() for inert in _inert_dependencies(rule)] == []
+    inert = [described for rule in _guessit_rules() for described in _inert_dependencies(rule)]
+    assert not inert, "\n".join(inert)
 
 
 def test_bands_are_listed_in_the_order_they_run() -> None:

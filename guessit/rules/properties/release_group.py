@@ -167,6 +167,8 @@ class DashSeparatedReleaseGroup(Rule):
     At the beginning: Release groups should be dash-separated and shouldn't contain spaces nor appear in a group.
     It should be followed by a hole with dot-separated words.
     Detection only happens if no matches exist at the beginning.
+
+    Runs after :class:`RenameToDiscMatch`, whose removals decide the text left to the group.
     """
 
     priority = MAIN
@@ -484,6 +486,9 @@ class AnimeReleaseGroup(Rule):
     """
     Add release_group match in existing matches (anime format)
     ...[ReleaseGroup] Something.mkv
+
+    Runs after :class:`EpisodeTitleFromPosition`, which looks at the nearest match before a hole: a
+    release group there would hide the episode.
     """
 
     priority = MAIN

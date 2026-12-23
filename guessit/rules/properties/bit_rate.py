@@ -48,6 +48,9 @@ def bit_rate(config: dict[str, Any]) -> Rebulk:
 class BitRateTypeRule(Rule):
     """
     Convert audio bit rate guess into video bit rate.
+
+    Runs after :class:`DashSeparatedReleaseGroup`: a bit rate removed here because its property is
+    disabled would otherwise be read as a part of the release group.
     """
 
     priority = MAIN
