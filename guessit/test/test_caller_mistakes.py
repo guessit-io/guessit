@@ -31,6 +31,10 @@ MALFORMED = {
     "bad.json": b"{bad",
     "bytes.json": b'{"type": "\xff"}',
     "list.json": b'["title"]',
+    "empty_list.json": b"[]",
+    "false.json": b"false",
+    "zero.yml": b"0",
+    "empty_string.json": b'""',
     "value.json": b'{"excludes": 12}',
     "merge.json": b'{"advanced_config": {"language": ["fr"]}}',
     "pristine.json": b'{"pristine": 12}',
@@ -97,6 +101,13 @@ def test_missing_configuration_file_says_so(tmp_path: Path) -> None:
         load_config({"config": [str(tmp_path / "missing.json")]})
     with pytest.raises(ConfigurationException, match="neither an existing file nor valid JSON"):
         load_config({"config": [str(tmp_path / "missing")]})
+
+
+@pytest.mark.parametrize(("name", "content"), [("empty.yml", ""), ("null.json", "null"), ("empty.json", "{}")])
+def test_empty_configuration_file_changes_nothing(tmp_path: Path, name: str, content: str) -> None:
+    path = tmp_path / name
+    path.write_text(content, encoding="utf-8")
+    assert load_config({"config": [str(path)]}) == load_config({})
 
 
 def test_bad_user_configuration_file_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:

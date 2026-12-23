@@ -495,11 +495,14 @@ def load_config_file(filepath: str) -> Any:
 def _parse_config_file(filepath: str, syntax: str, parse: Callable[[str], Any]) -> Any:
     content = read_file(filepath, "Configuration file")
     try:
-        return parse(content)
+        config = parse(content)
     except ConfigurationException as err:
         raise ConfigurationException(f'Configuration file "{filepath}" cannot be read: {err}') from err
     except Exception as err:  # PyYAML lets errors of several types out for a value that does not match its tag.
         raise ConfigurationException(f'Configuration file "{filepath}" is not valid {syntax}: {err}') from err
+    if config is not None and not isinstance(config, Mapping):
+        raise ConfigurationException(f'Configuration file "{filepath}" must hold a mapping of options, not {config!r}')
+    return config
 
 
 def _load_yaml(content: str) -> Any:
