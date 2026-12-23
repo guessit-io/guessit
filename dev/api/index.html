@@ -922,6 +922,20 @@ are equivalent:</p>
 <p>Options coming from configuration files are merged with the ones passed here;
 see <a href="../configuration/">Configuration</a> for the merge rules and the <code>pristine</code>
 override.</p>
+<p>An option that takes several values also accepts a single string, as one value:
+<code>{'expected_title': 'The 100'}</code> is <code>{'expected_title': ['The 100']}</code>. An empty
+string is no value.</p>
+<p>A mistake in the options raises <code>guessit.ConfigurationException</code>, whose message
+names the option and the value: an unknown flag, a <code>type</code> other than <code>movie</code> or
+<code>episode</code>, a value of the wrong kind, or a property name that
+<a href="#discovering-properties-and-values"><code>properties()</code></a> does not list. <code>--help</code> is for the command
+line only, and is an unknown flag here. The command line prints the message on
+one line and exits with code 2.</p>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;Movie.2020.1080p.mkv&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;excludes&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;sesaon&#39;</span><span class="p">]})</span>
+</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a><span class="n">Traceback</span> <span class="p">(</span><span class="n">most</span> <span class="n">recent</span> <span class="n">call</span> <span class="n">last</span><span class="p">):</span>
+</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a>    <span class="o">...</span>
+</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">guessit</span><span class="o">.</span><span class="n">options</span><span class="o">.</span><span class="n">ConfigurationException</span><span class="p">:</span> <span class="n">Option</span> <span class="n">excludes</span> <span class="n">names</span> <span class="n">an</span> <span class="n">unknown</span> <span class="nb">property</span><span class="p">:</span> <span class="s1">&#39;sesaon&#39;</span>
+</span></code></pre></div>
 <h3 id="guessitapi"><code>GuessItApi</code><a class="headerlink" href="#guessitapi" title="Permanent link">&para;</a></h3>
 <p><code>guessit()</code> delegates to a shared default instance. Building your own instance
 lets you parse many names while reusing the compiled configuration. An instance
@@ -933,12 +947,12 @@ Calls from several threads each use their own options.</p>
 <p>The two limits are the <code>configured_cache_size</code> and <code>rule_set_cache_size</code>
 attributes; setting either to 0 disables the cache. <code>reset()</code> empties it, along
 with the loaded configuration.</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-3-1"><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">GuessItApi</span>
-</span><span id="__span-3-2"><a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-</span><span id="__span-3-3"><a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">api</span> <span class="o">=</span> <span class="n">GuessItApi</span><span class="p">()</span>
-</span><span id="__span-3-4"><a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;expected_title&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;The 100&#39;</span><span class="p">]}</span>
-</span><span id="__span-3-5"><a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">api</span><span class="o">.</span><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;The 100&#39;</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span>
-</span><span id="__span-3-6"><a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a><span class="n">api</span><span class="o">.</span><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;The 100 S01E01&#39;</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span>  <span class="c1"># reuses the cached configuration</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">GuessItApi</span>
+</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">api</span> <span class="o">=</span> <span class="n">GuessItApi</span><span class="p">()</span>
+</span><span id="__span-4-4"><a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;expected_title&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;The 100&#39;</span><span class="p">]}</span>
+</span><span id="__span-4-5"><a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">api</span><span class="o">.</span><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;The 100&#39;</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span>
+</span><span id="__span-4-6"><a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="n">api</span><span class="o">.</span><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;The 100 S01E01&#39;</span><span class="p">,</span> <span class="n">options</span><span class="p">)</span>  <span class="c1"># reuses the cached configuration</span>
 </span></code></pre></div>
 <h3 id="discovering-properties-and-values">Discovering properties and values<a class="headerlink" href="#discovering-properties-and-values" title="Permanent link">&para;</a></h3>
 <p>Several mechanisms expose what GuessIt can emit:</p>
@@ -960,9 +974,9 @@ with the loaded configuration.</p>
   the two schema forms.</li>
 </ul>
 <p>For example:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-4-1"><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">properties</span>
-</span><span id="__span-4-2"><a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;Blu-ray&#39;</span> <span class="ow">in</span> <span class="n">properties</span><span class="p">()[</span><span class="s1">&#39;source&#39;</span><span class="p">]</span>
-</span><span id="__span-4-3"><a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="kc">True</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">properties</span>
+</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;Blu-ray&#39;</span> <span class="ow">in</span> <span class="n">properties</span><span class="p">()[</span><span class="s1">&#39;source&#39;</span><span class="p">]</span>
+</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="kc">True</span>
 </span></code></pre></div>
 <p><code>schema()</code> and <code>json_schema()</code> are <strong>configuration-aware</strong>: a property's type and
 cardinality are configuration invariants (taken from the frozen <code>GUESSIT_SCHEMA</code>),
@@ -970,12 +984,12 @@ but the closed-vocabulary enums hold the default values plus those of the effect
 configuration, so a custom <code>advanced_config</code> value shows up in the returned schema.
 <code>schema({})</code> describes the configuration in use: your configuration files are read.
 <code>schema()</code>, without options, always describes the default one:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">schema</span>
-</span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;advanced_config&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;MyOwnTV&#39;</span><span class="p">:</span> <span class="s1">&#39;myowntv&#39;</span><span class="p">}}}</span>
-</span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;MyOwnTV&#39;</span> <span class="ow">in</span> <span class="n">schema</span><span class="p">(</span><span class="n">options</span><span class="p">)[</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">][</span><span class="s1">&#39;enum&#39;</span><span class="p">]</span>
-</span><span id="__span-5-4"><a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a><span class="kc">True</span>
-</span><span id="__span-5-5"><a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;MyOwnTV&#39;</span> <span class="ow">in</span> <span class="n">schema</span><span class="p">()[</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">][</span><span class="s1">&#39;enum&#39;</span><span class="p">]</span>
-</span><span id="__span-5-6"><a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a><span class="kc">False</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">schema</span>
+</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;advanced_config&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;MyOwnTV&#39;</span><span class="p">:</span> <span class="s1">&#39;myowntv&#39;</span><span class="p">}}}</span>
+</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;MyOwnTV&#39;</span> <span class="ow">in</span> <span class="n">schema</span><span class="p">(</span><span class="n">options</span><span class="p">)[</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">][</span><span class="s1">&#39;enum&#39;</span><span class="p">]</span>
+</span><span id="__span-6-4"><a id="__codelineno-6-4" name="__codelineno-6-4" href="#__codelineno-6-4"></a><span class="kc">True</span>
+</span><span id="__span-6-5"><a id="__codelineno-6-5" name="__codelineno-6-5" href="#__codelineno-6-5"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;MyOwnTV&#39;</span> <span class="ow">in</span> <span class="n">schema</span><span class="p">()[</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">][</span><span class="s1">&#39;enum&#39;</span><span class="p">]</span>
+</span><span id="__span-6-6"><a id="__codelineno-6-6" name="__codelineno-6-6" href="#__codelineno-6-6"></a><span class="kc">False</span>
 </span></code></pre></div>
 <p><code>properties()</code>, <code>schema()</code>, <code>json_schema()</code> and <code>suggested_expected()</code> are all
 exported from the top-level <code>guessit</code> package and are also available as methods on
@@ -985,14 +999,14 @@ compatibility but is deprecated in favour of <code>schema()</code>.</p>
 <p>Given an iterable of known titles, return the subset that GuessIt would
 mis-parse into extra properties — good candidates to feed back as
 <code>expected_title</code>:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">suggested_expected</span>
-</span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">suggested_expected</span><span class="p">([</span><span class="s1">&#39;OSS 117&#39;</span><span class="p">,</span> <span class="s1">&#39;The 100&#39;</span><span class="p">,</span> <span class="s1">&#39;Normal Movie Title&#39;</span><span class="p">])</span>
-</span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="p">[</span><span class="s1">&#39;The 100&#39;</span><span class="p">]</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">suggested_expected</span>
+</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">suggested_expected</span><span class="p">([</span><span class="s1">&#39;OSS 117&#39;</span><span class="p">,</span> <span class="s1">&#39;The 100&#39;</span><span class="p">,</span> <span class="s1">&#39;Normal Movie Title&#39;</span><span class="p">])</span>
+</span><span id="__span-7-3"><a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="p">[</span><span class="s1">&#39;The 100&#39;</span><span class="p">]</span>
 </span></code></pre></div>
 <p>Here <code>The 100</code> is otherwise read as season 1 / episode 0; declaring it as an
 expected title fixes the guess:</p>
-<div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;The 100&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;expected_title&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;The 100&#39;</span><span class="p">]})</span>
-</span><span id="__span-7-2"><a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a><span class="c1"># -&gt; title &#39;The 100&#39;, type &#39;movie&#39;</span>
+<div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;The 100&#39;</span><span class="p">,</span> <span class="p">{</span><span class="s1">&#39;expected_title&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;The 100&#39;</span><span class="p">]})</span>
+</span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="c1"># -&gt; title &#39;The 100&#39;, type &#39;movie&#39;</span>
 </span></code></pre></div>
 <h2 id="options-reference">Options reference<a class="headerlink" href="#options-reference" title="Permanent link">&para;</a></h2>
 <p>Command-line flags map to dict keys by replacing <code>-</code> with <code>_</code> (e.g.

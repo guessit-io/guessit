@@ -510,6 +510,25 @@ Options coming from configuration files are merged with the ones passed here;
 see [Configuration](configuration.md) for the merge rules and the `pristine`
 override.
 
+An option that takes several values also accepts a single string, as one value:
+`{'expected_title': 'The 100'}` is `{'expected_title': ['The 100']}`. An empty
+string is no value.
+
+A mistake in the options raises `guessit.ConfigurationException`, whose message
+names the option and the value: an unknown flag, a `type` other than `movie` or
+`episode`, a value of the wrong kind, or a property name that
+[`properties()`](#discovering-properties-and-values) does not list. `--help` is for the command
+line only, and is an unknown flag here. The command line prints the message on
+one line and exits with code 2.
+
+```python
+>>> guessit('Movie.2020.1080p.mkv', {'excludes': ['sesaon']})
+Traceback (most recent call last):
+    ...
+guessit.options.ConfigurationException: Option excludes names an unknown property: 'sesaon'
+
+```
+
 ### `GuessItApi`
 
 `guessit()` delegates to a shared default instance. Building your own instance
