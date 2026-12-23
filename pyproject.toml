@@ -151,7 +151,7 @@ strict = true
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-addopts = "-s --ignore=build --ignore=hatch_build.py --ignore=scripts --doctest-modules --doctest-glob='*.md' -m 'not cross_parser'"
+addopts = "-s --ignore=build --ignore=CHANGELOG.md --ignore=hatch_build.py --ignore=scripts --doctest-modules --doctest-glob='*.md' -m 'not cross_parser'"
 markers = [
     "cross_parser: opt-in tests checking guessit against other parsers' labelled fixtures (run with `pytest -m cross_parser`)",
 ]

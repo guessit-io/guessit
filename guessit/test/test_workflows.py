@@ -108,6 +108,8 @@ class TestReleaseOfTheCommit:
         for role in ("AUTHOR", "COMMITTER"):
             monkeypatch.setenv(f"GIT_{role}_NAME", "test")
             monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.invalid")
+        for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+            monkeypatch.delenv(name, raising=False)
         monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
         self._git(tmp_path, "init", "--quiet")
         (tmp_path / "dist").mkdir()
