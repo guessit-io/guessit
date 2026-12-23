@@ -10,8 +10,36 @@ import json
 import os
 import shlex
 from argparse import ArgumentParser
+from collections.abc import Iterable, Mapping
 from importlib.resources import files
-from typing import Any, cast
+from typing import Any, NoReturn, cast
+
+TYPES = ("movie", "episode")
+
+LIST_OPTIONS = (
+    "allowed_countries",
+    "allowed_languages",
+    "config",
+    "excludes",
+    "expected_group",
+    "expected_title",
+    "includes",
+)
+
+
+class ConfigurationException(Exception):
+    """
+    Exception raised for a mistake in the options or in a configuration file.
+    """
+
+
+class OptionsParser(ArgumentParser):
+    """
+    Argument parser that raises ConfigurationException for invalid arguments instead of exiting the process.
+    """
+
+    def error(self, message: str) -> NoReturn:
+        raise ConfigurationException(message)
 
 
 # importlib.resources.read_text() is deprecated since Python 3.11.
@@ -22,13 +50,15 @@ def read_text(package: str, filename: str) -> str:
     return str(files(package).joinpath(filename).read_text(encoding="utf-8"))
 
 
-def build_argument_parser() -> ArgumentParser:
+def build_argument_parser(add_help: bool = True) -> ArgumentParser:
     """
     Builds the argument parser
+    :param add_help: whether the parser has the --help option, which prints the help and exits the process
+    :type add_help: bool
     :return: the argument parser
     :rtype: ArgumentParser
     """
-    opts = ArgumentParser()
+    opts = OptionsParser(add_help=add_help)
     opts.add_argument(dest="filename", help="Filename or release name to guess", nargs="*")
 
     naming_opts = opts.add_argument_group("Naming")
@@ -36,6 +66,7 @@ def build_argument_parser() -> ArgumentParser:
         "-t",
         "--type",
         dest="type",
+        choices=TYPES,
         default=None,
         help="The suggested file type: movie, episode. If undefined, type will be guessed.",
     )
@@ -129,7 +160,7 @@ def build_argument_parser() -> ArgumentParser:
         "--show-property",
         dest="show_property",
         default=None,
-        help="Display the value of a single property (title, series, video_codec, year, ...)",
+        help="Display the value of a single property (title, season, video_codec, year, ...)",
     )
     output_opts.add_argument(
         "-a",
@@ -257,28 +288,74 @@ def parse_options(options: Any = None, api: bool = False) -> dict[str, Any]:
 
     :param options:
     :type options:
-    :param api
+    :param api: whether the options come from a library call, which has no --help
     :type api: boolean
     :return:
     :rtype:
     """
+    if isinstance(options, dict):
+        return cast("dict[str, Any]", options)
+    if options is None:
+        return {} if api else vars(argument_parser.parse_args())
+    return vars((api_argument_parser if api else argument_parser).parse_args(_split_arguments(options)))
+
+
+def _split_arguments(options: Any) -> list[str]:
     if isinstance(options, str):
-        args = shlex.split(options)
-        options = vars(argument_parser.parse_args(args))
-    elif options is None:
-        options = {} if api else vars(argument_parser.parse_args())
-    elif not isinstance(options, dict):
-        options = vars(argument_parser.parse_args(options))
-    return cast("dict[str, Any]", options)
+        try:
+            return shlex.split(options)
+        except ValueError as err:
+            raise ConfigurationException(f"Invalid options {options!r}: {err}") from err
+    if isinstance(options, Iterable) and not isinstance(options, Mapping):
+        args = list(options)
+        if all(isinstance(arg, str) for arg in args):
+            return args
+    raise ConfigurationException(f"Options must be a dict, a string or a list of strings, not {options!r}")
 
 
 argument_parser = build_argument_parser()
+api_argument_parser = build_argument_parser(add_help=False)
 
 
-class ConfigurationException(Exception):
+def normalize_options(options: dict[str, Any]) -> dict[str, Any]:
     """
-    Exception related to configuration file.
+    Give each list option the list of its strings, and refuse options of a wrong type.
+
+    A single string is one value, and an empty one is no value, except as the path of a configuration file.
+    :param options:
+    :type options:
+    :return: the given options when there is nothing to change, else a copy
+    :rtype:
     """
+    changes = {}
+    for option in LIST_OPTIONS:
+        value = options.get(option)
+        if value:
+            values = [item for item in _as_iterable(option, value) if item is not None]
+            for item in values:
+                if not isinstance(item, str):
+                    raise ConfigurationException(f"Option {option} takes strings, not {item!r}")
+            if option != "config":
+                values = [item for item in values if item]
+            if values != value:
+                changes[option] = values
+    advanced_config = options.get("advanced_config")
+    if advanced_config is not None:
+        _check_mapping("advanced_config", advanced_config)
+    return {**options, **changes} if changes else options
+
+
+def _as_iterable(option: str, value: Any) -> Iterable[Any]:
+    if isinstance(value, str):
+        return [value] if value else []
+    if not isinstance(value, Iterable):
+        raise ConfigurationException(f"Option {option} takes a list, not {value!r}")
+    return value
+
+
+def _check_mapping(option: str, value: Any) -> None:
+    if not isinstance(value, Mapping):
+        raise ConfigurationException(f"Option {option} takes a mapping, not {value!r}")
 
 
 def load_config(options: dict[str, Any]) -> dict[str, Any]:
@@ -289,6 +366,7 @@ def load_config(options: dict[str, Any]) -> dict[str, Any]:
     :return:
     :rtype:
     """
+    options = normalize_options(options)
     configurations: list[Any] = []
 
     if not options.get("no_default_config"):
@@ -314,12 +392,12 @@ def load_config(options: dict[str, Any]) -> dict[str, Any]:
 
     custom_config_files = options.get("config")
     if custom_config_files:
-        config_files = config_files + custom_config_files
+        config_files = [*config_files, *custom_config_files]
 
     for config_file in config_files:
         config_file_options = load_config_file(config_file)
         if config_file_options:
-            configurations.append(config_file_options)
+            configurations.append(normalize_options(config_file_options))
 
     config: dict[str, Any] = {}
     if configurations:
@@ -355,7 +433,7 @@ def merge_options(*options: Any) -> dict[str, Any]:
                 if pristine is True:
                     merged = {}
                 elif pristine:
-                    for to_reset in pristine:
+                    for to_reset in _as_iterable("pristine", pristine):
                         if to_reset in merged:
                             del merged[to_reset]
 
@@ -375,10 +453,11 @@ def merge_option_value(option: str, value: Any, merged: dict[str, Any]) -> None:
     """
     if value is not None and option != "pristine":
         if option in merged and isinstance(merged[option], list):
-            for val in value:
+            for val in _as_iterable(option, value):
                 if val not in merged[option] and val is not None:
                     merged[option].append(val)
         elif option in merged and isinstance(merged[option], dict):
+            _check_mapping(option, value)
             merged[option] = merge_options(merged[option], value)
         elif isinstance(value, list):
             merged[option] = list(value)
