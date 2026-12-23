@@ -80,8 +80,8 @@
 ? H.264-AVCHD-SC
 : video_codec: H.264
   video_profile:
-  - Scalable Video Coding
   - Advanced Video Codec High Definition
+  - Scalable Video Coding
 
 ? VC1
 ? VC-1
