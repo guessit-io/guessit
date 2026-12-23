@@ -1,0 +1,56 @@
+name: update-tlds
+on:
+  schedule:
+    - cron: "23 5 1 * *"
+  workflow_dispatch: ~
+permissions: {}
+concurrency:
+  group: update-tlds
+jobs:
+  update-tlds:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write        # pushes the update-tlds branch
+      pull-requests: write   # opens its pull request
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: develop
+
+      - name: Download the list
+        run: python3 scripts/update_tlds.py
+
+      - name: Open the pull request
+        id: propose
+        run: |
+          if git diff --quiet; then
+            echo "The list has not changed."
+            exit 0
+          fi
+          opened="$(gh pr list --head "${BRANCH}" --state open --json url,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .url')"
+          if [ -n "${opened}" ]; then
+            echo "::notice::An update already waits to be merged: ${opened}"
+            exit 0
+          fi
+          git config user.email "action@github.com"
+          git config user.name "github-actions"
+          git commit --all --message "${TITLE}"
+          git push --force origin "HEAD:refs/heads/${BRANCH}"
+          gh pr create --base develop --head "${BRANCH}" --title "${TITLE}" --body "${BODY}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BRANCH: update-tlds
+          TITLE: "fix(website): refresh the IANA TLD list"
+          BODY: |
+            IANA's list of top-level domains has changed: this brings `guessit/data/tlds-alpha-by-domain.txt` up to date, with `scripts/update_tlds.py`.
+
+            GitHub runs no CI on a branch pushed by a workflow. To run it, push the commit again yourself:
+
+            ```bash
+            gh pr checkout update-tlds
+            git commit --amend --no-edit
+            git push --force-with-lease
+            ```

@@ -54,6 +54,35 @@ jobs:
         if: ${{ !cancelled() }}
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
 
+  lowest-dependencies:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+
+    runs-on: ubuntu-latest
+
+    name: Lowest dependencies
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        with:
+          version: ${{ env.SETUP_UV_VERSION }}
+          python-version: "3.10"
+          enable-cache: true
+
+      - name: Install Dependencies
+        run: uv sync --locked --no-dev --group test
+
+      - name: Install the lowest declared versions
+        run: |
+          uv pip compile pyproject.toml --resolution lowest-direct --output-file "${RUNNER_TEMP}/lowest.txt"
+          uv pip install --requirements "${RUNNER_TEMP}/lowest.txt"
+
+      - name: Test
+        run: uv run --no-sync pytest
+
   cross-parser:
     # Opt-in tests that check guessit against other parsers' labelled fixtures
     # (marker `cross_parser`). They are excluded from the matrix above by the
@@ -367,7 +396,7 @@ jobs:
 
   release:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [ pre-commit, commitizen, cross-parser, doctest-docs, docker, build, build-bin-linux, build-bin-windows, build-bin-macos ]
+    needs: [ pre-commit, commitizen, lowest-dependencies, cross-parser, doctest-docs, docker, build, build-bin-linux, build-bin-windows, build-bin-macos ]
 
     runs-on: ubuntu-latest
 

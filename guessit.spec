@@ -13,7 +13,6 @@ a = Analysis(['guessit/__main__.py'],
                  (babelfish.__path__[0] + '/data', 'babelfish/data')
              ],
              hiddenimports=[
-                 'pkg_resources.py2_warn',  # https://github.com/pypa/setuptools/issues/1963
                  'babelfish.converters.alpha2',
                  'babelfish.converters.alpha3b',
                  'babelfish.converters.alpha3t',
