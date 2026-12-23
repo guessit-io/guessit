@@ -17,7 +17,7 @@ from rebulk.__version__ import __version__ as __rebulk_version__
 from guessit import api
 from guessit.__version__ import __version__
 from guessit.jsonutils import GuessitEncoder
-from guessit.options import argument_parser, load_config, merge_options, parse_options
+from guessit.options import ConfigurationException, argument_parser, load_config, merge_options, parse_options
 
 
 def guess_filename(filename: str, options: dict[str, Any]) -> None:
@@ -123,6 +123,17 @@ def main(args: list[str] | None = None) -> None:
     """
     Main function for entry point
     """
+    try:
+        _run(args)
+    except ConfigurationException as err:
+        message = " ".join(str(err).splitlines())
+        argument_parser.exit(2, f"{argument_parser.prog}: error: {message}\n")
+
+
+def _run(args: list[str] | None = None) -> None:
+    """
+    Run the command line, letting ConfigurationException out
+    """
     options = parse_options() if args is None else parse_options(args)  # pragma: no cover
 
     config = load_config(options)
@@ -173,6 +184,8 @@ def main(args: list[str] | None = None) -> None:
     filenames = list(filter(lambda f: f, filenames))
 
     if filenames:
+        # Refuses invalid options before anything is printed.
+        api.configure(options)
         for filename in filenames:
             help_required = False
             guess_filename(filename, options)
