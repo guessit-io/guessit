@@ -47,7 +47,6 @@ def other(config: dict[str, Any]) -> Rebulk:
     art_keywords = config.get("art", {})
 
     rebulk.rules(
-        RenameAnotherToOther,
         AppendCreditless,
         AppendOpedEndingCredits,
         ValidateHasNeighbor,
@@ -64,7 +63,8 @@ def other(config: dict[str, Any]) -> Rebulk:
         ProperCountRule,
     )
 
-    return rebulk
+    # Always on: the source patterns give ``another`` whether ``other`` is disabled or not.
+    return Rebulk().rules(RenameAnotherToOther).rebulk(rebulk)
 
 
 def _is_other_disabled(context: dict[str, Any] | None) -> bool:

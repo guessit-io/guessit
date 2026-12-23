@@ -13,7 +13,7 @@ from ..rules.common.pattern import is_disabled
 from ..rules.properties.cd import cd
 from ..schema_generated import GUESSIT_SCHEMA
 
-#: Names of the schema that no guess holds.
+#: Names of the schema that no guess may hold.
 NEVER_EMITTED = {"another", "height", "scan_type", "width"}
 
 PROPERTIES = sorted(set(GUESSIT_SCHEMA) - NEVER_EMITTED)
@@ -48,6 +48,9 @@ NAMES = [
     "Justin Timberlake - MTV Video Music Awards 2013 1080i 32 Mbps DTS-HD 5.1.ts",
     "Manga.Title.vol.3.720p.x264-GRP.mkv",
     "Show Name - S32-Week 45-Ep 6478",
+    "Movie.2020.BRRip.x264-GRP.mkv",
+    "Movie.2020.WEBCap.mkv",
+    "Movie.2020.BRScr.mkv",
 ]
 
 
@@ -61,7 +64,9 @@ def test_an_excluded_property_is_never_emitted(name: str) -> None:
     carriers = [string for string in NAMES if name in _emitted(string)]
     assert carriers, f"no name of the test carries {name}"
 
-    assert not [string for string in carriers if name in guessit(string, {"excludes": [name]})]
+    allowed = set(PROPERTIES) - {name}
+    others = {string: set(guessit(string, {"excludes": [name]})) - allowed for string in carriers}
+    assert not {string: names for string, names in others.items() if names}
 
 
 @pytest.mark.parametrize("name", PROPERTIES)
