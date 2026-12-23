@@ -1,5 +1,5 @@
 # Multiple input strings having same expected results can be chained.
-# Use $ marker to check inputs that should not match results.
+# Use - marker to check inputs that should not match results.
 
 # Prefer information for last path.
 ? Some movie (2000)/Some movie (2001).mkv
