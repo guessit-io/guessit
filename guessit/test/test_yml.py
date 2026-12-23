@@ -172,6 +172,13 @@ def test_load_entries_refuses_duplicate_keys(tmp_path: Path) -> None:
     assert f'"{path}", line 4' in str(error.value)
 
 
+def test_with_default_leaves_negated_entries_alone() -> None:
+    default = {"type": "movie", "year": 2000}
+
+    assert TestYml.with_default("Foo", {"year": 1999}, default) == {"type": "movie", "year": 1999}
+    assert TestYml.with_default("-Foo", {"year": 1999}, default) == {"year": 1999}
+
+
 @pytest.mark.parametrize(
     ("string", "expected"),
     [
@@ -252,8 +259,8 @@ class TestYml:
                 data = [(string, expected) for string, expected in data if string != "__default__"]
 
                 for string, expected in data:
-                    TestYml.set_default(expected, default)
                     string = TestYml.fix_encoding(string)
+                    expected = TestYml.with_default(string, expected, default)
 
                     entries.append((filename, string, expected))
                     unique_id = self._get_unique_id(entry_set, "[" + filename + "] " + str(string))
@@ -262,12 +269,15 @@ class TestYml:
 
             metafunc.parametrize("yml_test_case", entries, ids=entry_ids)
 
-    @staticmethod
-    def set_default(expected: Any, default: Any) -> None:
-        if default:
-            for k, v in default.items():
-                if k not in expected:
-                    expected[k] = v
+    @classmethod
+    def with_default(cls, string: str, expected: Any, default: Any) -> Any:
+        """
+        Complete the expected properties with the defaults of the file.
+
+        A negated entry passes as soon as one property differs, so it only gets its own.
+        """
+        negates, _, _ = cls.parse_token_options(string)
+        return expected if negates else {**(default or {}), **expected}
 
     @classmethod
     def fix_encoding(cls, string: Any) -> str:
@@ -319,8 +329,9 @@ class TestYml:
 
         return entry
 
-    def parse_token_options(self, string: str) -> tuple[bool, bool, str]:
-        matches = self.options_re.search(string)
+    @classmethod
+    def parse_token_options(cls, string: str) -> tuple[bool, bool, str]:
+        matches = cls.options_re.search(string)
         negates = False
         global_ = False
         if matches:
