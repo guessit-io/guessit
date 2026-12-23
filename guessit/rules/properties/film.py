@@ -15,6 +15,7 @@ from ..common import dash
 from ..common.formatters import cleanup
 from ..common.keys import FILM
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN
 from ..common.validators import seps_surround
 
 if TYPE_CHECKING:
@@ -48,6 +49,7 @@ class LeadingFilmNumberRule(Rule):
     ahead of it, it belongs to the title itself (e.g. ``F1 The Movie``).
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -69,6 +71,7 @@ class FilmTitleRule(Rule):
     Rule to find out film_title (hole after film property
     """
 
+    priority = MAIN
     consequence = AppendMatch
 
     properties = {"film_title": [None]}

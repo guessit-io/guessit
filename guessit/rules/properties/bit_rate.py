@@ -15,6 +15,7 @@ from ...config import load_config_patterns
 from ..common import dash, seps
 from ..common.keys import AUDIO_BIT_RATE
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN
 from ..common.validators import seps_surround
 
 if TYPE_CHECKING:
@@ -49,6 +50,7 @@ class BitRateTypeRule(Rule):
     Convert audio bit rate guess into video bit rate.
     """
 
+    priority = MAIN
     consequence = [RenameMatch("video_bit_rate"), RemoveMatch]
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:

@@ -15,6 +15,7 @@ from ...config import load_config_patterns
 from ...rules.common import dash, seps
 from ...rules.common.validators import seps_after, seps_before
 from ..common.pattern import is_disabled
+from ..common.priorities import RANGE_EXPANSION
 
 if TYPE_CHECKING:
     from rebulk.match import Match, Matches
@@ -42,7 +43,7 @@ def streaming_service(config: dict[str, Any]) -> Rebulk:
 class ValidateStreamingService(Rule):
     """Validate streaming service matches."""
 
-    priority = 128
+    priority = RANGE_EXPANSION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:

@@ -11,7 +11,6 @@ from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
 from rebulk.match import Match
-from rebulk.processors import PRE_PROCESS
 from rebulk.remodule import re
 from rebulk.utils import is_iterable
 
@@ -23,6 +22,14 @@ from ..common import alt_dash, dash, seps, seps_no_fs
 from ..common.formatters import strip
 from ..common.keys import COUNT, EPISODE, SEASON, VERSION
 from ..common.pattern import is_disabled
+from ..common.priorities import (
+    BEFORE_CONFLICT_SOLVER,
+    MAIN,
+    RANGE_EXPANSION,
+    SEPARATOR_READING,
+    VALIDATION,
+    WEAK_EPISODE_REMOVAL,
+)
 from ..common.validators import and_, int_coercable, seps_surround
 from .title import TitleFromPosition
 
@@ -586,7 +593,7 @@ class RemoveGroupIdSeasonEpisode(Rule):
     season/episode indicator is left untouched.
     """
 
-    priority = PRE_PROCESS + 1
+    priority = BEFORE_CONFLICT_SOLVER
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -635,7 +642,7 @@ class NumberFirstConflict(Rule):
     number-first match also always wins over a weak guess on the same span.
     """
 
-    priority = PRE_PROCESS + 1
+    priority = BEFORE_CONFLICT_SOLVER
     consequence = RemoveMatch
 
     def __init__(self, seps: str) -> None:
@@ -725,7 +732,7 @@ class WeakConflictSolver(Rule):
         - weak-episode matches are removed unless they're part of an episode range match.
     """
 
-    priority = 128
+    priority = RANGE_EXPANSION
     consequence = [RemoveMatch, AppendMatch]
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -816,7 +823,7 @@ class CountValidator(Rule):
     Validate count property and rename it
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = [RemoveMatch, RenameMatch("episode_count"), RenameMatch("season_count")]
 
     properties = {"episode_count": [None], "season_count": [None]}
@@ -857,7 +864,7 @@ class SeePatternRange(Rule):
     Create matches for episode range for SEE pattern. E.g.: Cap.102_104
     """
 
-    priority = 128
+    priority = RANGE_EXPANSION
     consequence = [RemoveMatch, AppendMatch]
 
     def __init__(self, range_separators: list[str]) -> None:
@@ -971,6 +978,7 @@ class RenameToAbsoluteEpisode(Rule):
     The matches in the group with higher episode values are renamed to absolute_episode.
     """
 
+    priority = MAIN
     consequence = [RenameMatch("absolute_episode"), RemoveMatch]
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1012,7 +1020,7 @@ class EpisodeNumberSeparatorRange(AbstractSeparatorRange):
     Remove separator matches and create matches for episoderNumber range.
     """
 
-    priority = 128
+    priority = RANGE_EXPANSION
 
     def __init__(self, range_separators: list[str]) -> None:
         super().__init__(range_separators, "episode")
@@ -1026,7 +1034,7 @@ class SeasonSeparatorRange(AbstractSeparatorRange):
     Remove separator matches and create matches for season range.
     """
 
-    priority = 128
+    priority = RANGE_EXPANSION
 
     def __init__(self, range_separators: list[str]) -> None:
         super().__init__(range_separators, "season")
@@ -1043,7 +1051,7 @@ class AbstractSeasonSeparatorAsEpisode(Rule):
     season -> episode rename once that evidence holds.
     """
 
-    priority = 132
+    priority = SEPARATOR_READING
     consequence = [RemoveMatch, RenameMatch("episode")]
 
     def candidates(self, matches: Matches) -> Any:
@@ -1147,7 +1155,7 @@ class RemoveWeakIfMovie(Rule):
     explicit marker ("Episodio 13") are numbered on purpose and stay (#939).
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def __init__(self, episode_words: list[str]) -> None:
@@ -1216,7 +1224,7 @@ class RemoveWeak(Rule):
     Remove weak-episode matches which appears after video, source, and audio matches.
     """
 
-    priority = 16
+    priority = WEAK_EPISODE_REMOVAL
     consequence = RemoveMatch, AppendMatch
 
     def __init__(self, episode_words: list[str]) -> None:
@@ -1284,7 +1292,7 @@ class RemoveMisleadingLoneDigitEpisode(Rule):
     so the freed span goes back to the title instead of leaving a hole behind.
     """
 
-    priority = PRE_PROCESS + 1
+    priority = BEFORE_CONFLICT_SOLVER
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -1377,7 +1385,7 @@ class RemoveWeakIfSxxExx(Rule):
     Weak episodes at beginning of filepart are kept.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1395,7 +1403,7 @@ class RemoveInvalidSeason(Rule):
     Remove invalid season matches.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1427,7 +1435,7 @@ class RemoveInvalidEpisode(Rule):
     Remove invalid episode matches.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1468,7 +1476,7 @@ class RemoveWeakDuplicate(Rule):
     Remove weak-duplicate tagged matches if duplicate patterns, for example The 100.109
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1490,7 +1498,7 @@ class EpisodeDetailValidator(Rule):
     Validate episode_details if they are detached or next to season or episode.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1526,7 +1534,7 @@ class RemoveDetachedEpisodeNumber(Rule):
     the episode slot.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
     dependency = [RemoveWeakIfSxxExx, RemoveWeakDuplicate]
 
@@ -1590,7 +1598,7 @@ class VersionValidator(Rule):
     Validate version if previous match is episode or if surrounded by separators.
     """
 
-    priority = 64
+    priority = VALIDATION
     dependency = [RemoveWeakIfMovie, RemoveWeakIfSxxExx]
     consequence = RemoveMatch
 
@@ -1608,6 +1616,7 @@ class EpisodeSingleDigitValidator(Rule):
     Remove single digit episode when inside a group that doesn't own title.
     """
 
+    priority = MAIN
     dependency = [TitleFromPosition]
 
     consequence = RemoveMatch
@@ -1626,6 +1635,7 @@ class RenameToDiscMatch(Rule):
     Rename episodes detected with `d` episodeMarkers to `disc`.
     """
 
+    priority = MAIN
     consequence = [RenameMatch("disc"), RenameMatch("discMarker"), RemoveMatch]
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:

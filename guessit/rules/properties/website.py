@@ -15,6 +15,7 @@ from ...reutils import build_or_pattern
 from ..common import seps
 from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN, VALIDATION
 from ..common.validators import seps_surround
 
 if TYPE_CHECKING:
@@ -82,6 +83,7 @@ def website(config: dict[str, Any]) -> Rebulk:
         If found match is more likely a title, remove website.
         """
 
+        priority = MAIN
         consequence = RemoveMatch
 
         @staticmethod
@@ -117,7 +119,7 @@ class ValidateWebsitePrefix(Rule):
     Validate website prefixes
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:

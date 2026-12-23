@@ -12,6 +12,7 @@ from rebulk.remodule import re
 
 from ..common import dash
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN, VALIDATION
 from ..common.validators import seps_after, seps_before, seps_surround
 
 if TYPE_CHECKING:
@@ -100,7 +101,7 @@ class ValidateVideoCodec(Rule):
     Validate video_codec with source property or separated
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -127,6 +128,7 @@ class VideoProfileRule(Rule):
     Rule to validate video_profile
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:

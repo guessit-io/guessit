@@ -14,6 +14,7 @@ from rebulk.remodule import re
 from ...reutils import build_or_pattern
 from ..common import dash, seps
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN
 from ..common.quantity import FrameRate
 from ..common.validators import seps_surround
 
@@ -91,6 +92,7 @@ class PostProcessScreenSize(Rule):
     It also creates an aspect_ratio match when available.
     """
 
+    priority = MAIN
     consequence = AppendMatch
 
     def __init__(self, standard_heights: frozenset[str], min_ar: float, max_ar: float) -> None:
@@ -144,6 +146,7 @@ class ScreenSizeOnlyOne(Rule):
     Keep a single screen_size per filepath part.
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -163,6 +166,7 @@ class ResolveScreenSizeConflicts(Rule):
     Resolve screen_size conflicts with season and episode matches.
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     @staticmethod

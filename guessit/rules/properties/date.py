@@ -14,6 +14,7 @@ from ...reutils import build_or_pattern
 from ..common import dash, seps
 from ..common.date import search_date, valid_week, valid_year
 from ..common.pattern import is_disabled
+from ..common.priorities import LATE_VALIDATION, MAIN, VALIDATION
 from ..common.validators import and_, seps_surround
 
 if TYPE_CHECKING:
@@ -147,6 +148,7 @@ class AbsorbWeekdayPrefix(Rule):
     another match) is absorbed; the parsed date value is unchanged.
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def __init__(self, weekday_words: list[str]) -> None:
@@ -191,7 +193,7 @@ class KeepMarkedYearInFilepart(Rule):
     and a range is never released to the title.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -255,7 +257,7 @@ class PreferLeadingYearAsEpisodeTitle(Rule):
     the title rules can pick the number up.
     """
 
-    priority = 32  # After the year rules (64), before the title rules (0).
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:

@@ -17,6 +17,7 @@ from ..common.comparators import marker_sorted
 from ..common.expected import build_expected_function
 from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN
 from ..common.validators import int_coercable, seps_surround
 from ..properties.title import TitleFromPosition
 
@@ -168,6 +169,7 @@ class DashSeparatedReleaseGroup(Rule):
     Detection only happens if no matches exist at the beginning.
     """
 
+    priority = MAIN
     consequence = [RemoveMatch, AppendMatch]
 
     def __init__(self, value_formatter: Callable[[str], str]) -> None:
@@ -363,6 +365,7 @@ class SceneReleaseGroup(Rule):
     Something.XViD-ReleaseGroup.mkv
     """
 
+    priority = MAIN
     dependency = [TitleFromPosition]
     consequence = AppendMatch
 
@@ -483,6 +486,7 @@ class AnimeReleaseGroup(Rule):
     ...[ReleaseGroup] Something.mkv
     """
 
+    priority = MAIN
     dependency = [SceneReleaseGroup, TitleFromPosition]
     consequence = [RemoveMatch, AppendMatch]
 

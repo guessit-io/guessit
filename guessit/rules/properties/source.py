@@ -13,6 +13,7 @@ from rebulk.remodule import re
 
 from ..common import dash, optional, seps
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN, VALIDATION
 from ..common.validators import or_, seps_after, seps_before
 from .audio_codec import HqConflictRule
 
@@ -186,6 +187,7 @@ class UltraHdBlurayRule(Rule):
     Replace other:Ultra HD and source:Blu-ray with source:Ultra HD Blu-ray
     """
 
+    priority = MAIN
     dependency = HqConflictRule
     consequence = [RemoveMatch, AppendMatch]
 
@@ -251,7 +253,7 @@ class ValidateSourcePrefixSuffix(Rule):
     Validate source with source prefix, source suffix.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -283,7 +285,7 @@ class ValidateWeakSource(Rule):
     """
 
     dependency = [ValidateSourcePrefixSuffix]
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:

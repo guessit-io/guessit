@@ -8,12 +8,13 @@ from __future__ import annotations
 from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
-from rebulk import POST_PROCESS, AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
+from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
 from rebulk.remodule import re
 
 from ..common import seps, title_seps
 from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
+from ..common.priorities import LATE_VALIDATION, MAIN, POST_PROCESSING, VALIDATION
 from ..common.validators import or_
 from ..properties.title import TitleBaseRule, TitleFromPosition
 from ..properties.type import TypeProcessor
@@ -88,7 +89,7 @@ class RemoveConflictsWithEpisodeTitle(Rule):
     Remove conflicting matches that might lead to wrong episode_title parsing.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def __init__(self, previous_names: tuple[str, ...]) -> None:
@@ -152,6 +153,7 @@ class TitleToEpisodeTitle(Rule):
     If multiple different title are found, convert the one following episode number to episode_title.
     """
 
+    priority = MAIN
     dependency = TitleFromPosition
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -191,7 +193,7 @@ class ReclaimCameraEpisodeTitle(Rule):
     Runs before :class:`EpisodeTitleFromPosition` so the freed hole becomes the episode title.
     """
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -275,6 +277,7 @@ class AlternativeTitleReplace(Rule):
     If alternateTitle was found and title is next to episode, season or date, replace it with episode_title.
     """
 
+    priority = MAIN
     dependency = EpisodeTitleFromPosition
     consequence = RenameMatch
 
@@ -314,7 +317,7 @@ class NumericEpisodeTitleToEpisode(Rule):
     Anime such as ``Show S2 - 01`` would otherwise yield ``episode_title: "01"`` (upstream #667).
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -342,7 +345,7 @@ class RenameEpisodeTitleWhenMovieType(Rule):
     Rename episode_title by alternative_title when type is movie.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
 
     dependency = TypeProcessor
     consequence = RenameMatch
@@ -375,6 +378,7 @@ class Filepart3EpisodeTitle(Rule):
     Then title is to be found in AAAA.
     """
 
+    priority = MAIN
     consequence = AppendMatch("title")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -427,6 +431,7 @@ class Filepart2EpisodeTitle(Rule):
     then title is to be found in AAAA.
     """
 
+    priority = MAIN
     consequence = AppendMatch("title")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from rebulk import POST_PROCESS, AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
+from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
 from rebulk.match import Match
 from rebulk.remodule import re
 
@@ -16,6 +16,7 @@ from ...reutils import build_or_pattern
 from ...rules.common.formatters import raw_cleanup
 from ..common import dash, seps
 from ..common.pattern import is_disabled
+from ..common.priorities import LATE_VALIDATION, POST_PROCESSING, VALIDATION
 from ..common.validators import and_, seps_after, seps_before, seps_surround
 
 if TYPE_CHECKING:
@@ -238,7 +239,7 @@ class ProperCountRule(Rule):
     Add proper_count property
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
 
     consequence = AppendMatch
 
@@ -289,7 +290,7 @@ class ImageArtKeywordToOther(Rule):
     video whose title contains "cover"/"logo" is never reclassified.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = [RemoveMatch, AppendMatch]
 
     properties: dict[str, Any]  # type: ignore[misc]  # instance-level, populated from config
@@ -344,7 +345,7 @@ class AppendCreditless(Rule):
     validators never leaves an orphan `Creditless` behind.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = AppendMatch
 
     properties = {"other": ["Creditless"]}
@@ -367,7 +368,7 @@ class AppendOpedEndingCredits(Rule):
     missing `Ending Credits` value over the same span.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = AppendMatch
 
     properties = {"other": ["Ending Credits"]}
@@ -389,7 +390,7 @@ class RenameAnotherToOther(Rule):
     Rename `another` properties to `other`
     """
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RenameMatch("other")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -402,7 +403,7 @@ class ValidateHasNeighbor(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -429,7 +430,7 @@ class ValidateHasNeighborBefore(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -450,7 +451,7 @@ class ValidateHasNeighborAfter(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -471,7 +472,7 @@ class ValidateScreenerRule(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -488,7 +489,7 @@ class ValidateMuxRule(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -502,7 +503,7 @@ class ValidateMuxRule(Rule):
 class ValidateHardcodedSubs(Rule):
     """Validate HC matches."""
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -530,7 +531,7 @@ class ValidateHardcodedSubs(Rule):
 class ValidateStreamingServiceNeighbor(Rule):
     """Validate streaming service's neighbors."""
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -572,7 +573,7 @@ class ValidateStreamingServiceNeighbor(Rule):
 class ValidateAtEnd(Rule):
     """Validate other which should occur at the end of a filepart."""
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -601,7 +602,7 @@ class ValidateStereoVRContext(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -633,7 +634,7 @@ class ValidateReal(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []

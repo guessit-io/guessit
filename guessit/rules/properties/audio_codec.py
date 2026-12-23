@@ -13,6 +13,7 @@ from rebulk.remodule import re
 from ...config import load_config_patterns
 from ..common import dash
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN, RANGE_EXPANSION, VALIDATION
 from ..common.validators import seps_after, seps_before
 
 if TYPE_CHECKING:
@@ -76,7 +77,7 @@ class AudioValidatorRule(Rule):
     Remove audio properties if not surrounded by separators and not next each others
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -103,7 +104,7 @@ class AudioProfileRule(Rule):
     Abstract rule to validate audio profiles
     """
 
-    priority = 64
+    priority = VALIDATION
     dependency = AudioValidatorRule
     consequence = RemoveMatch
 
@@ -179,7 +180,7 @@ class HqConflictRule(Rule):
     Solve conflict between HQ from other property and from audio_profile.
     """
 
-    dependency = [DtsHDRule, DtsRule, AacRule, DolbyDigitalRule]
+    priority = MAIN
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -196,7 +197,7 @@ class AudioChannelsValidatorRule(Rule):
     Remove audio_channel if no audio codec as previous match.
     """
 
-    priority = 128
+    priority = RANGE_EXPANSION
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:

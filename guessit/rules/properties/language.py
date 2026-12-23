@@ -15,6 +15,7 @@ from rebulk.remodule import re
 
 from ..common import seps
 from ..common.pattern import is_disabled
+from ..common.priorities import LATE_VALIDATION, MAIN
 from ..common.validators import seps_surround
 from ..common.words import iter_words
 
@@ -423,6 +424,7 @@ class SubtitlePrefixLanguageRule(Rule):
     Convert language guess as subtitle_language if previous match is a subtitle language prefix
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     properties = {"subtitle_language": [None]}
@@ -473,6 +475,7 @@ class SubtitleSuffixLanguageRule(Rule):
     Convert language guess as subtitle_language if next match is a subtitle language suffix
     """
 
+    priority = MAIN
     dependency = SubtitlePrefixLanguageRule
     consequence = RemoveMatch
 
@@ -510,6 +513,7 @@ class SubtitleExtensionRule(Rule):
     Since it's a strong match, it also removes any conflicting source with it.
     """
 
+    priority = MAIN
     consequence = [RemoveMatch, RenameMatch("subtitle_language")]
 
     properties = {"subtitle_language": [None]}
@@ -534,6 +538,7 @@ class SubtitleExtensionRule(Rule):
 class RemoveLanguage(Rule):
     """Remove language matches that were not converted to subtitle_language when language is disabled."""
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -547,7 +552,7 @@ class RemoveInvalidLanguages(Rule):
     """Remove language matches that matches the blacklisted common words."""
 
     consequence = RemoveMatch
-    priority = 32
+    priority = LATE_VALIDATION
 
     def __init__(self, common_words: frozenset[str]) -> None:
         """Constructor."""
@@ -595,7 +600,7 @@ class RemoveUndeterminedLanguages(Rule):
     """Remove "und" language matches when next other language if found."""
 
     consequence = RemoveMatch
-    priority = 32
+    priority = LATE_VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove = []
