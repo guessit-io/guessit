@@ -48,6 +48,14 @@ MatchesDict({'title': 'Shameless', 'country': <Country [US]>, 'season': 5, 'epis
 
 See the [API & options reference](https://guessit-io.github.io/guessit/api/) for the full API.
 
+Docker
+------
+
+No image is published, but the `Dockerfile` of the repository builds one that holds the command line:
+
+    $ docker build --tag guessit .
+    $ docker run --rm guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
+
 Documentation
 -------------
 
