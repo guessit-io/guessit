@@ -205,24 +205,30 @@ together, as one alone gives nothing:
 | To get | Also include |
 | --- | --- |
 | `season`, `episode` | each other, when one marker holds both (`S02E05`, `2x05`) |
+| `season` | `year` and `episode`, when the year stands for it (`Show.2020.E05`) |
+| `year` | `season` and `episode`, when the season stands for it (`S2020E05`) |
 | `disc` | `season` and `episode` (`S01D02`) |
 | `absolute_episode` | `episode`, and `season` when one marker holds both |
 | `episode_count`, `season_count` | `episode` or `season`, the one that is counted |
-| `version` | the `episode` or the `other` it is glued to (`E05v2`, `ED2v2`) |
+| `version` | the `episode` or the `other` it is glued to (`E05v2`, `ED2v2`), with what that one needs |
 | `credits_number` | `other` |
 | `bonus_title`, `film_title` | `bonus`, `film` |
 | `alternative_title` | `title` |
 | `aspect_ratio` | `screen_size` |
 | `frame_rate` | `screen_size`, when glued to it (`1080p25`) |
 | `video_profile`, `color_depth` | `video_codec`, when read next to it (`h265-HP`, `hevc10`) |
-| `audio_profile`, `audio_channels` | `audio_codec`, when read next to it (`DTS.ES`, `DD5.1`) |
-| `other` | `source`, when the source holds it (`DVDRip`) |
+| `audio_profile` | `audio_codec` |
+| `audio_codec`, `audio_channels` | each other, when glued (`DD5.1`) |
+| `video_bit_rate` | the `source`, the `screen_size` or the `video_codec` before it (`1080p.20Mbps`) |
+| `streaming_service` | the `source` next to it (`NF.WEBRip`) |
+| `other` | `source`, when the source holds it (`DVDRip`); `title` and `container` for an artwork (`poster.jpg`) |
 
-`episode_title` and `release_group` are found by their position, and `type` is
-deduced from the other properties: include what surrounds them, or exclude what
-you do not want instead. In the same way, a few words only count next to another
-detected property: `PROPER` gives a `proper_count` with `year` included in
-`Movie.2020.PROPER.mkv`, while `REPACK` does alone.
+The table gives the usual cases. More generally, a value glued to another one may
+need it (`WEB-DLx264`), and a few words only count next to a detected property:
+`PROPER` gives a `proper_count` with `year` included in `Movie.2020.PROPER.mkv`,
+while `REPACK` does alone. `episode_title` and `release_group` are found by their
+position, and `type` is deduced from the other properties. When in doubt, exclude
+what you do not want rather than including what you want.
 
 An excluded property takes with it those that can only be read or deduced from it.
 
