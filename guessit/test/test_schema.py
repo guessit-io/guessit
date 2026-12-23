@@ -152,6 +152,15 @@ def test_properties_lists_the_known_values_of_open_vocabularies(options: Any) ->
     assert set(props["container"]) - {None} == {ext for exts in containers.values() for ext in exts}
 
 
+def test_properties_lists_a_custom_container_as_it_is_returned() -> None:
+    options = {"advanced_config": {"container": {"videos": ["XYZ"]}}}
+
+    assert api.guessit("Movie.XYZ", options)["container"] == "xyz"
+    containers = api.properties(options)["container"]
+    assert "xyz" in containers
+    assert "XYZ" not in containers
+
+
 def test_enums_do_not_depend_on_the_corpus() -> None:
     assert _enums(_load_generator().build_schema([])) == _enums(GUESSIT_SCHEMA)
 

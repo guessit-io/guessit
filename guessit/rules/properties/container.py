@@ -51,7 +51,7 @@ def container(config: dict[str, Any]) -> Rebulk:
             r"\." + build_or_pattern(exts, escape=escape) + "$",
             exts=exts,
             tags=["extension", tag],
-            properties={"container": exts},
+            properties={"container": [ext.lower() for ext in exts]},
         )
 
     extension(subtitles, "subtitle")
@@ -78,9 +78,12 @@ def container(config: dict[str, Any]) -> Rebulk:
         ),
     )
 
-    rebulk.string(*[sub for sub in subtitles if sub not in ("sub", "ass")], tags=["subtitle"])
-    rebulk.string(*videos, tags=["video"])
-    rebulk.string(*torrent, tags=["torrent"])
-    rebulk.string(*nzb, tags=["nzb"])
+    def word(exts: list[str], tag: str) -> None:
+        rebulk.string(*exts, tags=[tag], properties={"container": [ext.lower() for ext in exts]})
+
+    word([sub for sub in subtitles if sub not in ("sub", "ass")], "subtitle")
+    word(videos, "video")
+    word(torrent, "torrent")
+    word(nzb, "nzb")
 
     return rebulk
