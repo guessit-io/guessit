@@ -67,6 +67,13 @@ pip install "guessit[regex]"
 export REBULK_REGEX_ENABLED=1
 ```
 
+YAML output (`--yaml`) and YAML configuration files need
+[PyYAML](https://pypi.org/project/PyYAML/), which the `yaml` extra installs:
+
+```bash
+pip install "guessit[yaml]"
+```
+
 You can also [install GuessIt from sources](./sources.md).
 
 Usage

@@ -492,6 +492,9 @@ dependencies = [
 regex = [
     { name = "regex" },
 ]
+yaml = [
+    { name = "pyyaml" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -535,10 +538,11 @@ test = [
 requires-dist = [
     { name = "babelfish", specifier = ">=0.6.1" },
     { name = "python-dateutil", specifier = ">=2.8.0" },
+    { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0" },
     { name = "rebulk", specifier = ">=6.0.6,<7" },
     { name = "regex", marker = "extra == 'regex'" },
 ]
-provides-extras = ["regex"]
+provides-extras = ["regex", "yaml"]
 
 [package.metadata.requires-dev]
 dev = [

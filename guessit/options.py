@@ -9,12 +9,17 @@ import copy
 import json
 import os
 import shlex
+import warnings
 from argparse import ArgumentParser
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from importlib.resources import files
 from typing import Any, NoReturn, cast
 
 TYPES = ("movie", "episode")
+
+YAML_EXTENSIONS = (".yaml", ".yml")
+
+INSTALL_YAML = 'install PyYAML, for example with: pip install "guessit[yaml]"'
 
 LIST_OPTIONS = (
     "allowed_countries",
@@ -200,7 +205,7 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         dest="yaml",
         action="store_true",
         default=None,
-        help="Display information for filename guesses as yaml output",
+        help="Display information for filename guesses as yaml output (needs the guessit[yaml] extra)",
     )
     output_opts.add_argument(
         "-i",
@@ -367,28 +372,23 @@ def load_config(options: dict[str, Any]) -> dict[str, Any]:
     :rtype:
     """
     options = normalize_options(options)
-    configurations: list[Any] = []
+    config: dict[str, Any] = {}
 
     if not options.get("no_default_config"):
         default_options_data = read_text("guessit.config", "options.json")
-        default_options = json.loads(default_options_data)
-        configurations.append(default_options)
+        config = json.loads(default_options_data)
 
     config_files: list[str] = []
 
     if not options.get("no_user_config"):
         home_directory = os.path.expanduser("~")
         cwd = os.getcwd()
-        yaml_supported = False
-        try:
-            import yaml  # noqa: F401
-
-            yaml_supported = True
-        except ImportError:
-            pass
-
-        config_file_locations = get_options_file_locations(home_directory, cwd, yaml_supported)
-        config_files = [f for f in config_file_locations if os.path.exists(f)]
+        config_files = [f for f in get_options_file_locations(home_directory, cwd, True) if os.path.exists(f)]
+        if not is_yaml_supported():
+            for config_file in [f for f in config_files if f.endswith(YAML_EXTENSIONS)]:
+                config_files.remove(config_file)
+                # Located here for Python to show it once, whoever loads the configuration again.
+                warnings.warn(f'Configuration file "{config_file}" is ignored: {INSTALL_YAML}', stacklevel=1)
 
     custom_config_files = options.get("config")
     if custom_config_files:
@@ -397,11 +397,12 @@ def load_config(options: dict[str, Any]) -> dict[str, Any]:
     for config_file in config_files:
         config_file_options = load_config_file(config_file)
         if config_file_options:
-            configurations.append(normalize_options(config_file_options))
-
-    config: dict[str, Any] = {}
-    if configurations:
-        config = merge_options(*configurations)
+            try:
+                if not isinstance(config_file_options, Mapping):
+                    raise ConfigurationException(f"it must hold a mapping of options, not {config_file_options!r}")
+                config = merge_options(config, normalize_options(cast("dict[str, Any]", config_file_options)))
+            except ConfigurationException as err:
+                raise ConfigurationException(f'Configuration file "{config_file}" is invalid: {err}') from err
 
     if "advanced_config" not in config:
         # Guessit doesn't work without advanced_config, so we use default if no configuration files provides it.
@@ -476,19 +477,9 @@ def load_config_file(filepath: str) -> Any:
     :rtype:
     """
     if filepath.endswith(".json"):
-        with open(filepath, encoding="utf-8") as config_file_data:
-            return json.load(config_file_data)
-    if filepath.endswith((".yaml", ".yml")):
-        try:
-            import yaml
-
-            with open(filepath, encoding="utf-8") as config_file_data:
-                return yaml.load(config_file_data, yaml.SafeLoader)
-        except ImportError as err:  # pragma: no cover
-            raise ConfigurationException(
-                "Configuration file extension is not supported. "
-                f'PyYAML should be installed to support "{filepath}" file'
-            ) from err
+        return _parse_config_file(filepath, "JSON", json.loads)
+    if filepath.endswith(YAML_EXTENSIONS):
+        return _parse_config_file(filepath, "YAML", _load_yaml)
 
     try:
         # Try to load input as JSON
@@ -496,7 +487,56 @@ def load_config_file(filepath: str) -> Any:
     except Exception:
         pass
 
+    if not os.path.exists(filepath):
+        raise ConfigurationException(f'Configuration "{filepath}" is neither an existing file nor valid JSON')
     raise ConfigurationException(f'Configuration file extension is not supported for "{filepath}" file.')
+
+
+def _parse_config_file(filepath: str, syntax: str, parse: Callable[[str], Any]) -> Any:
+    content = read_file(filepath, "Configuration file")
+    try:
+        return parse(content)
+    except ConfigurationException as err:
+        raise ConfigurationException(f'Configuration file "{filepath}" cannot be read: {err}') from err
+    except Exception as err:  # PyYAML lets errors of several types out for a value that does not match its tag.
+        raise ConfigurationException(f'Configuration file "{filepath}" is not valid {syntax}: {err}') from err
+
+
+def _load_yaml(content: str) -> Any:
+    if not is_yaml_supported():
+        raise ConfigurationException(INSTALL_YAML)
+    import yaml
+
+    return yaml.load(content, yaml.SafeLoader)
+
+
+def is_yaml_supported() -> bool:
+    """
+    Whether PyYAML is installed
+    """
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def read_file(filepath: str, description: str) -> str:
+    """
+    Read a text file given by the caller, raising ConfigurationException when it cannot be read.
+    :param filepath:
+    :type filepath: str
+    :param description: what the file is, to name it in the error
+    :type description: str
+    :return:
+    :rtype: str
+    """
+    try:
+        with open(filepath, encoding="utf-8") as file:
+            return file.read()
+    except (OSError, ValueError) as err:
+        reason = err.strerror if isinstance(err, OSError) else err
+        raise ConfigurationException(f'{description} "{filepath}" cannot be read: {reason}') from err
 
 
 def get_options_file_locations(homedir: str, cwd: str, yaml_supported: bool = False) -> list[str]:

@@ -30,9 +30,13 @@ if TYPE_CHECKING:
 class GuessitException(Exception):
     """
     Exception raised when guessit fails to perform a guess because of an internal error.
+
+    It reports the options as the caller gave them, and the traceback of the cause, by default the exception
+    being handled.
     """
 
-    def __init__(self, string: Any, options: Any) -> None:
+    def __init__(self, string: Any, options: Any, cause: BaseException | None = None) -> None:
+        report = "".join(traceback.format_exception(cause)) if cause else traceback.format_exc()
         super().__init__(
             "An internal error has occurred in guessit.\n"
             "===================== Guessit Exception Report =====================\n"
@@ -40,7 +44,7 @@ class GuessitException(Exception):
             f"string={string!s}\n"
             f"options={options!s}\n"
             "--------------------------------------------------------------------\n"
-            f"{traceback.format_exc()}"
+            f"{report}"
             "--------------------------------------------------------------------\n"
             "Please report at "
             "https://github.com/guessit-io/guessit/issues.\n"
@@ -270,7 +274,10 @@ class GuessItApi:
         if isinstance(value, dict):
             return {cls._fix_encoding(k): cls._fix_encoding(v) for k, v in value.items()}
         if isinstance(value, bytes):
-            return value.decode("ascii")
+            try:
+                return value.decode("ascii")
+            except UnicodeDecodeError as err:
+                raise ConfigurationException(f"Options in bytes must be ASCII, not {value!r}") from err
         return value
 
     @classmethod
@@ -390,17 +397,18 @@ class GuessItApi:
             except AttributeError:
                 string = str(string)
 
+        result_decode = False
+        result_encode = False
+        if isinstance(string, bytes):
+            string = string.decode("ascii")
+            result_encode = True
+
+        given_options = options
         try:
             options = parse_options(options, True)
             options = self._fix_encoding(options)
             configured = self._configure(options, sanitize_options=False)
             options = configured.options
-            result_decode = False
-            result_encode = False
-
-            if isinstance(string, bytes):
-                string = string.decode("ascii")
-                result_encode = True
 
             matches = configured.rebulk.matches(string, options)
             if result_decode:
@@ -423,7 +431,7 @@ class GuessItApi:
         except ConfigurationException:
             raise
         except Exception as err:
-            raise GuessitException(string, options) from err
+            raise GuessitException(string, given_options) from err
 
     def properties(self, options: Any = None) -> dict[str, Any]:
         """

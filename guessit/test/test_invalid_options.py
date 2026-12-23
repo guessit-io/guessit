@@ -173,7 +173,7 @@ def test_main_ignores_an_empty_value(capsys: CaptureFixture[str], flag: str) -> 
 
 
 def test_empty_config_path_is_refused() -> None:
-    with pytest.raises(ConfigurationException, match="not supported"):
+    with pytest.raises(ConfigurationException, match="neither an existing file nor valid JSON"):
         guessit(NAME, {"config": [""]})
 
 
