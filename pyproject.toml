@@ -61,6 +61,10 @@ docs = [
 release = [
     "python-semantic-release",
 ]
+# What the Docker image adds to the runtime dependencies, for `--yaml` and YAML configuration files.
+image = [
+    "PyYAML",
+]
 dev = [
     { include-group = "test" },
     { include-group = "lint" },

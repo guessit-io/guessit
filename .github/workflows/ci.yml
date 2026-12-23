@@ -192,6 +192,28 @@ jobs:
           echo "Checking commit range: ${RANGE}"
           uv run cz check --rev-range "${RANGE}"
 
+  docker:
+    if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
+
+    runs-on: ubuntu-latest
+
+    name: Docker image
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Build
+        run: docker build --tag guessit .
+
+      - name: Check image
+        run: |
+          docker run --rm --network none guessit -j Movie.2020.mkv > guess.json
+          cat guess.json
+          jq --exit-status '.title == "Movie" and .year == 2020 and .type == "movie"' guess.json
+          docker run --rm --network none guessit --yaml Movie.2020.mkv | grep 'title: Movie'
+          test "$(docker run --rm --entrypoint id guessit -u)" -ne 0
+
   # From here on, the jobs make or publish the release: they never restore uv's cache,
   # which the jobs above write.
   build:
@@ -374,7 +396,7 @@ jobs:
 
   release:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: [ pre-commit, commitizen, lowest-dependencies, cross-parser, doctest-docs, build, build-bin-linux, build-bin-windows, build-bin-macos ]
+    needs: [ pre-commit, commitizen, lowest-dependencies, cross-parser, doctest-docs, docker, build, build-bin-linux, build-bin-windows, build-bin-macos ]
 
     runs-on: ubuntu-latest
 
