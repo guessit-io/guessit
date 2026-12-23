@@ -218,7 +218,8 @@ def _writes_yaml(filenames: list[str], options: dict[str, Any]) -> bool:
         return True
     if options.get("json"):
         return False
-    return bool(filenames or options.get("properties") or options.get("values"))
+    lists_properties = options.get("properties") or options.get("values")
+    return bool(lists_properties or (filenames and not options.get("show_property")))
 
 
 def _guess_filenames(filenames: list[str], options: dict[str, Any], given_options: dict[str, Any]) -> bool:
@@ -226,6 +227,9 @@ def _guess_filenames(filenames: list[str], options: dict[str, Any], given_option
     Guess each name, reporting on stderr those that fail
     :return: whether every name was guessed
     """
+    if options.get("show_property"):
+        # A format set by a configuration file is for whole guesses: scripts read the plain value.
+        options = {**options, "json": given_options.get("json"), "yaml": given_options.get("yaml")}
     succeeded = True
     for filename in filenames:
         try:

@@ -20,7 +20,8 @@ Useful flags:
   `pip install "guessit[yaml]"`.
 - `--advanced` / `-a` — include each match's raw span and position.
 - `--show-property <name>` / `-P` — print a single property value, as JSON or
-  YAML with `--json` or `--yaml`: `null` when the property is not found.
+  YAML when `--json` or `--yaml` is given on the command line: `null` when the
+  property is not found.
 - `--input-file <path>` / `-f` — read filenames from a UTF-8 text file, with or
   without a byte order mark.
 - `--verbose` / `-v` — print debug output on stderr.

@@ -163,7 +163,7 @@ def yaml_config(tmp_path: Path) -> str:
 
 
 @pytest.mark.usefixtures("no_yaml")
-@pytest.mark.parametrize("args", [["-j", NAME], ["-j", "-P", "title", NAME], ["--version"], ["-j", "-p"]])
+@pytest.mark.parametrize("args", [["-j", NAME], ["-P", "title", NAME], ["--version"], ["-j", "-p"]])
 def test_main_yaml_of_a_configuration_file_is_not_needed_for_another_output(
     capsys: CaptureFixture[str], yaml_config: str, args: list[str]
 ) -> None:
@@ -172,7 +172,7 @@ def test_main_yaml_of_a_configuration_file_is_not_needed_for_another_output(
 
 
 @pytest.mark.usefixtures("no_yaml")
-@pytest.mark.parametrize("args", [[NAME], ["-P", "title", NAME], ["-p"], ["-V"], ["-j", "--schema"], ["--json-schema"]])
+@pytest.mark.parametrize("args", [[NAME], ["-p"], ["-V"], ["-j", "--schema"], ["--json-schema"]])
 def test_main_yaml_of_a_configuration_file_needs_pyyaml(
     capsys: CaptureFixture[str], yaml_config: str, args: list[str]
 ) -> None:

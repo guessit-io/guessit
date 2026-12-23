@@ -156,6 +156,18 @@ def test_main_show_property_formats(capsys: CaptureFixture[str]) -> None:
     assert list(yaml.safe_load_all(capsys.readouterr().out)) == [["fr", "en"], "fr", None]
 
 
+@pytest.mark.parametrize("configured", ["{}", '{"json": true}', '{"yaml": true}', '{"json": true, "yaml": true}'])
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [([], "fr\n"), (["-j"], '"French"\n'), (["-y"], "--- fr\n...\n"), (["-j", "-y"], '"French"\n')],
+)
+def test_main_show_property_format_comes_from_the_command_line(
+    capsys: CaptureFixture[str], configured: str, args: list[str], expected: str
+) -> None:
+    main(["-c", configured, "-P", "language", *args, "Movie.2020.French.mkv"])
+    assert capsys.readouterr().out == expected
+
+
 def test_main_advanced_yaml(capsys: CaptureFixture[str]) -> None:
     advanced = _json_output(capsys, FILENAME, "-a")
     codes = [{**language, "value": code} for language, code in zip(advanced["language"], ["fr", "en"], strict=True)]

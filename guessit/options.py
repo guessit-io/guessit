@@ -166,7 +166,7 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         dest="show_property",
         default=None,
         help="Display the value of a single property (title, season, video_codec, year, ...), "
-        "in the format of --json or --yaml when given",
+        "in the format of --json or --yaml when given on the command line",
     )
     output_opts.add_argument(
         "-a",
