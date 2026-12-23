@@ -508,6 +508,9 @@ lint = [
     { name = "mypy" },
     { name = "ruff" },
 ]
+release = [
+    { name = "python-semantic-release" },
+]
 test = [
     { name = "pytest" },
     { name = "pytest-benchmark" },
@@ -547,6 +550,7 @@ lint = [
     { name = "mypy" },
     { name = "ruff" },
 ]
+release = [{ name = "python-semantic-release" }]
 test = [
     { name = "pytest" },
     { name = "pytest-benchmark" },

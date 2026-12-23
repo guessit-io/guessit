@@ -59,17 +59,20 @@ lint = [
 docs = [
     "zensical",
 ]
+release = [
+    "python-semantic-release",
+]
 dev = [
     { include-group = "test" },
     { include-group = "lint" },
     { include-group = "docs" },
+    { include-group = "release" },
     # Tooling driven by .pre-commit-config.yaml: the hooks run via `uv run`, so
     # these must be in the dev env / uv.lock — pre-commit itself, ruff (via the
     # lint group above) and commitizen.
     "pre-commit",
     "commitizen",
     "pyinstaller",
-    "python-semantic-release",
     "tox",
     "tox-uv",
 ]
@@ -149,7 +152,7 @@ strict = true
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-addopts = "-s --ignore=build --ignore=docs --ignore=hatch_build.py --ignore=scripts --doctest-modules --doctest-glob='*.rst' -m 'not cross_parser'"
+addopts = "-s --ignore=build --ignore=hatch_build.py --ignore=scripts --doctest-modules --doctest-glob='*.md' -m 'not cross_parser'"
 markers = [
     "cross_parser: opt-in tests checking guessit against other parsers' labelled fixtures (run with `pytest -m cross_parser`)",
 ]
