@@ -4,6 +4,7 @@ from __future__ import annotations
 import io
 import logging
 import os
+from collections.abc import Hashable
 from typing import TYPE_CHECKING, Any
 
 import babelfish
@@ -126,6 +127,8 @@ class UniqueKeyYAMLLoader(OrderedDictYAMLLoader):
             if key_node.tag == "tag:yaml.org,2002:merge":
                 continue
             key = self.construct_object(key_node, deep=True)
+            if not isinstance(key, Hashable):
+                break
             if key in seen:
                 raise yaml.constructor.ConstructorError(
                     "while constructing a mapping", node.start_mark, f"found duplicate key {key!r}", key_node.start_mark
@@ -179,6 +182,11 @@ def test_with_default_leaves_negated_entries_alone() -> None:
 
     assert TestYml.with_default("Foo", {"year": 1999}, default) == {"type": "movie", "year": 1999}
     assert TestYml.with_default("-Foo", {"year": 1999}, default) == {"year": 1999}
+
+
+def test_load_entries_locates_unhashable_keys() -> None:
+    with pytest.raises(yaml.constructor.ConstructorError, match=r"unacceptable key[\s\S]*line 3"):
+        _load_entries(io.StringIO("? Foo\n: title: Foo\n  [other]: Rip\n"))
 
 
 def test_load_entries_accepts_merge_keys() -> None:
