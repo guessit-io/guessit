@@ -64,7 +64,11 @@ def _section(config: dict[str, Any], name: str) -> dict[str, Any]:
         section = {}
     elif not section:
         section = {key: type(value)() for key, value in default.items() if isinstance(value, (dict, list))}
-    given = {key: value for key, value in section.items() if value is not None}
+    given = {
+        key: [value] if isinstance(value, str) and isinstance(default.get(key), list) else value
+        for key, value in section.items()
+        if value is not None
+    }
     # Copied, as the loading of the patterns changes some of the entries.
     return {**{key: deepcopy(value) for key, value in default.items() if key not in given}, **given}
 

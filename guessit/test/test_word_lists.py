@@ -327,6 +327,25 @@ def test_pattern_of_an_empty_list_matches_nothing(name: str | None, text: str) -
     assert not re.search(build_or_pattern([], name=name), text)
 
 
+@pytest.mark.parametrize(
+    ("section", "written", "key", "value"),
+    [
+        ({"episodes": {"season_episode_words": "kapitel"}}, "Show.Kapitel.102.mkv", "season", 1),
+        ({"other": {"opening_credits": "OPX"}}, "Show - OPX - 05.mkv", "other", "Opening Credits"),
+    ],
+)
+def test_string_given_for_a_list_is_one_word(
+    tmp_path: Path, section: dict[str, Any], written: str, key: str, value: Any
+) -> None:
+    config = _default_config()
+    for name, keys in section.items():
+        config[name].update(keys)
+    options = _full_config(tmp_path, config)
+
+    assert GuessItApi().guessit(written, options)[key] == value
+    assert key not in GuessItApi().guessit("Show - P - L.mkv", options)
+
+
 def test_building_leaves_the_configurations_as_they_are() -> None:
     partial = {"other": {"art": {}}, "episodes": {}, "common_words": []}
     config = {**_default_config(), **partial}
