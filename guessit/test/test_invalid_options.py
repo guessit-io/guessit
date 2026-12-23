@@ -151,6 +151,20 @@ def test_list_option_of_another_type_raises(shared_api: GuessItApi, option: str)
         shared_api.guessit(NAME, {option: 12})
 
 
+@pytest.mark.parametrize("option", [*LIST_VALUES, "config"])
+@pytest.mark.parametrize("value", [["title", 1923], (1923,)])
+def test_list_option_of_other_than_strings_raises(shared_api: GuessItApi, option: str, value: Any) -> None:
+    with pytest.raises(ConfigurationException, match=f"{option} takes strings, not 1923"):
+        shared_api.configure({option: value})
+
+
+@pytest.mark.parametrize("values", [("Show",), {"Show"}, {"Show": 1}.keys(), ["Show", None]])
+def test_list_option_accepts_any_collection(shared_api: GuessItApi, values: Any) -> None:
+    shared_api.configure({"expected_group": values})
+    assert shared_api.effective_options is not None
+    assert shared_api.effective_options["expected_group"] == ["Show"]
+
+
 @pytest.mark.parametrize("value", ["fr", ["fr"], 12, False, []])
 def test_mapping_option_of_another_type_raises(shared_api: GuessItApi, value: Any) -> None:
     with pytest.raises(ConfigurationException, match="advanced_config takes a mapping"):
