@@ -1924,3 +1924,20 @@
 : title: Hellboy
   year: 2019
   release_group: NOXXUS
+
+# --- #1031: a container found from the extension is lower case ---
+? Movie.Name.2020.1916x1036.AVI
+: title: Movie Name
+  year: 2020
+  screen_size: 1916x1036
+  container: avi
+
+? Movie.Name.2020.1080p.x264.R01
+: title: Movie Name
+  year: 2020
+  container: r01
+
+? Movie.Name.2020.1080p.x264.Srt
+: title: Movie Name
+  year: 2020
+  container: srt
