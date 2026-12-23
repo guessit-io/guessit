@@ -116,8 +116,8 @@ def test_a_property_with_its_own_pattern_is_detected_alone(string: str, name: st
         ("DTS.ES", "audio_profile", ["audio_codec"]),
         ("DD5.1", "audio_channels", ["audio_codec"]),
         ("Movie.2020.AAC2.0.mkv", "audio_codec", ["audio_channels"]),
-        ("Movie.2020.BluRay.20Mbps.x264.mkv", "video_bit_rate", ["source"]),
-        ("Movie.2020.1080p.20Mbps.mkv", "video_bit_rate", ["screen_size"]),
+        ("Movie.2020.BluRay.20Mbps.x264.mkv", "video_bit_rate", ["audio_bit_rate", "source"]),
+        ("Movie.2020.1080p.20Mbps.mkv", "video_bit_rate", ["audio_bit_rate", "screen_size"]),
         ("Show.S01E02.NF.WEBRip.mkv", "streaming_service", ["source"]),
         ("poster.jpg", "other", ["title", "container"]),
         ("Show.S2020E05.mkv", "year", ["season", "episode"]),
@@ -138,7 +138,6 @@ def test_a_joined_property_is_detected_with_its_companions(string: str, name: st
         ("Movie.2020.c329b27187d44a94b4a25b21502db552.mkv", "crc32", "uuid"),
         ("Movie Title-x01-Other Title.mkv", "bonus_title", "bonus"),
         ("Movie.2020.DVDRip.x264-GRP.mkv", "other", "source"),
-        ("Movie.2020.1080p.BluRay.20Mbps.x264.DTS.1509kbps.mkv", "audio_bit_rate", "video_bit_rate"),
         ("Movie.2020.1080p.BluRay.20Mbps.x264.DTS.1509kbps.mkv", "video_bit_rate", "audio_bit_rate"),
     ],
 )
@@ -177,6 +176,22 @@ def test_a_custom_entry_can_mix_both_cd_patterns() -> None:
     matches = cd({"_mixed": entry}).matches("Movie 2CD", {"includes": ["cd_count"]})
 
     assert dict(matches.to_dict()) == {"cd_count": 2}
+
+
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ({"includes": ["source", "video_bit_rate"]}, set()),
+        ({"excludes": ["audio_codec", "audio_bit_rate"]}, set()),
+        ({"includes": ["source", "video_bit_rate", "audio_bit_rate", "audio_codec"]}, {"audio_bit_rate"}),
+        ({"excludes": ["video_bit_rate"]}, {"audio_bit_rate"}),
+        ({}, {"audio_bit_rate"}),
+    ],
+)
+def test_an_audio_bit_rate_never_comes_as_a_video_one(options: dict[str, Any], expected: set[str]) -> None:
+    result = guessit("Movie.2020.BluRay.384kbps.AC3.mkv", options)
+
+    assert {name for name in result if name.endswith("bit_rate")} == expected
 
 
 def test_a_season_read_from_a_year_needs_the_year() -> None:

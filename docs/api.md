@@ -217,7 +217,7 @@ The text of a property that is not detected goes back to the others: a title can
 take it.
 
 Some properties are read together or deduced from one another. Include them
-together, as one alone gives nothing:
+together, as one alone gives nothing or can read the wrong number:
 
 ```python
 >>> dict(guessit('Show.S02E05.mkv', {'includes': ['episode']}))
@@ -244,7 +244,7 @@ together, as one alone gives nothing:
 | `video_profile`, `color_depth` | `video_codec`, when read next to it (`h265-HP`, `hevc10`) |
 | `audio_profile` | `audio_codec` |
 | `audio_codec`, `audio_channels` | each other, when glued (`DD5.1`) |
-| `video_bit_rate` | the `source`, the `screen_size` or the `video_codec` before it (`1080p.20Mbps`) |
+| `video_bit_rate` | `audio_bit_rate`, the `source`, `screen_size` or `video_codec` before it (`1080p.20Mbps`) and the `audio_codec` that can follow |
 | `streaming_service` | the `source` next to it (`NF.WEBRip`) |
 | `other` | `source`, when the source holds it (`DVDRip`); `title` and `container` for an artwork (`poster.jpg`) |
 
