@@ -17,7 +17,7 @@ from rebulk.utils import is_iterable
 from guessit.rules import match_processors
 
 from ...config import load_config_patterns
-from ...reutils import build_or_pattern
+from ...reutils import build_or_pattern, word_forms
 from ..common import alt_dash, dash, seps, seps_no_fs
 from ..common.date import valid_year
 from ..common.formatters import strip
@@ -57,10 +57,10 @@ def _split_words(entries: list[Any]) -> tuple[list[str], list[str]]:
         if isinstance(entry, dict):
             value = entry["value"]
             if entry.get("numfirst"):
-                numfirst.append(value)
+                numfirst.extend(word_forms(value))
         else:
             value = entry
-        words.append(value)
+        words.extend(word_forms(value))
     return words, numfirst
 
 

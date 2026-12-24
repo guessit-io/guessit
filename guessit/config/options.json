@@ -361,7 +361,7 @@
         "avsnitt",
         {"value": "rész", "numfirst": true}
       ],
-      "ordinal_suffix": "(?:ª|º|°|a|o|-?(?:й|я|е|го|ая|ый|ое))?",
+      "ordinal_suffix": "(?:ª|º|°|a|o|-?(?:ы?(?:й|и\u0306)|я|е|го|ая|ое))?",
       "of_words": [
         "of",
         "sur",
@@ -577,7 +577,7 @@
         "Upscaled": {"regex": "Upscaled?"},
         "Complete": [
           {"string": ["Complet", "Complete"], "tags": ["has-neighbor", "release-group-prefix"]},
-          {"regex": ["Int[ée]grale"], "tags": ["has-neighbor", "release-group-prefix"]}
+          {"regex": ["Int(?:é|e\u0301?)grale"], "tags": ["has-neighbor", "release-group-prefix"]}
         ],
         "Classic": {"string": "Classic", "tags": ["has-neighbor", "release-group-prefix"]},
         "Bonus": {"string": "Bonus", "tags": ["has-neighbor", "release-group-prefix"]},
@@ -613,7 +613,7 @@
         "Proof": {"string": "Proof", "tags": ["at-end", "not-a-release-group", "companion-file"]},
         "Obfuscated": {"string": ["Obfuscated", "Scrambled"], "tags": ["at-end", "not-a-release-group"]},
         "Repost": {"string": ["xpost", "postbot", "asrequested"], "tags": "not-a-release-group"},
-        "_complete_words": {"callable": "complete_words", "complete_marker_words": ["Complete", "Int[ée]grale"], "season_words": ["seasons?", "mini-?series?", "series?"], "complete_article_words": ["The"], "complete_prefix_words": ["L['’]?", "Coffret"], "season_number_separators": ["&", "and"]}
+        "_complete_words": {"callable": "complete_words", "complete_marker_words": ["Complete", "Int(?:é|e\u0301?)grale"], "season_words": ["seasons?", "mini-?series?", "series?"], "complete_article_words": ["The"], "complete_prefix_words": ["L['’]?", "Coffret"], "season_number_separators": ["&", "and"]}
       },
       "art": {
         "poster": "Poster",

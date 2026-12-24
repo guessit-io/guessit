@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 import json
 import os
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,47 @@ def test_default() -> None:
     ret = guessit("Fear.and.Loathing.in.Las.Vegas.FRENCH.ENGLISH.720p.HDDVD.DTS.x264-ESiR.mkv")
     assert ret
     assert "title" in ret
+
+
+@pytest.mark.parametrize(
+    "name",
+    ["Show.Saison.Zéro.mkv", "Show.7.Bölüm.mkv", "Show.Säsong.3.mkv", "Movie.2010.Français.mkv"],
+)
+def test_decomposed_accents(name: str) -> None:
+    assert guessit(unicodedata.normalize("NFD", name)) == guessit(name)
+
+
+@pytest.mark.parametrize("name", ["Show.5-й.сезон.mkv", "Show.Saison.01.Intégrale.mkv", "Show.Coffret.Intégrale.mkv"])
+def test_decomposed_markers(name: str) -> None:
+    assert guessit(unicodedata.normalize("NFD", name)) == guessit(name)
+
+
+@pytest.mark.parametrize(("word", "code"), [("España", "ES"), ("Québec", "CA"), ("Latinoamérica", "MX")])
+def test_decomposed_country(word: str, code: str) -> None:
+    name = unicodedata.normalize("NFD", f"Movie.2010.{word}.mkv")
+    assert guessit(name, {"allowed_countries": [code], "includes": ["country"]})["country"].alpha2 == code
+
+
+def test_decomposed_custom_part() -> None:
+    options = {"advanced_config": {"part": {"prefixes": ["pärt"]}, "numerals": {"words": {"3": ["três"]}}}}
+    name = "Movie.Pärt.Três.mkv"
+    assert guessit(name, options)["part"] == 3
+    assert guessit(unicodedata.normalize("NFD", name), options)["part"] == 3
+
+
+def test_mixed_normalization_custom_part_prefix() -> None:
+    prefix = "pärti\u0301e"
+    options = {"advanced_config": {"part": {"prefixes": [prefix]}}}
+    assert guessit(f"Movie.{prefix}.3.mkv", options)["part"] == 3
+
+
+def test_decomposed_match_positions() -> None:
+    name = unicodedata.normalize("NFD", "Café.Saison.Zéro.mkv")
+    result = guessit(name, {"advanced": True, "output_input_string": True})
+    assert result["input_string"] == name
+    assert result["title"].value == name.split(".")[0]
+    season = result["season"]
+    assert name[season.start : season.end] == season.raw == unicodedata.normalize("NFD", "Zéro")
 
 
 def test_forced_unicode() -> None:

@@ -10,7 +10,7 @@ from typing import Any
 from rebulk.remodule import re
 
 from ...options import ConfigurationException
-from ...reutils import build_or_pattern
+from ...reutils import build_or_pattern, word_forms
 from . import seps_no_fs
 
 digital_numeral = r"\d{1,4}"
@@ -73,7 +73,8 @@ def _numbers_by_word(name: str, config: dict[Any, Any]) -> dict[str, int]:
             raise ConfigurationException(f"Configuration of numerals has an invalid number in {name}: {number!r}.")
         for word in words if isinstance(words, list) else [words]:
             if word:
-                numbers.setdefault(_normalize(word), int(number))
+                for form in word_forms(_normalize(word)):
+                    numbers.setdefault(form, int(number))
     return numbers
 
 

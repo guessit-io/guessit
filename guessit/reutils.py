@@ -5,12 +5,20 @@ Utils for re module
 
 from __future__ import annotations
 
+import unicodedata
 from typing import TYPE_CHECKING
 
 from rebulk.remodule import re
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
+
+
+def word_forms(word: str) -> tuple[str, ...]:
+    """Match original, composed and decomposed spellings without changing filename offsets."""
+    composed = unicodedata.normalize("NFC", word)
+    decomposed = unicodedata.normalize("NFD", word)
+    return tuple(dict.fromkeys((word, composed, decomposed)))
 
 
 def build_or_pattern(patterns: Iterable[str], name: str | None = None, escape: bool = False) -> str:

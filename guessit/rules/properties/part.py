@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING, Any
 from rebulk import Rebulk
 from rebulk.remodule import re
 
-from ...reutils import build_or_pattern
+from ...reutils import build_or_pattern, word_forms
 from ..common import dash
 from ..common.pattern import is_disabled
 from ..common.validators import and_, int_coercable, seps_surround
@@ -35,7 +35,7 @@ def part(config: dict[str, Any], numerals: Numerals) -> Rebulk:
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "part"))
     rebulk.regex_defaults(flags=re.IGNORECASE, abbreviations=[dash], validator={"__parent__": seps_surround})
 
-    prefixes = config["prefixes"]
+    prefixes = [form for prefix in config["prefixes"] for form in word_forms(prefix)]
 
     def validate_roman(match: Match) -> bool:
         """

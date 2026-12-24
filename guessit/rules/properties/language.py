@@ -6,6 +6,7 @@ language and subtitle_language properties
 from __future__ import annotations
 
 import copy
+import unicodedata
 from collections import defaultdict, namedtuple
 from typing import TYPE_CHECKING, Any
 
@@ -120,7 +121,7 @@ class GuessitConverter(babelfish.LanguageReverseConverter):  # type: ignore[misc
             else:
                 (alpha3, country) = (code, None)
             for syn in synlist:
-                self.guessit_exceptions[syn.lower()] = (alpha3, country, None)
+                self.guessit_exceptions[unicodedata.normalize("NFC", syn.lower())] = (alpha3, country, None)
 
     @property
     def codes(self) -> Any:
@@ -137,7 +138,7 @@ class GuessitConverter(babelfish.LanguageReverseConverter):  # type: ignore[misc
         return str(babelfish.Language(alpha3, country, script))
 
     def reverse(self, name: str) -> Any:
-        name = name.lower()
+        name = unicodedata.normalize("NFC", name.lower())
         # exceptions come first, as they need to override a potential match
         # with any of the other guessers
         try:

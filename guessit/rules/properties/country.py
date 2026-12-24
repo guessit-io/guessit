@@ -5,6 +5,7 @@ country property
 
 from __future__ import annotations
 
+import unicodedata
 from typing import TYPE_CHECKING, Any
 
 import babelfish
@@ -64,7 +65,7 @@ class GuessitCountryConverter(babelfish.CountryReverseConverter):  # type: ignor
 
         for alpha2, synlist in synonyms.items():
             for syn in synlist:
-                self.guessit_exceptions[syn.lower()] = alpha2
+                self.guessit_exceptions[unicodedata.normalize("NFC", syn.lower())] = alpha2
 
     @property
     def codes(self) -> Any:
@@ -83,7 +84,7 @@ class GuessitCountryConverter(babelfish.CountryReverseConverter):  # type: ignor
         # exceptions come first, as they need to override a potential match
         # with any of the other guessers
         try:
-            return self.guessit_exceptions[name.lower()]
+            return self.guessit_exceptions[unicodedata.normalize("NFC", name.lower())]
         except KeyError:
             pass
 
