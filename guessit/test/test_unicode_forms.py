@@ -128,6 +128,13 @@ def test_compose_keeps_the_type_of_collections() -> None:
     }
 
 
+@pytest.mark.parametrize("word", ["TELE", "TL"])
+def test_a_word_of_advanced_config_given_in_both_forms_keeps_its_values(word: str) -> None:
+    services = {nfc("Télé"): ["TELE"], nfd("Télé"): ["TL"]}
+    guess = guessit(f"Movie.{word}.WEB-DL.mkv", {"advanced_config": {"streaming_service": services}})
+    assert guess["streaming_service"] == nfc("Télé")
+
+
 def test_the_default_configuration_is_composed() -> None:
     content = files("guessit.config").joinpath("options.json").read_text(encoding="utf-8")
     assert unicodedata.is_normalized("NFC", content)

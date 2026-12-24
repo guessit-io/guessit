@@ -331,6 +331,8 @@ api_argument_parser = build_argument_parser(add_help=False)
 def compose(value: Any) -> Any:
     """
     Put the strings of a value in Unicode NFC, those of its mappings and collections included
+
+    The values of two keys that are the same in that form are merged as those of two configurations are.
     :param value:
     :type value:
     :return:
@@ -340,7 +342,14 @@ def compose(value: Any) -> Any:
         # normalize() turns an instance of a subclass into a plain string.
         return value if unicodedata.is_normalized("NFC", value) else unicodedata.normalize("NFC", value)
     if isinstance(value, Mapping):
-        return {compose(key): compose(item) for key, item in value.items()}
+        composed: dict[Any, Any] = {}
+        for key, item in value.items():
+            composed_key = compose(key)
+            if composed_key in composed:
+                merge_option_value(composed_key, compose(item), composed)
+            else:
+                composed[composed_key] = compose(item)
+        return composed
     for collection in (list, tuple, set, frozenset):
         if isinstance(value, collection):
             return collection(compose(item) for item in value)
