@@ -8,3 +8,57 @@
 : cd: !!null
   release_group: CDP
   video_codec: H.264
+
+? Movie.S01.CD2.avi
+: season: 1
+  cd: 2
+  cd_count: !!null
+
+? Movie.(2010).DVDRip.AC3.CD1.avi
+: audio_codec: Dolby Digital
+  cd: 1
+  cd_count: !!null
+  release_group: !!null
+
+? Movie.DD5.1.CD1.avi
+: title: Movie
+  audio_channels: '5.1'
+  cd: 1
+  cd_count: !!null
+
+? Movie.12.CD1.avi
+? Movie.12.CD.1.avi
+: episode: 12
+  cd: 1
+  cd_count: !!null
+
+? Movie.XviD2CD.avi
+? Movie.AC3CD.avi
+: cd_count: !!null
+
+? Movie.2010.2CD.avi
+? Movie.2010.2.CD.avi
+? Movie.2010.2CDs.avi
+? Movie.2010.2 CDs.avi
+? Movie.2010.2-cd.avi
+? Movie.2CD 2014.avi
+? Movie.2 CD 2014.avi
+? Movie.2010.2.CDs.12.avi
+: title: Movie
+  cd: !!null
+  cd_count: 2
+
+? Movie.2010.2CD.CD1.avi
+? Movie.2010.2.CD.CD1.avi
+? Movie.2010.CD1of2.avi
+: cd: 1
+  cd_count: 2
+
+? Movie.2010.2CD1.avi
+: cd_count: 2
+
+? 2 CDs 12 Monkeys 1995.avi
+: title: 12 Monkeys
+  year: 1995
+  cd: !!null
+  cd_count: 2
