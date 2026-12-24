@@ -546,6 +546,16 @@
           {"string": "Vita", "tags": "has-neighbor"}
         ],
         "_HdRip": {"value": {"other": "HD", "another": "Rip"}, "regex": ["(HD)(?P<another>Rip)"], "private_parent": true, "children": true, "validator":{"__parent__": "seps_surround"}, "validate_all": true},
+        "_UhdRip": {
+          "value": {"other": "Ultra HD", "another": "Rip"},
+          "regex": ["(UHD)-?(?P<another>Rip)"],
+          "private_parent": true,
+          "children": true,
+          "validator": {"__parent__": "seps_after"},
+          "validate_all": true,
+          "conflict_solver": "other_if_other_or_release_group",
+          "tags": ["not-a-release-group", "video-codec-prefix", "streaming_service.suffix"]
+        },
         "Screener": [
           "Screener",
           {"regex": "Scr(?:eener)?", "validator": null, "tags": ["other.validate.screener", "source-prefix", "source-suffix"]}
@@ -800,8 +810,7 @@
         "Ultra HD Blu-ray": [{"regex": ["Ultra-?Blu-?ray", "Blu-?ray-?Ultra"]}],
         "Analog HDTV": [{"regex": ["AHDTV"]}],
         "Ultra HDTV": [
-          {"regex": ["UHD-?TV"], "rip_suffix": "optional", "conflict_solver": "other_if_other_or_release_group"},
-          {"regex": ["UHD"], "rip_suffix": "required", "conflict_solver": "other_if_other_or_release_group"}
+          {"regex": ["UHD-?TV"], "rip_suffix": "optional", "conflict_solver": "other_if_other_or_release_group"}
         ],
         "Satellite": [
           {"regex": ["DSR", "DTH"], "rip_suffix": "optional"},
