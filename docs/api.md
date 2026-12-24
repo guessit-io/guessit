@@ -92,7 +92,9 @@ those in the name in NFC, which is the `input_string` of each match.
 ```
 
 The values of `expected_title`, `expected_group` and `advanced_config` match in either
-form too. The path of a configuration file is used as given.
+form too. In a regular expression, an accented letter is one character, however it is
+written: `é?` is an optional `é`, and `[eé]` an `e` with or without its accent. The path
+of a configuration file is used as given.
 
 The name can have any length, and a long one crafted for it can take many seconds
 to parse. Bound the length of names that come from an untrusted source before
