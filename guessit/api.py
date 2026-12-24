@@ -69,7 +69,8 @@ def configure(options: Any = None, rules_builder: Callable[..., Rebulk] | None =
 
     :param options:
     :type options: dict
-    :param rules_builder:
+    :param rules_builder: builds the rules from ``advanced_config``; names are matched in Unicode NFC, so its patterns
+        have to be in that form
     :type rules_builder:
     :param force:
     :type force: bool
@@ -304,7 +305,8 @@ class GuessItApi:
 
         :param options:
         :type options: str|dict
-        :param rules_builder:
+        :param rules_builder: builds the rules from ``advanced_config``; names are matched in Unicode NFC, so its
+            patterns have to be in that form
         :type rules_builder:
         :param force:
         :type force: bool
