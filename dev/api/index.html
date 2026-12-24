@@ -1047,6 +1047,8 @@ with the loaded configuration.</p>
 cardinality are configuration invariants (taken from the frozen <code>GUESSIT_SCHEMA</code>),
 but the closed-vocabulary enums hold the default values plus those of the effective
 configuration, so a custom <code>advanced_config</code> value shows up in the returned schema.
+A property accepts one value or a list of values (<code>array</code> and <code>scalar</code> are both true),
+unless guessit only ever gives a single value for it, as for <code>type</code> or <code>date</code>.
 <code>schema({})</code> describes the configuration in use: your configuration files are read.
 <code>schema()</code>, without options, always describes the default one:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-6-1"><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">schema</span>

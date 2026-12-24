@@ -770,7 +770,9 @@
 <p>The frozen defaults are generated from the rules by <code>scripts/gen_schema.py</code>; a test
 fails if they drift. <code>screen_size</code> and <code>container</code> have no list of allowed values there:
 guessit returns any <code>&lt;width&gt;x&lt;height&gt;</code> and any split volume extension (<code>.r01</code>), and
-<code>guessit.properties()</code> lists the values it knows. The list below is the human-friendly
+<code>guessit.properties()</code> lists the values it knows. Every property accepts one value or a list of
+values, except <code>type</code>, <code>mimetype</code>, <code>date</code>, <code>proper_count</code>, <code>bonus_title</code> and <code>film_title</code>, which
+have a single one. The list below is the human-friendly
 counterpart.</p>
 <h2 id="main-properties">Main properties<a class="headerlink" href="#main-properties" title="Permanent link">&para;</a></h2>
 <ul>
