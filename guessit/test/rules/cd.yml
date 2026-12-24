@@ -104,3 +104,22 @@
 : audio_channels: '5.1'
   cd: 1
   cd_count: 12
+
+? Movie.12.CD.1.5.1.avi
+? Movie.12.CD.2.1.0.avi
+: episode: 12
+  cd_count: !!null
+
+? Movie.DD5.1.CD.1.2.avi
+? Movie.DD5.1.CD.1.10.1080p.avi
+? Movie.DD5.1.CD.1.10.2010p.avi
+? Movie.DD5.1.CD.1.10.7200.avi
+: audio_channels: '5.1'
+  cd: 1
+  cd_count: !!null
+
+? Movie.2010.2.CD.5.1.1080p.avi
+? Movie.2010.2.CD.7.1.x264.avi
+? Movie.2010.2.CD.2.0.avi
+: cd_count: 2
+  alternative_title: !!null
