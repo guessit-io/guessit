@@ -363,3 +363,32 @@
   episode: [1, 2]
   version: 3
   screen_size: 720p
+
+? Show.Season.deux.mkv
+? Show.Season.Two.mkv
+: title: Show
+  season: 2
+
+? Show.Season.Sixteen.mkv
+? Show.Season.XVI.mkv
+: title: Show
+  season: 16
+
+? Show.Season.dix.mkv
+? Show.Season.DIX.mkv
+? Show.Season.X.mkv
+: title: Show
+  season: 10
+
+? Show.Season.Dix-Sept.mkv
+? Show.Season.dix.sept.mkv
+: title: Show
+  season: 17
+
+? Show.Season.CDXC.mkv
+: title: Show
+  season: 490
+
+? Show.Season.Sixty.mkv
+: title: Show Season Sixty
+  season: null

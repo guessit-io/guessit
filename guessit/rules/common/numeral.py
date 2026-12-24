@@ -84,9 +84,9 @@ def _normalize(word: str) -> str:
 
 
 def _word_pattern(word: str) -> str:
-    """The pattern of a normalized word, whose separators may be any others."""
+    """The pattern of a normalized whole word, whose separators may be any others."""
     pattern: str = _ANY_SEPS.join(re.escape(part) for part in word.split())
-    return pattern
+    return pattern + r"(?![^\W\d_])"
 
 
 class Numerals:
@@ -96,7 +96,8 @@ class Numerals:
 
     def __init__(self, config: dict[str, Any]) -> None:
         self._words = _numbers_by_word("words", config["words"])
-        self.pattern = build_or_pattern([digital_numeral, roman_numeral, *map(_word_pattern, self._words)])
+        longest_first = sorted(self._words, key=len, reverse=True)
+        self.pattern = build_or_pattern([digital_numeral, *map(_word_pattern, longest_first), roman_numeral])
 
     def parse(self, value: str) -> int:
         """
@@ -110,13 +111,8 @@ class Numerals:
         digits = _clean_re.match(value)
         if digits:
             return int(digits.group(1))
-        try:
-            return _parse_roman(value.strip().upper())
-        except ValueError:
-            number = self._words.get(_normalize(value))
-        if number is None:
-            raise ValueError("Invalid numeral: " + value)
-        return number
+        number = self._words.get(_normalize(value))
+        return _parse_roman(value.strip().upper()) if number is None else number
 
 
 class CjkNumerals:

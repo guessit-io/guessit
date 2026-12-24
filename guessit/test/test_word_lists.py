@@ -191,6 +191,34 @@ def test_added_number_word_is_detected(words: Any) -> None:
             assert _guess(name.format(word), config, type="episode")[key] == number, (name, word)
 
 
+def test_every_default_number_word_is_detected() -> None:
+    for number, words in _default_config()["numerals"]["words"].items():
+        for word in words:
+            for written in (word, word.title(), word.upper()):
+                for name, key in (("Show.Season.{}.mkv", "season"), ("Show.Episode.{}.mkv", "episode")):
+                    assert _guess(name.format(written), {}, type="episode").get(key) == int(number), (key, written)
+                part = int(number) or None
+                assert _guess(f"Movie.Part.{written}.mkv", {}).get("part") == part, ("part", written)
+
+
+@pytest.mark.parametrize(
+    ("number", "word"), [(3, "drei"), (4, "vier"), (60, "sixty"), (22, "twenty-two"), (99, "XX"), (98, "twenty x")]
+)
+def test_added_number_word_can_start_with_another_number(number: int, word: str) -> None:
+    config = {"numerals": {"words": {str(number): word}}}
+
+    for name, key in (("Show.Season.{}.mkv", "season"), ("Show.Episode.{}.mkv", "episode"), ("Movie.Part.{}", "part")):
+        assert _guess(name.format(word), config, type="episode").get(key) == number, (key, word)
+
+
+def test_added_number_word_leaves_the_longer_roman_numerals() -> None:
+    config = {"numerals": {"words": {"7": "xi"}}}
+
+    for written, number in (("XI", 7), ("XII", 12), ("XIX", 19)):
+        assert _guess(f"Show.Season.{written}.mkv", config)["season"] == number, written
+        assert _guess(f"Movie.Part.{written}.mkv", config)["part"] == number, written
+
+
 @pytest.mark.parametrize("words", ["forty-two", "Forty Two", "forty.two"])
 @pytest.mark.parametrize("written", ["forty-two", "Forty Two", "FORTY.TWO", "forty_two", "forty - two"])
 def test_number_of_several_words_takes_any_separator(words: str, written: str) -> None:
