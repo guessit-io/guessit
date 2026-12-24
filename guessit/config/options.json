@@ -284,6 +284,7 @@
       "season_max_range": 100,
       "episode_max_range": 100,
       "max_range_gap": 1,
+      "max_expanded_range": 2000,
       "season_markers": [
         "s"
       ],
