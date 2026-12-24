@@ -561,6 +561,7 @@ def episodes(
     rebulk.rules(
         RemoveGroupIdSeasonEpisode,
         NumberFirstConflict(seps),
+        RemoveWeakIfSeasonDisabled(season_ep_markers),
         WeakConflictSolver,
         RemoveInvalidSeason,
         RemoveInvalidEpisode,
@@ -724,6 +725,34 @@ class NumberFirstConflict(Rule):
                     break
 
         return to_remove
+
+
+class RemoveWeakIfSeasonDisabled(Rule):
+    """
+    Remove the weak episodes joined by a season marker ("02x05") when the season is disabled.
+
+    The pattern that reads the first number as a season is then off, and the weak one would read it as an
+    episode (#1065). Runs before the conflict solver, so the text goes back to the title.
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def __init__(self, season_ep_markers: list[str]) -> None:
+        super().__init__()
+        self.season_ep_markers = season_ep_markers
+
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return is_disabled(context, "season")
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        return matches.tagged(
+            "weak-episode",
+            lambda m: any(
+                (separator.raw or "").lower() in self.season_ep_markers
+                for separator in m.initiator.children.named("episodeSeparator")
+            ),
+        )
 
 
 class WeakConflictSolver(Rule):
