@@ -10,33 +10,21 @@ import re
 from pathlib import Path
 from typing import Any
 
+import babelfish
+import fastjsonschema
 import pytest
 import yaml
 
 from guessit import api
+from guessit.jsonutils import GuessitEncoder
+from guessit.options import load_config
 from guessit.schema_builder import overlay_config_enums
 from guessit.schema_generated import GUESSIT_SCHEMA
-from guessit.yamlutils import OrderedDictYAMLLoader
+from guessit.yamlutils import CustomDumper
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-TEST_DIR = ROOT / "guessit" / "test"
 OUTPUT_SCHEMA_JSON = ROOT / "guessit" / "data" / "output-schema.json"
 PROPERTIES_DOC = ROOT / "docs" / "properties.md"
-
-
-def _corpus_inputs() -> list[str]:
-    """Every input string from the YAML corpus, token prefixes stripped."""
-    token_prefix = re.compile(r"^[ +-]+")
-    inputs: list[str] = []
-    for path in sorted(TEST_DIR.rglob("*.yml")) + sorted(TEST_DIR.rglob("*.yaml")):
-        with open(path, encoding="utf-8") as stream:
-            data = yaml.load(stream, OrderedDictYAMLLoader)
-        if not isinstance(data, dict):
-            continue
-        for key in data:
-            text = key if isinstance(key, str) else str(key)
-            inputs.append(token_prefix.sub("", text))
-    return inputs
 
 
 @functools.lru_cache(maxsize=1)
@@ -51,21 +39,24 @@ def _load_generator() -> Any:
 
 
 @functools.lru_cache(maxsize=1)
-def _corpus_guesses() -> tuple[tuple[str, dict[str, Any]], ...]:
-    """Guess every corpus input once; reused across the corpus-sweep tests."""
-    results: list[tuple[str, dict[str, Any]]] = []
-    for string in _corpus_inputs():
-        try:
-            results.append((string, api.guessit(string)))
-        except Exception:  # a single bad input must not abort the sweep
-            continue
-    return tuple(results)
+def _corpus_guesses() -> list[tuple[str, dict[str, Any]]]:
+    """Guess every corpus input once; reused by every test that needs them."""
+    guesses: list[tuple[str, dict[str, Any]]] = _load_generator().corpus_guesses()
+    return guesses
 
 
 @functools.lru_cache(maxsize=1)
 def _built_schema() -> Any:
     """Run the generator once; reused across the drift tests."""
-    return _load_generator().build_schema()
+    return _load_generator().build_schema(guess for _, guess in _corpus_guesses())
+
+
+def _enums(schema: dict[str, Any]) -> dict[str, Any]:
+    return {name: spec["enum"] for name, spec in schema.items() if "enum" in spec}
+
+
+def _as_json(guess: dict[str, Any]) -> Any:
+    return json.loads(json.dumps(guess, cls=GuessitEncoder))
 
 
 def test_properties_advertises_every_schema_property() -> None:
@@ -118,12 +109,113 @@ def test_every_emitted_enum_value_is_allowed() -> None:
     assert not violations, f"emitted values not in schema enum: {violations[:10]}"
 
 
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("Movie.1916x1036.AVI", {"screen_size": "1916x1036", "container": "avi"}),
+        ("x.r01", {"container": "r01"}),
+        ("x.R99", {"container": "r99"}),
+        ("x.ASS", {"container": "ass"}),
+    ],
+)
+def test_guess_with_an_open_value_validates(name: str, expected: dict[str, str]) -> None:
+    guess = api.guessit(name)
+
+    assert {key: guess[key] for key in expected} == expected
+    fastjsonschema.validate(api.json_schema(), _as_json(guess))
+
+
+def test_every_corpus_guess_validates() -> None:
+    validate = fastjsonschema.compile(api.json_schema())
+    refused: list[str] = []
+    for string, guess in _corpus_guesses():
+        try:
+            validate(_as_json(guess))
+        except fastjsonschema.JsonSchemaValueException as error:
+            refused.append(f"{error.message} ({string[:60]})")
+    assert not refused, f"guesses the JSON schema refuses: {refused[:10]}"
+
+
+def test_json_schema_refuses_an_unknown_value() -> None:
+    with pytest.raises(fastjsonschema.JsonSchemaValueException):
+        fastjsonschema.validate(api.json_schema(), {"source": "Unknown"})
+
+
+def test_open_and_closed_vocabularies() -> None:
+    enums = _enums(GUESSIT_SCHEMA)
+    assert enums["episode_details"] == ["Final", "Pilot", "Special", "Unaired"]
+    assert not {"screen_size", "container", "scan_type"} & set(enums)
+
+
+@pytest.mark.parametrize("options", [None, {"excludes": ["screen_size", "container"]}, {"includes": ["title"]}])
+def test_properties_lists_the_known_values_of_open_vocabularies(options: Any) -> None:
+    config = load_config({"no_user_config": True})["advanced_config"]
+    sizes, containers = config["screen_size"], config["container"]
+
+    props = api.properties(options)
+
+    assert set(props["screen_size"]) - {None} == {f"{height}i" for height in sizes["interlaced"]} | {
+        f"{height}p" for height in sizes["progressive"]
+    }
+    assert set(props["container"]) - {None} == {ext for exts in containers.values() for ext in exts}
+
+
+def test_properties_lists_a_custom_container_as_it_is_returned() -> None:
+    options = {"advanced_config": {"container": {"videos": ["XYZ"]}}}
+
+    assert api.guessit("Movie.XYZ", options)["container"] == "xyz"
+    containers = api.properties(options)["container"]
+    assert "xyz" in containers
+    assert "XYZ" not in containers
+
+
+def test_enums_do_not_depend_on_the_corpus() -> None:
+    assert _enums(_load_generator().build_schema([])) == _enums(GUESSIT_SCHEMA)
+
+
+def test_generator_drops_a_value_removed_from_the_configuration(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    config = load_config({"no_user_config": True})
+    del config["advanced_config"]["other"]["other"]["Proof"]
+    config_path = tmp_path / "options.json"
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+    generator = _load_generator()
+    build_schema = functools.partial(
+        generator.build_schema,
+        options={"no_user_config": True, "no_default_config": True, "config": [str(config_path)]},
+    )
+    monkeypatch.setattr(generator, "build_schema", build_schema)
+    monkeypatch.setattr(generator, "corpus_guesses", _corpus_guesses)
+    monkeypatch.setattr(generator, "SCHEMA_PY", tmp_path / "schema_generated.py")
+    monkeypatch.setattr(generator, "OUTPUT_SCHEMA_JSON", tmp_path / "output-schema.json")
+
+    generator.main()
+
+    namespace: dict[str, Any] = {}
+    exec((tmp_path / "schema_generated.py").read_text(encoding="utf-8"), namespace)
+    remaining = [value for value in GUESSIT_SCHEMA["other"]["enum"] if value != "Proof"]
+    assert len(remaining) == len(GUESSIT_SCHEMA["other"]["enum"]) - 1
+    assert namespace["GUESSIT_SCHEMA"] == {**GUESSIT_SCHEMA, "other": {**GUESSIT_SCHEMA["other"], "enum": remaining}}
+    json_schema = json.loads((tmp_path / "output-schema.json").read_text(encoding="utf-8"))
+    assert json_schema["properties"]["other"]["oneOf"][0]["enum"] == remaining
+
+
 def test_output_schema_json_is_draft07_describing_all_properties() -> None:
     with open(OUTPUT_SCHEMA_JSON, encoding="utf-8") as stream:
         output_schema = json.load(stream)
     assert "draft-07" in output_schema["$schema"]
     for name in GUESSIT_SCHEMA:
         assert name in output_schema["properties"], f"JSON schema missing {name}"
+
+
+def test_json_schema_tells_the_form_of_a_language_and_of_a_country() -> None:
+    description = api.json_schema()["definitions"]["Language"]["description"]
+    values = [babelfish.Language("fra"), babelfish.Country("FR")]
+    names = ", ".join(json.loads(json.dumps(values, cls=GuessitEncoder)))
+    codes = ", ".join(yaml.safe_load(yaml.dump(values, Dumper=CustomDumper)))
+    assert f"JSON output gives its name ({names})" in description
+    assert f"YAML output its code ({codes})" in description
 
 
 def test_guessit_schema_constant_is_deprecated() -> None:

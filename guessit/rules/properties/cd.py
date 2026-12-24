@@ -13,7 +13,7 @@ from rebulk.remodule import re
 from ...config import load_config_patterns
 from ..common import dash
 from ..common.keys import CD, CD_COUNT
-from ..common.pattern import is_disabled
+from ..common.pattern import is_disabled_with
 
 
 def cd(config: dict[str, Any]) -> Rebulk:
@@ -25,7 +25,7 @@ def cd(config: dict[str, Any]) -> Rebulk:
     :return: Created Rebulk object
     :rtype: Rebulk
     """
-    rebulk = Rebulk(disabled=lambda context: is_disabled(context, "cd"))
+    rebulk = Rebulk(disabled=lambda context: is_disabled_with(context, "cd", "cd_count"))
     rebulk = rebulk.regex_defaults(flags=re.IGNORECASE, abbreviations=[dash])
     rebulk.declare_keys(CD, CD_COUNT)
 

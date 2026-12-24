@@ -31,12 +31,14 @@ def country(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "country"))
     rebulk = rebulk.defaults(name="country")
 
+    converter = GuessitCountryConverter(config["synonyms"])
+
     def find_countries(string: str, context: dict[str, Any] | None = None) -> Iterator[tuple[int, int, dict[str, Any]]]:
         """
         Find countries in given string.
         """
         allowed_countries = context.get("allowed_countries") if context else None
-        return CountryFinder(allowed_countries, common_words).find(string)
+        return CountryFinder(allowed_countries, common_words, converter).find(string)
 
     rebulk.functional(
         find_countries,
@@ -50,7 +52,8 @@ def country(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
         disabled=lambda context: not context.get("allowed_countries"),
     )
 
-    babelfish.country_converters["guessit"] = GuessitCountryConverter(config["synonyms"])
+    # Only for callers of babelfish.Country.fromguessit: the registry is shared by every configuration.
+    babelfish.country_converters["guessit"] = converter
 
     return rebulk
 
@@ -101,9 +104,12 @@ class GuessitCountryConverter(babelfish.CountryReverseConverter):  # type: ignor
 class CountryFinder:
     """Helper class to search and return country matches."""
 
-    def __init__(self, allowed_countries: Iterable[str] | None, common_words: frozenset[str]) -> None:
+    def __init__(
+        self, allowed_countries: Iterable[str] | None, common_words: frozenset[str], converter: GuessitCountryConverter
+    ) -> None:
         self.allowed_countries = {country.lower() for country in allowed_countries or []}
         self.common_words = common_words
+        self.converter = converter
 
     def find(self, string: str) -> Iterator[tuple[int, int, dict[str, Any]]]:
         """Return all matches for country."""
@@ -113,7 +119,7 @@ class CountryFinder:
                 continue
 
             try:
-                country_object = babelfish.Country.fromguessit(word)
+                country_object = babelfish.Country(self.converter.reverse(word))
                 if (
                     country_object.name.lower() in self.allowed_countries
                     or country_object.alpha2.lower() in self.allowed_countries

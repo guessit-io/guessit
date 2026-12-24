@@ -29,7 +29,7 @@ def container(config: dict[str, Any]) -> Rebulk:
     rebulk = rebulk.regex_defaults(flags=re.IGNORECASE).string_defaults(ignore_case=True)
     rebulk.defaults(
         name="container",
-        formatter=lambda value: value.strip(seps),
+        formatter=lambda value: value.strip(seps).lower(),
         tags=["extension"],
         conflict_solver=lambda match, other: (
             other
@@ -43,22 +43,28 @@ def container(config: dict[str, Any]) -> Rebulk:
     videos = config["videos"]
     torrent = config["torrent"]
     nzb = config["nzb"]
-    archives = config.get("archives", [])
-    images = config.get("images", [])
+    archives = config["archives"]
+    images = config["images"]
 
-    rebulk.regex(r"\." + build_or_pattern(subtitles) + "$", exts=subtitles, tags=["extension", "subtitle"])
-    rebulk.regex(r"\." + build_or_pattern(info) + "$", exts=info, tags=["extension", "info"])
-    rebulk.regex(r"\." + build_or_pattern(videos) + "$", exts=videos, tags=["extension", "video"])
-    rebulk.regex(r"\." + build_or_pattern(torrent) + "$", exts=torrent, tags=["extension", "torrent"])
-    rebulk.regex(r"\." + build_or_pattern(nzb) + "$", exts=nzb, tags=["extension", "nzb"])
+    def extension(exts: list[str], tag: str, escape: bool = False) -> None:
+        rebulk.regex(
+            r"\." + build_or_pattern(exts, escape=escape) + "$",
+            exts=exts,
+            tags=["extension", tag],
+            properties={"container": [ext.lower() for ext in exts]},
+        )
+
+    extension(subtitles, "subtitle")
+    extension(info, "info")
+    extension(videos, "video")
+    extension(torrent, "torrent")
+    extension(nzb, "nzb")
     if archives:
         # escape=True because of "7z"; split RAR volumes (.r00/.r01/…) handled separately.
-        rebulk.regex(
-            r"\." + build_or_pattern(archives, escape=True) + "$", exts=archives, tags=["extension", "archive"]
-        )
+        extension(archives, "archive", escape=True)
         rebulk.regex(r"\.r\d{2}$", tags=["extension", "archive"])
     if images:
-        rebulk.regex(r"\." + build_or_pattern(images, escape=True) + "$", exts=images, tags=["extension", "image"])
+        extension(images, "image", escape=True)
 
     rebulk.defaults(
         clear=True,
@@ -72,9 +78,12 @@ def container(config: dict[str, Any]) -> Rebulk:
         ),
     )
 
-    rebulk.string(*[sub for sub in subtitles if sub not in ("sub", "ass")], tags=["subtitle"])
-    rebulk.string(*videos, tags=["video"])
-    rebulk.string(*torrent, tags=["torrent"])
-    rebulk.string(*nzb, tags=["nzb"])
+    def word(exts: list[str], tag: str) -> None:
+        rebulk.string(*exts, tags=[tag], properties={"container": [ext.lower() for ext in exts]})
+
+    word([sub for sub in subtitles if sub not in ("sub", "ass")], "subtitle")
+    word(videos, "video")
+    word(torrent, "torrent")
+    word(nzb, "nzb")
 
     return rebulk

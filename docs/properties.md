@@ -16,15 +16,21 @@ So, for instance,
 A machine-readable description of every property is available:
 
 -   `guessit.schema(options=None)` — a Python mapping of each property to its type,
-    cardinality and (for closed vocabularies) allowed values, for the effective
-    configuration. (`guessit.GUESSIT_SCHEMA`, the default-configuration snapshot, is
-    deprecated in favour of `schema()`.)
+    cardinality and (for closed vocabularies) allowed values. Without options, it
+    describes the default configuration and reads no configuration file. With options,
+    even an empty dict, it describes the effective configuration: `schema({})` is the
+    one in use, configuration files included. (`guessit.GUESSIT_SCHEMA`, the
+    default-configuration snapshot, is deprecated in favour of `schema()`.)
 -   `guessit.json_schema(options=None)` — the same information as a
-    [JSON Schema](https://json-schema.org/) (draft-07) describing guessit's output.
-    The default-configuration snapshot is shipped as `guessit/data/output-schema.json`.
+    [JSON Schema](https://json-schema.org/) (draft-07) describing guessit's output,
+    for the same configuration. The default-configuration snapshot is shipped as
+    `guessit/data/output-schema.json`.
 
 The frozen defaults are generated from the rules by `scripts/gen_schema.py`; a test
-fails if they drift. The list below is the human-friendly counterpart.
+fails if they drift. `screen_size` and `container` have no list of allowed values there:
+guessit returns any `<width>x<height>` and any split volume extension (`.r01`), and
+`guessit.properties()` lists the values it knows. The list below is the human-friendly
+counterpart.
 
 Main properties
 ---------------
@@ -46,7 +52,7 @@ Main properties
 
     Container of the file.
 
-    -   video / subtitle / info / torrent / nzb: `3g2`, `3gp`, `3gp2`, `asf`, `ass`, `avi`, `divx`, `flv`, `idx`, `iso`, `m4v`, `mk2`, `mk3d`, `mkv`, `mka`, `mov`, `mp4`, `mp4a`, `mpeg`, `mpg`, `nfo`, `nzb`, `ogg`, `ogm`, `ogv`, `qt`, `ra`, `ram`, `rm`, `srt`, `ssa`, `sub`, `torrent`, `ts`, `vob`, `wav`, `webm`, `wma`, `wmv`
+    -   video / subtitle / info / torrent / nzb: `3g2`, `3gp`, `3gp2`, `asf`, `ass`, `avi`, `divx`, `flv`, `idx`, `iso`, `m2ts`, `m4v`, `mk2`, `mk3d`, `mkv`, `mka`, `mov`, `mp4`, `mp4a`, `mpeg`, `mpg`, `nfo`, `nzb`, `ogg`, `ogm`, `ogv`, `qt`, `ra`, `ram`, `rm`, `srt`, `ssa`, `strm`, `sub`, `torrent`, `ts`, `vob`, `vtt`, `wav`, `webm`, `wma`, `wmv`
     -   archive (incl. split `.rNN` volumes): `rar`, `zip`, `7z`, `tar`, `gz`, `bz2`, `tgz`, `ace`, `arj`, `cbr`, `cbz`, `cb7`
     -   image: `jpg`, `jpeg`, `png`, `gif`, `bmp`, `tbn`, `webp`
 -   **mimetype**
@@ -225,6 +231,10 @@ Audio properties
 
 Localization properties
 -----------------------
+
+In Python, these values are [babelfish](https://github.com/Diaoul/babelfish) objects.
+The JSON output of the command line gives their name (`French`, `FRANCE`), and its YAML
+output their code (`fr`, `FR`).
 
 -   **country**
 

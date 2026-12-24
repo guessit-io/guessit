@@ -5,113 +5,17 @@ parse numeral from various formats
 
 from __future__ import annotations
 
+from typing import Any
+
 from rebulk.remodule import re
+
+from ...options import ConfigurationException
+from ...reutils import build_or_pattern
+from . import seps_no_fs
 
 digital_numeral = r"\d{1,4}"
 
 roman_numeral = r"(?=[MCDLXVI]+)M{0,4}(?:CM|CD|D?C{0,3})(?:XC|XL|L?X{0,3})(?:IX|IV|V?I{0,3})"
-
-english_word_numeral_list = [
-    "zero",
-    "one",
-    "two",
-    "three",
-    "four",
-    "five",
-    "six",
-    "seven",
-    "eight",
-    "nine",
-    "ten",
-    "eleven",
-    "twelve",
-    "thirteen",
-    "fourteen",
-    "fifteen",
-    "sixteen",
-    "seventeen",
-    "eighteen",
-    "nineteen",
-    "twenty",
-]
-
-french_word_numeral_list = [
-    "zéro",
-    "un",
-    "deux",
-    "trois",
-    "quatre",
-    "cinq",
-    "six",
-    "sept",
-    "huit",
-    "neuf",
-    "dix",
-    "onze",
-    "douze",
-    "treize",
-    "quatorze",
-    "quinze",
-    "seize",
-    "dix-sept",
-    "dix-huit",
-    "dix-neuf",
-    "vingt",
-]
-
-french_alt_word_numeral_list = [
-    "zero",
-    "une",
-    "deux",
-    "trois",
-    "quatre",
-    "cinq",
-    "six",
-    "sept",
-    "huit",
-    "neuf",
-    "dix",
-    "onze",
-    "douze",
-    "treize",
-    "quatorze",
-    "quinze",
-    "seize",
-    "dixsept",
-    "dixhuit",
-    "dixneuf",
-    "vingt",
-]
-
-
-def __build_word_numeral(*args: list[str]) -> str:
-    """
-    Build word numeral regexp from list.
-
-    :param args:
-    :type args:
-    :param kwargs:
-    :type kwargs:
-    :return:
-    :rtype:
-    """
-    # Initialise to "" rather than None: Nuitka miscompiles the None branch here
-    # (Nuitka#2101), and an empty string keeps the same first-iteration behaviour.
-    re_ = ""
-    for word_list in args:
-        for word in word_list:
-            if not re_:
-                re_ = r"(?:(?=\w+)"
-            else:
-                re_ += "|"
-            re_ += word
-    re_ += ")"
-    return re_
-
-
-word_numeral = __build_word_numeral(english_word_numeral_list, french_word_numeral_list, french_alt_word_numeral_list)
-
-numeral = "(?:" + digital_numeral + "|" + roman_numeral + "|" + word_numeral + ")"
 
 _roman_numeral_map = (
     ("M", 1000),
@@ -129,10 +33,18 @@ _roman_numeral_map = (
     ("I", 1),
 )
 
-__romanNumeralPattern = re.compile("^" + roman_numeral + "$")
+_roman_numeral_re = re.compile("^" + roman_numeral + "$")
+
+_clean_re = re.compile(r"[^\d]*(\d+)[^\d]*")
+
+_CJK_TEN = 10
+
+# The dash is not written as such, or it would be read as an abbreviation of the patterns.
+_ANY_SEPS = "[" + re.escape(seps_no_fs).replace(r"\-", r"\x2d") + "]+"
+_SEPS_RE = re.compile(_ANY_SEPS)
 
 
-def __parse_roman(value: str) -> int:
+def _parse_roman(value: str) -> int:
     """
     convert Roman numeral to integer
 
@@ -141,7 +53,7 @@ def __parse_roman(value: str) -> int:
     :return:
     :rtype:
     """
-    if not __romanNumeralPattern.search(value):
+    if not _roman_numeral_re.search(value):
         raise ValueError(f"Invalid Roman numeral: {value}")
 
     result = 0
@@ -153,79 +65,86 @@ def __parse_roman(value: str) -> int:
     return result
 
 
-def __parse_word(value: str) -> int:
-    """
-    Convert Word numeral to integer
+def _numbers_by_word(name: str, config: dict[Any, Any]) -> dict[str, int]:
+    """Map each word of a configuration mapping, from a number to its words, to that number."""
+    numbers: dict[str, int] = {}
+    for number, words in config.items():
+        if not re.fullmatch(r"\d+", str(number)):
+            raise ConfigurationException(f"Configuration of numerals has an invalid number in {name}: {number!r}.")
+        for word in words if isinstance(words, list) else [words]:
+            if word:
+                numbers.setdefault(_normalize(word), int(number))
+    return numbers
 
-    :param value: Value to parse
-    :type value: string
-    :return:
-    :rtype:
+
+def _normalize(word: str) -> str:
+    """Give a number of several words the same spelling whatever its separators and its case."""
+    normalized: str = _SEPS_RE.sub(" ", word.strip(seps_no_fs)).lower()
+    return normalized
+
+
+def _word_pattern(word: str) -> str:
+    """The pattern of a normalized word, whose separators may be any others."""
+    pattern: str = _ANY_SEPS.join(re.escape(part) for part in word.split())
+    return pattern
+
+
+class Numerals:
     """
-    for word_list in [english_word_numeral_list, french_word_numeral_list, french_alt_word_numeral_list]:
+    The numbers written in digits, in Roman numerals or in words, with the words of a configuration.
+    """
+
+    def __init__(self, config: dict[str, Any]) -> None:
+        self._words = _numbers_by_word("words", config["words"])
+        self.pattern = build_or_pattern([digital_numeral, roman_numeral, *map(_word_pattern, self._words)])
+
+    def parse(self, value: str) -> int:
+        """
+        Parse a numeric value into integer.
+
+        :param value: Value to parse. Can be an integer, roman numeral or word.
+        :type value: string
+        :return: Numeric value
+        :rtype: int
+        """
+        digits = _clean_re.match(value)
+        if digits:
+            return int(digits.group(1))
         try:
-            return word_list.index(value.lower())
+            return _parse_roman(value.strip().upper())
         except ValueError:
-            pass
-    raise ValueError  # pragma: no cover
+            number = self._words.get(_normalize(value))
+        if number is None:
+            raise ValueError("Invalid numeral: " + value)
+        return number
 
 
-_clean_re = re.compile(r"[^\d]*(\d+)[^\d]*")
-
-
-def parse_numeral(
-    value: str,
-    int_enabled: bool = True,
-    roman_enabled: bool = True,
-    word_enabled: bool = True,
-    clean: bool = True,
-) -> int:
+class CjkNumerals:
     """
-    Parse a numeric value into integer.
-
-    :param value: Value to parse. Can be an integer, roman numeral or word.
-    :type value: string
-    :param int_enabled:
-    :type int_enabled:
-    :param roman_enabled:
-    :type roman_enabled:
-    :param word_enabled:
-    :type word_enabled:
-    :param clean:
-    :type clean:
-    :return: Numeric value, or None if value can't be parsed
-    :rtype: int
+    The numbers up to 99 written in ASCII digits or in Han numerals (二 -> 2, 十一 -> 11, 二十三 -> 23), with the
+    glyphs of a configuration.
     """
-    if int_enabled:
-        try:
-            if clean:
-                match = _clean_re.match(value)
-                if match:
-                    clean_value = match.group(1)
-                    return int(clean_value)
+
+    def __init__(self, config: dict[str, Any]) -> None:
+        numbers = _numbers_by_word("cjk", config["cjk"])
+        for number in numbers.values():
+            if number > _CJK_TEN:
+                raise ConfigurationException(
+                    f"Configuration of numerals has an invalid number in cjk: {number!r}. Expected 0 to {_CJK_TEN}."
+                )
+        self._digits = {glyph: number for glyph, number in numbers.items() if number < _CJK_TEN}
+        ten = build_or_pattern([glyph for glyph, number in numbers.items() if number == _CJK_TEN], escape=True)
+        any_digit = build_or_pattern(self._digits, escape=True)
+        ones = build_or_pattern([glyph for glyph, number in self._digits.items() if number], escape=True)
+        self.pattern = rf"(?:\d{{1,4}}|{ones}?{ten}{ones}?|{any_digit})"
+        self._tens_re = re.compile(rf"(?P<tens>{ones}?){ten}(?P<ones>{ones}?)", re.IGNORECASE)
+
+    def parse(self, value: str) -> int:
+        """Parse a season/episode number written as ASCII digits or CJK numerals."""
+        if value.isdigit():
             return int(value)
-        except ValueError:
-            pass
-    if roman_enabled:
-        try:
-            if clean:
-                for word in value.split():
-                    try:
-                        return __parse_roman(word.upper())
-                    except ValueError:
-                        pass
-            return __parse_roman(value)
-        except ValueError:
-            pass
-    if word_enabled:
-        try:
-            if clean:
-                for word in value.split():
-                    try:
-                        return __parse_word(word)
-                    except ValueError:  # pragma: no cover
-                        pass
-            return __parse_word(value)  # pragma: no cover
-        except ValueError:  # pragma: no cover
-            pass
-    raise ValueError("Invalid numeral: " + value)  # pragma: no cover
+        tens = self._tens_re.fullmatch(value)
+        if tens:
+            before, after = tens.group("tens").lower(), tens.group("ones").lower()
+            return self._digits.get(before, 1) * _CJK_TEN + self._digits.get(after, 0)
+        return self._digits[value.lower()]

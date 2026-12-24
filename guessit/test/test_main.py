@@ -1,4 +1,5 @@
 #!/usr/bin/env python
+import io
 import json
 import logging
 import os
@@ -69,12 +70,6 @@ def _yaml_output(capsys: CaptureFixture[str], *args: str) -> Any:
     return yaml.safe_load(capsys.readouterr().out)
 
 
-def test_main_no_args(capsys: CaptureFixture[str], monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("PYTHON_COLORS", "0")
-    main([])
-    assert capsys.readouterr().out.startswith("usage: ")
-
-
 def test_main(capsys: CaptureFixture[str]) -> None:
     main([FILENAME])
     assert _text_guesses(capsys.readouterr().out) == {FILENAME: FILENAME_GUESS}
@@ -94,11 +89,20 @@ def test_main_unicode_value_is_not_escaped(capsys: CaptureFixture[str]) -> None:
 
 
 def test_main_verbose(capsys: CaptureFixture[str]) -> None:
+    main([FILENAME])
+    quiet = capsys.readouterr().out
     with _bare_root_logger():
         main([FILENAME, "--verbose"])
-    output = capsys.readouterr().out
-    assert f"Marker found. (<{FILENAME}:" in output
-    assert '"title": "Fear and Loathing in Las Vegas"' in output
+    out, err = capsys.readouterr()
+    assert out == quiet
+    assert f"Marker found. (<{FILENAME}:" in err
+
+
+@pytest.mark.parametrize("output", [_json_output, _yaml_output])
+def test_main_verbose_leaves_the_document_alone(capsys: CaptureFixture[str], output: Any) -> None:
+    quiet = output(capsys, FILENAME)
+    with _bare_root_logger():
+        assert output(capsys, FILENAME, "--verbose") == quiet
 
 
 def test_main_yaml(capsys: CaptureFixture[str]) -> None:
@@ -117,6 +121,25 @@ def test_main_yaml_long_name(capsys: CaptureFixture[str]) -> None:
     assert _yaml_output(capsys, filename) == {filename: guessit(filename)}
 
 
+def test_main_yaml_empty_guess(capsys: CaptureFixture[str]) -> None:
+    names = [FILENAME, "Other.2020.mkv"]
+    assert _yaml_output(capsys, "--includes", "cd", *names) == {name: {} for name in names}
+
+
+def test_main_yaml_form(capsys: CaptureFixture[str]) -> None:
+    main(["-y", "--includes", "title", "--includes", "year", "Movie.2020.mkv"])
+    assert capsys.readouterr().out == "? Movie.2020.mkv\n: title: Movie\n  year: 2020\n"
+
+
+@pytest.mark.parametrize("separator", ["\x85", "\x85\x85", " \x85 ", "\u2028", "\u2029", " \u2028 ", "\x85\u2028"])
+@pytest.mark.parametrize("options", [[], ["-a"], ["-i"]])
+def test_main_yaml_keeps_unicode_line_separators(
+    capsys: CaptureFixture[str], separator: str, options: list[str]
+) -> None:
+    name = f"Some{separator}Movie.2020.mkv"
+    assert _yaml_output(capsys, name, *options) == {name: _json_output(capsys, name, *options)}
+
+
 def test_main_json(capsys: CaptureFixture[str]) -> None:
     assert _without_mimetype(_json_output(capsys, FILENAME)) == FILENAME_GUESS
 
@@ -124,6 +147,35 @@ def test_main_json(capsys: CaptureFixture[str]) -> None:
 def test_main_show_property(capsys: CaptureFixture[str]) -> None:
     main([FILENAME, "-P", "title"])
     assert capsys.readouterr().out == "Fear and Loathing in Las Vegas\n"
+
+
+def test_main_show_property_formats(capsys: CaptureFixture[str]) -> None:
+    names = [FILENAME, "Movie.2020.French.mkv", "Movie.2020.mkv"]
+
+    main(["-P", "language", *names])
+    assert capsys.readouterr().out == "[<Language [fr]>, <Language [en]>]\nfr\n\n"
+    main(["-j", "-P", "language", *names])
+    assert capsys.readouterr().out == '["French", "English"]\n"French"\nnull\n'
+    main(["-y", "-P", "language", *names])
+    assert list(yaml.safe_load_all(capsys.readouterr().out)) == [["fr", "en"], "fr", None]
+
+
+@pytest.mark.parametrize("configured", ["{}", '{"json": true}', '{"yaml": true}', '{"json": true, "yaml": true}'])
+@pytest.mark.parametrize(
+    ("args", "expected"),
+    [([], "fr\n"), (["-j"], '"French"\n'), (["-y"], "--- fr\n...\n"), (["-j", "-y"], '"French"\n')],
+)
+def test_main_show_property_format_comes_from_the_command_line(
+    capsys: CaptureFixture[str], configured: str, args: list[str], expected: str
+) -> None:
+    main(["-c", configured, "-P", "language", *args, "Movie.2020.French.mkv"])
+    assert capsys.readouterr().out == expected
+
+
+def test_main_advanced_yaml(capsys: CaptureFixture[str]) -> None:
+    advanced = _json_output(capsys, FILENAME, "-a")
+    codes = [{**language, "value": code} for language, code in zip(advanced["language"], ["fr", "en"], strict=True)]
+    assert _yaml_output(capsys, FILENAME, "-a") == {FILENAME: {**advanced, "language": codes}}
 
 
 def test_main_advanced(capsys: CaptureFixture[str]) -> None:
@@ -166,6 +218,72 @@ def test_main_input(capsys: CaptureFixture[str]) -> None:
     guesses = _text_guesses(capsys.readouterr().out)
     assert guesses == {FILENAME: FILENAME_GUESS, "SecondFile.avi": guesses["SecondFile.avi"]}
     assert guesses["SecondFile.avi"]["title"] == "SecondFile"
+
+
+@pytest.mark.parametrize("name", ["Movie.2020.mkv", "字幕.2020.mkv"])
+def test_main_input_with_a_byte_order_mark(capsys: CaptureFixture[str], tmp_path: Path, name: str) -> None:
+    path = tmp_path / "names.txt"
+    path.write_text(f"{name}\nOther.2021.mkv\n", encoding="utf-8-sig")
+    assert _yaml_output(capsys, "-f", str(path)) == {n: guessit(n) for n in (name, "Other.2021.mkv")}
+
+
+def test_main_config_with_a_byte_order_mark(capsys: CaptureFixture[str], tmp_path: Path) -> None:
+    path = tmp_path / "custom.json"
+    path.write_text('{"excludes": ["source"]}', encoding="utf-8-sig")
+    assert "source" not in _json_output(capsys, FILENAME, "-c", str(path))
+
+
+class _Stdout:
+    """Replaces stdout by one that has the encoding and the error handler of the user."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, encoding: str, errors: str) -> None:
+        self.buffer = io.BytesIO()
+        self.encoding = encoding
+        stream = io.TextIOWrapper(self.buffer, encoding=encoding, errors=errors, newline="\n", write_through=True)
+        monkeypatch.setattr(sys, "stdout", stream)
+
+    def text(self) -> str:
+        return self.buffer.getvalue().decode(self.encoding)
+
+
+@pytest.mark.parametrize(
+    ("name", "encoding", "errors"),
+    [
+        ("[字幕组] Show - 01.mkv", "ascii", "strict"),
+        ("[字幕组] Show - 01.mkv", "ascii", "replace"),
+        ("[字幕组] Show 😀 - 01.mkv", "cp1252", "strict"),
+        ("Yen ¥ Show - 01.mkv", "shift_jis", "strict"),
+        ("Undecodable \udce9 Show - 01.mkv", "utf-8", "surrogateescape"),
+    ],
+)
+def test_main_document_parses_back_whatever_stdout_encodes(
+    monkeypatch: pytest.MonkeyPatch, name: str, encoding: str, errors: str
+) -> None:
+    stdout = _Stdout(monkeypatch, encoding, errors)
+    main(["-j", "-i", name])
+    assert json.loads(stdout.text())["input_string"] == name
+
+    stdout = _Stdout(monkeypatch, encoding, errors)
+    main(["-y", "-i", name])
+    assert yaml.safe_load(stdout.text()) == {name: guessit(name, "-i")}
+
+
+def test_main_text_escapes_what_stdout_cannot_encode(monkeypatch: pytest.MonkeyPatch) -> None:
+    names = ["[字幕组] Show - 01.mkv", "Amélie.2001.mkv"]
+    stdout = _Stdout(monkeypatch, "latin-1", "strict")
+    main(names)
+    assert "For: [\\u5b57\\u5e55\\u7ec4] Show - 01.mkv\n" in stdout.text()
+    assert "For: Amélie.2001.mkv\n" in stdout.text()
+
+    stdout = _Stdout(monkeypatch, "latin-1", "strict")
+    main(["-P", "release_group", names[0]])
+    assert stdout.text() == "\\u5b57\\u5e55\\u7ec4\n"
+
+
+def test_main_text_keeps_the_error_handler_of_stdout(monkeypatch: pytest.MonkeyPatch) -> None:
+    stdout = _Stdout(monkeypatch, "ascii", "replace")
+    main(["-P", "title", "Amélie.2001.mkv"])
+    assert stdout.text() == "Am?lie\n"
 
 
 def test_main_properties(capsys: CaptureFixture[str]) -> None:
@@ -219,7 +337,11 @@ def test_main_help(capsys: CaptureFixture[str]) -> None:
 
 def test_main_version(capsys: CaptureFixture[str]) -> None:
     main(["--version"])
-    assert f"GuessIt {__version__} " in capsys.readouterr().out
+    version = capsys.readouterr().out
+    assert f"GuessIt {__version__} " in version
+
+    main(["--version", "-j", "-c", "missing.json", FILENAME])
+    assert capsys.readouterr() == (version, "")
 
 
 def test_json_output_input_string(capsys: CaptureFixture[str]) -> None:

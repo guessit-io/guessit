@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 def build_or_pattern(patterns: Iterable[str], name: str | None = None, escape: bool = False) -> str:
     """
-    Build a or pattern string from a list of possible patterns
+    Build a or pattern string from a list of possible patterns. It matches nothing when the list is empty.
 
     :param patterns:
     :type patterns:
@@ -37,5 +37,7 @@ def build_or_pattern(patterns: Iterable[str], name: str | None = None, escape: b
         else:
             or_pattern.append("|")
         or_pattern.append(f"(?:{re.escape(pattern)})" if escape else pattern)
+    if not or_pattern:
+        return f"(?P<{name}>(?!))" if name else "(?:(?!))"
     or_pattern.append(")")
     return "".join(or_pattern)

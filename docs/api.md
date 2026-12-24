@@ -16,10 +16,16 @@ $ guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
 
 Useful flags:
 
-- `--json` / `-j`, `--yaml` / `-y` — structured output.
+- `--json` / `-j`, `--yaml` / `-y` — structured output. `--yaml` needs PyYAML:
+  `pip install "guessit[yaml]"`.
 - `--advanced` / `-a` — include each match's raw span and position.
-- `--show-property <name>` / `-P` — print a single property value.
-- `--input-file <path>` / `-f` — read filenames from a UTF-8 text file.
+- `--show-property <name>` / `-P` — print a single property value, as JSON or
+  YAML when `--json` or `--yaml` is given on the command line: `null` when the
+  property is not found.
+- `--input-file <path>` / `-f` — read filenames from a UTF-8 text file, with or
+  without a byte order mark.
+- `--verbose` / `-v` — print debug output on stderr.
+- `--version` — print the version, without guessing anything.
 - `--properties` / `-p`, `--values` / `-V` — list what GuessIt can detect (see
   [Discovering properties and values](#discovering-properties-and-values)).
 - `--schema`, `--json-schema` — print the property schema, or its
@@ -27,6 +33,27 @@ Useful flags:
   configuration. Both honour `--json` / `--yaml` and reflect `--config`.
 
 Run `guessit --help` for the complete list.
+
+`--json` prints one document per line, one for each name. `--yaml` prints a mapping
+of each name to its guess, or one document per name with `--show-property`. Logs,
+warnings and errors go to stderr.
+
+A language or a country is written as its name in JSON (`French`, `FRANCE`), and as
+its code in YAML (`fr`, `FR`). `--show-property` without a format gives the code of a
+single language: use it with `--json` or `--yaml` to read several. A name leaves out what
+a code can add: `pt-BR` is `Portuguese` in JSON.
+
+Characters that the encoding of stdout does not have are escaped in JSON and YAML, which
+hold the same values once parsed. The other formats escape them too, unless stdout has an
+error handler that replaces them.
+
+The exit code tells what happened, and the reason is written on stderr:
+
+| Code | Meaning |
+| ---- | ------- |
+| 0    | every name was guessed, or the information asked was printed |
+| 1    | at least one name could not be guessed; the others were |
+| 2    | a mistake in the command: an invalid option, a configuration or input file that is missing or malformed, PyYAML missing for `--yaml`, or nothing to guess |
 
 ## Python API
 
@@ -63,6 +90,30 @@ Options coming from configuration files are merged with the ones passed here;
 see [Configuration](configuration.md) for the merge rules and the `pristine`
 override.
 
+An option that takes several values also accepts a single string, as one value:
+`{'expected_title': 'The 100'}` is `{'expected_title': ['The 100']}`. An empty
+string is no value.
+
+A mistake in the options raises `guessit.ConfigurationException`, whose message
+names the option and the value: an unknown flag, a `type` other than `movie` or
+`episode`, a value of the wrong kind, or a property name that
+[`properties()`](#discovering-properties-and-values) does not list. `--help` is for the command
+line only, and is an unknown flag here. A configuration file that is missing or
+malformed raises it too, and the message names the file. The command line prints
+the message on one line and exits with code 2.
+
+```python
+>>> guessit('Movie.2020.1080p.mkv', {'excludes': ['sesaon']})
+Traceback (most recent call last):
+    ...
+guessit.options.ConfigurationException: Option excludes names an unknown property: 'sesaon'
+
+```
+
+A name in bytes that is not ASCII raises `ValueError`. Any other failure raises
+`guessit.GuessitException`: an internal error, whose message is a report to send with
+[an issue](https://github.com/guessit-io/guessit/issues).
+
 ### `GuessItApi`
 
 `guessit()` delegates to a shared default instance. Building your own instance
@@ -93,9 +144,11 @@ Several mechanisms expose what GuessIt can emit:
 - `properties(options=None)` — a dict mapping every property to the list of
   values it can produce (empty list for free-form values).
 - `schema(options=None)` — a mapping of each property to its type, cardinality
-  and (for closed vocabularies) allowed values.
+  and (for closed vocabularies) allowed values. Without options, it describes the
+  default configuration and reads no configuration file; with options, even an empty
+  dict, it describes the effective configuration.
 - `json_schema(options=None)` — the same information as a
-  [JSON Schema](https://json-schema.org/) (draft-07).
+  [JSON Schema](https://json-schema.org/) (draft-07), for the same configuration.
 - `guessit.GUESSIT_SCHEMA` — **deprecated** (removed in a future major release;
   use `schema()`): the frozen schema for the default configuration, i.e. what
   `schema()` returns with no options. `guessit/data/output-schema.json` is its
@@ -115,14 +168,18 @@ True
 
 `schema()` and `json_schema()` are **configuration-aware**: a property's type and
 cardinality are configuration invariants (taken from the frozen `GUESSIT_SCHEMA`),
-but the closed-vocabulary enums reflect the configuration you pass, so a custom
-`advanced_config` value shows up in the returned schema:
+but the closed-vocabulary enums hold the default values plus those of the effective
+configuration, so a custom `advanced_config` value shows up in the returned schema.
+`schema({})` describes the configuration in use: your configuration files are read.
+`schema()`, without options, always describes the default one:
 
 ```python
 >>> from guessit import schema
 >>> options = {'advanced_config': {'streaming_service': {'MyOwnTV': 'myowntv'}}}
 >>> 'MyOwnTV' in schema(options)['streaming_service']['enum']
 True
+>>> 'MyOwnTV' in schema()['streaming_service']['enum']
+False
 
 ```
 
@@ -175,7 +232,62 @@ can be repeated on the command line and are lists in the dict form.
 - **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — restrict the
   recognised languages / countries (see [Languages](languages.md)).
 - **`includes`** / **`excludes`** — restrict detection to, or skip, the named
-  properties.
+  properties (see [Including and excluding properties](#including-and-excluding-properties)).
+
+### Including and excluding properties
+
+The result never holds a property that `excludes` names, nor, when `includes` is
+given, one it does not name:
+
+```python
+>>> dict(guessit('Movie.2020.tmdbid-1234.mkv', {'includes': ['tmdb_id']}))
+{'tmdb_id': 1234}
+
+```
+
+The text of a property that is not detected goes back to the others: a title can
+take it.
+
+Some properties are read together or deduced from one another. Include them
+together, as one alone gives nothing or can read the wrong number:
+
+```python
+>>> dict(guessit('Show.S02E05.mkv', {'includes': ['episode']}))
+{}
+>>> dict(guessit('Show.S02E05.mkv', {'includes': ['season', 'episode']}))
+{'season': 2, 'episode': 5}
+
+```
+
+| To get | Also include |
+| --- | --- |
+| `season`, `episode` | each other, when one marker holds both (`S02E05`, `2x05`) |
+| `season` | `year` and `episode`, when the year stands for it (`Show.2020.E05`) |
+| `year` | `season` and `episode`, when the season stands for it (`S2020E05`) |
+| `disc` | `season` and `episode` (`S01D02`) |
+| `absolute_episode` | `episode`, and `season` when one marker holds both |
+| `episode_count`, `season_count` | `episode` or `season`, the one that is counted |
+| `version` | the `episode` or the `other` it is glued to (`E05v2`, `ED2v2`), with what that one needs |
+| `credits_number` | `other` |
+| `bonus_title`, `film_title` | `bonus`, `film` |
+| `alternative_title` | `title` |
+| `aspect_ratio` | `screen_size` |
+| `frame_rate` | `screen_size`, when glued to it (`1080p25`) |
+| `video_profile`, `color_depth` | `video_codec`, when read next to it (`h265-HP`, `hevc10`) |
+| `audio_profile` | `audio_codec` |
+| `audio_codec`, `audio_channels` | each other, when glued (`DD5.1`) |
+| `video_bit_rate` | `audio_bit_rate`, the `source`, `screen_size` or `video_codec` before it (`1080p.20Mbps`) and the `audio_codec` that can follow |
+| `streaming_service` | the `source` next to it (`NF.WEBRip`) |
+| `other` | `source`, when the source holds it (`DVDRip`); `title` and `container` for an artwork (`poster.jpg`) |
+
+The table gives the usual cases. More generally, a value glued to another one may
+need it (`WEB-DLx264`), and a few words only count next to a detected property:
+`PROPER` gives a `proper_count` with `year` included in `Movie.2020.PROPER.mkv`,
+while `REPACK` does alone. `episode_title` and `release_group` are found by their
+position, and `type` is deduced from the other properties. When in doubt, exclude
+what you do not want rather than including what you want.
+
+An excluded property takes with it those that can only be read or deduced from it.
 
 ### Output shaping
 

@@ -15,7 +15,8 @@ from .common import seps_no_groups
 from .common.comparators import marker_sorted, marker_weight
 from .common.date import valid_year
 from .common.formatters import cleanup
-from .common.priorities import CONFLICT_SOLVER, POST_PROCESSING
+from .common.pattern import is_disabled
+from .common.priorities import CONFLICT_SOLVER, POST_PROCESSING, RESULT_FILTER
 from .common.words import iter_words
 
 if TYPE_CHECKING:
@@ -308,6 +309,24 @@ class StripSeparators(CustomRule):
                     match.raw_end -= 1
 
 
+class RemoveDisabledProperties(Rule):
+    """
+    Remove the matches of the properties that ``includes`` and ``excludes`` leave out of the result.
+
+    A property can be matched by the pattern of another one ("DVDRip" gives a source and an ``other``) or
+    deduced from it, so switching off its own patterns is not enough.
+    """
+
+    priority = RESULT_FILTER
+    consequence = RemoveMatch
+
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return bool(context and (context.get("includes") or context.get("excludes")))
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        return [match for match in matches if is_disabled(context, match.name or "")]
+
+
 def processors(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
     """
     Builder for rebulk object.
@@ -332,4 +351,5 @@ def processors(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
         YearSeason,
         Processors,
         StripSeparators,
+        RemoveDisabledProperties,
     )

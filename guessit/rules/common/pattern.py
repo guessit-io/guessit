@@ -30,3 +30,15 @@ def is_disabled(context: dict[str, Any] | None, name: str) -> bool:
     if includes:
         return name not in includes
     return False
+
+
+def is_disabled_with(context: dict[str, Any] | None, name: str, count: str) -> bool:
+    """Whether the patterns of a property that also give its count are disabled.
+
+    Including the count alone keeps them, while excluding the property disables them: its text and its count
+    go together.
+    """
+    if not is_disabled(context, name):
+        return False
+    excludes = context.get("excludes") if context else None
+    return bool(excludes and name in excludes) or is_disabled(context, count)

@@ -68,5 +68,10 @@ TITLE_FALLBACK: Final = -48
 
 #: Adds, merges and cleans up the matches of the result, then deduces the type and the mimetype.
 #: Before: every property is found.
-#: After: nothing, the matches are the result.
+#: After: the filter of the result, which only sees final names.
 POST_PROCESSING: Final = POST_PROCESS
+
+#: Removes the matches whose property the ``includes`` and ``excludes`` options leave out.
+#: Before: every match is added and renamed, and the type is deduced from all of them.
+#: After: nothing, the matches are the result. A rule that adds or renames a match must run earlier.
+RESULT_FILTER: Final = POST_PROCESS - 1

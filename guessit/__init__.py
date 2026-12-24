@@ -8,7 +8,7 @@ from typing import Any
 
 from . import monkeypatch as _monkeypatch
 from .__version__ import __version__
-from .api import GuessItApi, guessit, json_schema, properties, schema, suggested_expected
+from .api import GuessItApi, GuessitException, guessit, json_schema, properties, schema, suggested_expected
 from .options import ConfigurationException
 from .rules.common.quantity import Size
 
@@ -16,6 +16,7 @@ __all__ = [
     "GUESSIT_SCHEMA",
     "ConfigurationException",
     "GuessItApi",
+    "GuessitException",
     "Size",
     "__version__",
     "guessit",
