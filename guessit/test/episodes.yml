@@ -4729,6 +4729,7 @@
   audio_channels: '5.1'
   video_codec: H.264
   release_group: NTb
+  episode_title: CD-ROM and Hoagie Foil
   uuid: c329b27187d44a94b4a25b21502db552
   container: mkv
   type: episode
