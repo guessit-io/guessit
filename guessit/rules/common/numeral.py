@@ -95,9 +95,10 @@ class Numerals:
     """
 
     def __init__(self, config: dict[str, Any]) -> None:
-        self._words = _numbers_by_word("words", config["words"])
-        longest_first = sorted(self._words, key=len, reverse=True)
-        self.pattern = build_or_pattern([digital_numeral, *map(_word_pattern, longest_first), roman_numeral])
+        numbers = _numbers_by_word("words", config["words"])
+        patterns = {_word_pattern(word): numbers[word] for word in sorted(numbers, key=len, reverse=True)}
+        self.pattern = build_or_pattern([digital_numeral, *patterns, roman_numeral])
+        self._words = [(re.compile(pattern, re.IGNORECASE), number) for pattern, number in patterns.items()]
 
     def parse(self, value: str) -> int:
         """
@@ -111,8 +112,12 @@ class Numerals:
         digits = _clean_re.match(value)
         if digits:
             return int(digits.group(1))
-        number = self._words.get(_normalize(value))
-        return _parse_roman(value.strip().upper()) if number is None else number
+        # As the case is ignored, a Turkish "İ" or dotless "i" can match the "i" of the pattern.
+        dotted = value.replace("İ", "I").replace("\u0131", "i")
+        for word, number in self._words:
+            if word.fullmatch(value) or word.fullmatch(dotted):
+                return number
+        return _parse_roman(dotted.strip().upper())
 
 
 class CjkNumerals:
