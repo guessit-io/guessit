@@ -389,7 +389,7 @@ class GuessItApi:
         Retrieves all matches from string as a dict
 
         The name is matched in Unicode NFC: the strings of the result are in that form, and the positions of the
-        matches are those in ``matches.input_string``.
+        matches are those in their ``input_string``, the name in that form.
 
         :param string: the filename or release name
         :type string: str|Path

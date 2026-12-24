@@ -75,8 +75,8 @@ every property to a list for uniform handling.
 An accented letter can be stored as one character (Unicode NFC) or as a letter
 followed by its accent (NFD), as some macOS tools write file names. Both give the
 same guess, whose values are in NFC: to look for a title inside your own name, put
-that name in NFC first. The positions of the matches are those in the name in NFC,
-`matches.input_string`.
+that name in NFC first. The positions of the matches, given with `advanced`, are
+those in the name in NFC, which is the `input_string` of each match.
 
 ```python
 >>> import unicodedata
@@ -86,6 +86,8 @@ that name in NFC first. The positions of the matches are those in the name in NF
 ('Amélie', <Language [fr]>)
 >>> guess['title'] in name, guess['title'] in unicodedata.normalize('NFC', name)
 (False, True)
+>>> guessit(name, {'advanced': True})['title'].input_string
+'Amélie.2001.Français.mkv'
 
 ```
 
