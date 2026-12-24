@@ -173,7 +173,7 @@ def test_guess_with_several_values_validates(prop: str, name: str, options: Any)
     ("prop", "name", "expected"),
     [
         ("type", "Movie.2010/Show.S01E01.mkv", "episode"),
-        ("mimetype", "Movie.mkv/Movie.avi", "video/x-msvideo"),
+        ("mimetype", "Movie.mkv/Movie.mp4", "video/mp4"),
         ("date", "Show.2010-01-02.2011-03-04.mkv", datetime.date(2010, 1, 2)),
         ("proper_count", "Movie.PROPER.1080p.REAL.REPACK.mkv", 3),
         ("bonus_title", "Movie Title-x01-One.1080p.x02-Two.mkv", "One"),
