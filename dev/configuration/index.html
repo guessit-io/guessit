@@ -691,9 +691,8 @@ the same form:</p>
 </span></code></pre></div>
 <p>Adding a number word — <code>words</code> gives each number the words that stand for it, which
 season, episode and part numbers accept. They are plain words, not regular
-expressions. One that starts with a Roman numeral (<code>drei</code>, for its <code>d</code>) or with another
-of these words is not read yet, see <a href="https://github.com/guessit-io/guessit/issues/1097">#1097</a>. <code>cjk</code> does the same for the numerals from 0 to 10, which make the numbers
-up to 99:</p>
+expressions. A word that is also a Roman numeral, like <code>dix</code>, is read as the word.
+<code>cjk</code> does the same for the numerals from 0 to 10, which make the numbers up to 99:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-5-1"><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;advanced_config&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;numerals&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;words&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;1&#39;</span><span class="p">:</span> <span class="s1">&#39;eins&#39;</span><span class="p">,</span> <span class="s1">&#39;2&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;zwei&#39;</span><span class="p">,</span> <span class="s1">&#39;zwo&#39;</span><span class="p">]}}}}</span>
 </span><span id="__span-5-2"><a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">guessit</span><span class="p">(</span><span class="s1">&#39;Show.Staffel.Zwei.mkv&#39;</span><span class="p">,</span> <span class="n">options</span><span class="p">)[</span><span class="s1">&#39;season&#39;</span><span class="p">]</span>
 </span><span id="__span-5-3"><a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="mi">2</span>

@@ -954,9 +954,8 @@ the same form:
 
 Adding a number word — `words` gives each number the words that stand for it, which
 season, episode and part numbers accept. They are plain words, not regular
-expressions. One that starts with a Roman numeral (`drei`, for its `d`) or with another
-of these words is not read yet, see [#1097][]. `cjk` does the same for the numerals from 0 to 10, which make the numbers
-up to 99:
+expressions. A word that is also a Roman numeral, like `dix`, is read as the word.
+`cjk` does the same for the numerals from 0 to 10, which make the numbers up to 99:
 
 ```python
 >>> options = {'advanced_config': {'numerals': {'words': {'1': 'eins', '2': ['zwei', 'zwo']}}}}
@@ -1059,7 +1058,6 @@ a default section keeps loading; any other expression has to be replaced by
 one of the names above.
 
   [config/options.json]: https://github.com/guessit-io/guessit/blob/main/guessit/config/options.json/
-  [#1097]: https://github.com/guessit-io/guessit/issues/1097
 
 ---
 
