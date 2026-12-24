@@ -170,6 +170,8 @@ True
 cardinality are configuration invariants (taken from the frozen `GUESSIT_SCHEMA`),
 but the closed-vocabulary enums hold the default values plus those of the effective
 configuration, so a custom `advanced_config` value shows up in the returned schema.
+A property accepts one value or a list of values (`array` and `scalar` are both true),
+unless guessit only ever gives a single value for it, as for `type` or `date`.
 `schema({})` describes the configuration in use: your configuration files are read.
 `schema()`, without options, always describes the default one:
 
