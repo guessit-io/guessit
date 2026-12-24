@@ -223,6 +223,7 @@ def episodes(
     episode_max_range = config["episode_max_range"]
     season_max_range = config["season_max_range"]
     max_range_gap = config["max_range_gap"]
+    max_expanded_range = config["max_expanded_range"]
     min_year: int = year_config["min"]
     max_year: int = year_config["max"]
 
@@ -566,8 +567,8 @@ def episodes(
         SeePatternRange([*range_separators, "_"]),
         SeasonWordDashEpisode(range_separators),
         ParenthesizedSeasonRangeAsEpisode,
-        EpisodeNumberSeparatorRange(range_separators),
-        SeasonSeparatorRange(range_separators),
+        EpisodeNumberSeparatorRange(range_separators, max_expanded_range),
+        SeasonSeparatorRange(range_separators, max_expanded_range),
         RemoveWeakIfMovie(episode_words),
         RemoveMisleadingLoneDigitEpisode,
         RemoveWeakIfSxxExx,
@@ -909,9 +910,10 @@ class AbstractSeparatorRange(Rule):
     priority = RANGE_EXPANSION
     consequence = [RemoveMatch, AppendMatch]
 
-    def __init__(self, range_separators: list[str], property_name: str) -> None:
+    def __init__(self, range_separators: list[str], max_expanded_range: int, property_name: str) -> None:
         super().__init__()
         self.range_separators = range_separators
+        self.max_expanded_range = max_expanded_range
         self.property_name = property_name
 
     def _can_start_range(self, match: Match) -> bool:
@@ -922,6 +924,17 @@ class AbstractSeparatorRange(Rule):
         version = matches.previous(separator, lambda m: m.name == "version", 0)
         number: Match | None = matches.previous(version or separator, lambda m: m.name == self.property_name, 0)
         return number
+
+    def _values_between(self, first: Match, last: Match) -> range:
+        """
+        The values a range adds between its ends.
+
+        There are none when the ends are too far apart ("EP01-EP20231105"): the numbers are not a range
+        then, and making a match for each value would hang.
+        """
+        if last.value - first.value > self.max_expanded_range:
+            return range(0)
+        return range(first.value + 1, last.value)
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -934,7 +947,7 @@ class AbstractSeparatorRange(Rule):
 
             if previous_match and next_match and separator.value in self.range_separators:
                 to_remove.append(next_match)
-                for episode_number in range(previous_match.value + 1, next_match.value):
+                for episode_number in self._values_between(previous_match, next_match):
                     match = copy.copy(next_match)
                     match.value = episode_number
                     initiator.children.append(match)
@@ -953,7 +966,7 @@ class AbstractSeparatorRange(Rule):
                     gap = strip(gap)
                 if gap in self.range_separators:
                     initiator = previous_match.initiator
-                    for episode_number in range(previous_match.value + 1, next_match.value):
+                    for episode_number in self._values_between(previous_match, next_match):
                         match = copy.copy(next_match)
                         match.value = episode_number
                         initiator.children.append(match)
@@ -1033,8 +1046,8 @@ class EpisodeNumberSeparatorRange(AbstractSeparatorRange):
     Runs after :class:`SeePatternRange`, which needs the separators this rule removes.
     """
 
-    def __init__(self, range_separators: list[str]) -> None:
-        super().__init__(range_separators, "episode")
+    def __init__(self, range_separators: list[str], max_expanded_range: int) -> None:
+        super().__init__(range_separators, max_expanded_range, "episode")
 
     def _can_start_range(self, match: Match) -> bool:
         return "weak-episode" not in match.tags
@@ -1045,8 +1058,8 @@ class SeasonSeparatorRange(AbstractSeparatorRange):
     Remove separator matches and create matches for season range.
     """
 
-    def __init__(self, range_separators: list[str]) -> None:
-        super().__init__(range_separators, "season")
+    def __init__(self, range_separators: list[str], max_expanded_range: int) -> None:
+        super().__init__(range_separators, max_expanded_range, "season")
 
 
 class AbstractSeasonSeparatorAsEpisode(Rule):
