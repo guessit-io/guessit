@@ -4,7 +4,8 @@ Generate the machine-readable property schema and JSON Schema.
 
 Source of truth (self-contained — no guessit-js needed):
   - the values the rules declare  → enum lists
-  - guessit/test/**/*.yml inputs  → runtime type + cardinality (array/scalar)
+  - guessit/test/**/*.yml inputs  → runtime type
+  - SINGLE_VALUED                 → cardinality (array/scalar)
 
 Outputs (committed):
   - guessit/schema_generated.py   → GUESSIT_SCHEMA (typed dict) + PropertySchema
@@ -57,6 +58,10 @@ VALUE_CONSTRAINED = {
 # Properties rendered as a language/country object (or its string code).
 LANGUAGE_PROPS = {"language", "subtitle_language", "country"}
 
+# Properties given by a single match. Any other property is a list as soon as a name gives
+# several values for it, whether or not a corpus entry does.
+SINGLE_VALUED = {"type", "mimetype", "date", "proper_count", "bonus_title", "film_title"}
+
 # The generated files describe the default configuration.
 _OPTIONS = {"no_user_config": True}
 
@@ -106,15 +111,12 @@ def corpus_guesses() -> list[tuple[str, dict[str, Any]]]:
 
 
 def build_schema(guesses: Iterable[dict[str, Any]], options: dict[str, Any] = _OPTIONS) -> dict[str, dict[str, Any]]:
-    """Build the GUESSIT_SCHEMA mapping: enums from the rules, types and cardinality from the guesses."""
+    """Build the GUESSIT_SCHEMA mapping: enums from the rules, types from the guesses."""
     declared = api.default_api._declared_properties(options)
 
     types: dict[str, set[str]] = defaultdict(set)
-    array: set[str] = set()
-    scalar: set[str] = set()
     for guess in guesses:
         for name, value in guess.items():
-            (array if isinstance(value, list) else scalar).add(name)
             types[name].update(_base_type(item) for item in (value if isinstance(value, list) else [value]))
 
     schema: dict[str, dict[str, Any]] = {}
@@ -131,8 +133,8 @@ def build_schema(guesses: Iterable[dict[str, Any]], options: dict[str, Any] = _O
 
         entry: dict[str, Any] = {
             "type": base,
-            "array": name in array,
-            "scalar": name in scalar or name not in array,
+            "array": name not in SINGLE_VALUED,
+            "scalar": True,
         }
         if enum:
             entry["enum"] = enum

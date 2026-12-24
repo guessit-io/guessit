@@ -64,13 +64,43 @@
       ]
     },
     "another": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "aspect_ratio": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "audio_bit_rate": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "audio_channels": {
       "oneOf": [
@@ -176,23 +206,68 @@
       ]
     },
     "bonus": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "bonus_title": {
       "type": "string"
     },
     "cd": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "cd_count": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "color_depth": {
-      "type": "string",
-      "enum": [
-        "10-bit",
-        "12-bit",
-        "8-bit"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "10-bit",
+            "12-bit",
+            "8-bit"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "10-bit",
+              "12-bit",
+              "8-bit"
+            ]
+          }
+        }
       ]
     },
     "container": {
@@ -209,13 +284,43 @@
       ]
     },
     "country": {
-      "$ref": "#/definitions/Language"
+      "oneOf": [
+        {
+          "$ref": "#/definitions/Language"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/Language"
+          }
+        }
+      ]
     },
     "crc32": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "credits_number": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "date": {
       "type": "string"
@@ -302,7 +407,17 @@
       ]
     },
     "episode_count": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "episode_details": {
       "oneOf": [
@@ -330,28 +445,91 @@
       ]
     },
     "episode_format": {
-      "type": "string",
-      "enum": [
-        "Minisode"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "Minisode"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "Minisode"
+            ]
+          }
+        }
       ]
     },
     "episode_title": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "film": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "film_title": {
       "type": "string"
     },
     "frame_rate": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "height": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "imdb_id": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "language": {
       "oneOf": [
@@ -573,13 +751,43 @@
       "type": "number"
     },
     "release_group": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "scan_type": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "screen_size": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "season": {
       "oneOf": [
@@ -595,10 +803,30 @@
       ]
     },
     "season_count": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "size": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "source": {
       "oneOf": [
@@ -664,168 +892,340 @@
       ]
     },
     "streaming_service": {
-      "type": "string",
-      "enum": [
-        "9Now",
-        "A&E",
-        "ABC",
-        "ABC Australia",
-        "AMC",
-        "AOL",
-        "ARD",
-        "Adult Swim",
-        "Al Jazeera English",
-        "Amazon Prime",
-        "America's Test Kitchen",
-        "Animal Planet",
-        "Anime Digital Network",
-        "AnimeLab",
-        "AppleTV",
-        "BBC iPlayer",
-        "Binge",
-        "Blackpills",
-        "BluTV",
-        "Boomerang",
-        "BravoTV",
-        "CBC",
-        "CBS",
-        "CHRGD",
-        "CNBC",
-        "CSpan",
-        "CTV",
-        "CWSeed",
-        "Canal+",
-        "Cartoon Network",
-        "Channel 4",
-        "Channel 5",
-        "Cinemax",
-        "Comedians in Cars Getting Coffee",
-        "Comedy Central",
-        "Country Music Television",
-        "Crackle",
-        "Crave",
-        "Crunchy Roll",
-        "CuriosityStream",
-        "DC Universe",
-        "DIY Network",
-        "DPlay",
-        "Daisuki",
-        "Deadhouse Films",
-        "Digiturk Diledigin Yerde",
-        "Discovery",
-        "Discovery Plus",
-        "Disney",
-        "Disney+",
-        "Doc Club",
-        "DramaFever",
-        "E!",
-        "ESPN",
-        "El Trece",
-        "Esquire",
-        "FYI Network",
-        "Facebook Watch",
-        "Family",
-        "Family Jr",
-        "Fandor",
-        "Food Network",
-        "Fox",
-        "Fox Premium",
-        "Foxtel",
-        "Freeform",
-        "GagaOOLala",
-        "Global",
-        "GloboSat Play",
-        "HBO Go",
-        "HBO Max",
-        "HGTV",
-        "Hallmark",
-        "History",
-        "Hulu",
-        "IFC",
-        "ITV",
-        "Investigation Discovery",
-        "Knowledge Network",
-        "Lifetime",
-        "MBC",
-        "MSNBC",
-        "MTV",
-        "MUBI",
-        "Max",
-        "Motor Trend OnDemand",
-        "NBA TV",
-        "NBC",
-        "NFL",
-        "NFL Now",
-        "NHL GameCenter",
-        "National Audiovisual Institute",
-        "National Film Board",
-        "National Geographic",
-        "Netflix",
-        "Nickelodeon",
-        "Norsk Rikskringkasting",
-        "NowTV",
-        "OnDemandKorea",
-        "Oprah Winfrey Network",
-        "Opto",
-        "PBS",
-        "PBS Kids",
-        "Paramount+",
-        "Peacock",
-        "Playstation Network",
-        "Pluzz",
-        "PokerGO",
-        "RTE One",
-        "RUUTU",
-        "Rakuten TV",
-        "SBS",
-        "Science Channel",
-        "SeeSo",
-        "Shomi",
-        "Showtime",
-        "Sony",
-        "Spike",
-        "Spike TV",
-        "Sportsnet",
-        "Sprout",
-        "Stan",
-        "Starz",
-        "Sveriges Television",
-        "SwearNet",
-        "Syfy",
-        "TBS",
-        "TFou",
-        "TLC",
-        "TV Land",
-        "TV3 Ireland",
-        "TV4 Sweeden",
-        "TVING",
-        "TVNZ",
-        "The CW",
-        "The Roku Channel",
-        "TubiTV",
-        "UFC",
-        "UFC Fight Pass",
-        "UKTV",
-        "USA Network",
-        "Univision",
-        "VH1",
-        "VRV",
-        "Velocity",
-        "Viceland",
-        "Viki",
-        "Vimeo",
-        "W Network",
-        "WWE Network",
-        "WatchMe",
-        "Xbox Video",
-        "Yahoo",
-        "YouTube Red",
-        "ZDF",
-        "ePix",
-        "hoichoi",
-        "iQIYI",
-        "iTunes",
-        "iflix"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "9Now",
+            "A&E",
+            "ABC",
+            "ABC Australia",
+            "AMC",
+            "AOL",
+            "ARD",
+            "Adult Swim",
+            "Al Jazeera English",
+            "Amazon Prime",
+            "America's Test Kitchen",
+            "Animal Planet",
+            "Anime Digital Network",
+            "AnimeLab",
+            "AppleTV",
+            "BBC iPlayer",
+            "Binge",
+            "Blackpills",
+            "BluTV",
+            "Boomerang",
+            "BravoTV",
+            "CBC",
+            "CBS",
+            "CHRGD",
+            "CNBC",
+            "CSpan",
+            "CTV",
+            "CWSeed",
+            "Canal+",
+            "Cartoon Network",
+            "Channel 4",
+            "Channel 5",
+            "Cinemax",
+            "Comedians in Cars Getting Coffee",
+            "Comedy Central",
+            "Country Music Television",
+            "Crackle",
+            "Crave",
+            "Crunchy Roll",
+            "CuriosityStream",
+            "DC Universe",
+            "DIY Network",
+            "DPlay",
+            "Daisuki",
+            "Deadhouse Films",
+            "Digiturk Diledigin Yerde",
+            "Discovery",
+            "Discovery Plus",
+            "Disney",
+            "Disney+",
+            "Doc Club",
+            "DramaFever",
+            "E!",
+            "ESPN",
+            "El Trece",
+            "Esquire",
+            "FYI Network",
+            "Facebook Watch",
+            "Family",
+            "Family Jr",
+            "Fandor",
+            "Food Network",
+            "Fox",
+            "Fox Premium",
+            "Foxtel",
+            "Freeform",
+            "GagaOOLala",
+            "Global",
+            "GloboSat Play",
+            "HBO Go",
+            "HBO Max",
+            "HGTV",
+            "Hallmark",
+            "History",
+            "Hulu",
+            "IFC",
+            "ITV",
+            "Investigation Discovery",
+            "Knowledge Network",
+            "Lifetime",
+            "MBC",
+            "MSNBC",
+            "MTV",
+            "MUBI",
+            "Max",
+            "Motor Trend OnDemand",
+            "NBA TV",
+            "NBC",
+            "NFL",
+            "NFL Now",
+            "NHL GameCenter",
+            "National Audiovisual Institute",
+            "National Film Board",
+            "National Geographic",
+            "Netflix",
+            "Nickelodeon",
+            "Norsk Rikskringkasting",
+            "NowTV",
+            "OnDemandKorea",
+            "Oprah Winfrey Network",
+            "Opto",
+            "PBS",
+            "PBS Kids",
+            "Paramount+",
+            "Peacock",
+            "Playstation Network",
+            "Pluzz",
+            "PokerGO",
+            "RTE One",
+            "RUUTU",
+            "Rakuten TV",
+            "SBS",
+            "Science Channel",
+            "SeeSo",
+            "Shomi",
+            "Showtime",
+            "Sony",
+            "Spike",
+            "Spike TV",
+            "Sportsnet",
+            "Sprout",
+            "Stan",
+            "Starz",
+            "Sveriges Television",
+            "SwearNet",
+            "Syfy",
+            "TBS",
+            "TFou",
+            "TLC",
+            "TV Land",
+            "TV3 Ireland",
+            "TV4 Sweeden",
+            "TVING",
+            "TVNZ",
+            "The CW",
+            "The Roku Channel",
+            "TubiTV",
+            "UFC",
+            "UFC Fight Pass",
+            "UKTV",
+            "USA Network",
+            "Univision",
+            "VH1",
+            "VRV",
+            "Velocity",
+            "Viceland",
+            "Viki",
+            "Vimeo",
+            "W Network",
+            "WWE Network",
+            "WatchMe",
+            "Xbox Video",
+            "Yahoo",
+            "YouTube Red",
+            "ZDF",
+            "ePix",
+            "hoichoi",
+            "iQIYI",
+            "iTunes",
+            "iflix"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "9Now",
+              "A&E",
+              "ABC",
+              "ABC Australia",
+              "AMC",
+              "AOL",
+              "ARD",
+              "Adult Swim",
+              "Al Jazeera English",
+              "Amazon Prime",
+              "America's Test Kitchen",
+              "Animal Planet",
+              "Anime Digital Network",
+              "AnimeLab",
+              "AppleTV",
+              "BBC iPlayer",
+              "Binge",
+              "Blackpills",
+              "BluTV",
+              "Boomerang",
+              "BravoTV",
+              "CBC",
+              "CBS",
+              "CHRGD",
+              "CNBC",
+              "CSpan",
+              "CTV",
+              "CWSeed",
+              "Canal+",
+              "Cartoon Network",
+              "Channel 4",
+              "Channel 5",
+              "Cinemax",
+              "Comedians in Cars Getting Coffee",
+              "Comedy Central",
+              "Country Music Television",
+              "Crackle",
+              "Crave",
+              "Crunchy Roll",
+              "CuriosityStream",
+              "DC Universe",
+              "DIY Network",
+              "DPlay",
+              "Daisuki",
+              "Deadhouse Films",
+              "Digiturk Diledigin Yerde",
+              "Discovery",
+              "Discovery Plus",
+              "Disney",
+              "Disney+",
+              "Doc Club",
+              "DramaFever",
+              "E!",
+              "ESPN",
+              "El Trece",
+              "Esquire",
+              "FYI Network",
+              "Facebook Watch",
+              "Family",
+              "Family Jr",
+              "Fandor",
+              "Food Network",
+              "Fox",
+              "Fox Premium",
+              "Foxtel",
+              "Freeform",
+              "GagaOOLala",
+              "Global",
+              "GloboSat Play",
+              "HBO Go",
+              "HBO Max",
+              "HGTV",
+              "Hallmark",
+              "History",
+              "Hulu",
+              "IFC",
+              "ITV",
+              "Investigation Discovery",
+              "Knowledge Network",
+              "Lifetime",
+              "MBC",
+              "MSNBC",
+              "MTV",
+              "MUBI",
+              "Max",
+              "Motor Trend OnDemand",
+              "NBA TV",
+              "NBC",
+              "NFL",
+              "NFL Now",
+              "NHL GameCenter",
+              "National Audiovisual Institute",
+              "National Film Board",
+              "National Geographic",
+              "Netflix",
+              "Nickelodeon",
+              "Norsk Rikskringkasting",
+              "NowTV",
+              "OnDemandKorea",
+              "Oprah Winfrey Network",
+              "Opto",
+              "PBS",
+              "PBS Kids",
+              "Paramount+",
+              "Peacock",
+              "Playstation Network",
+              "Pluzz",
+              "PokerGO",
+              "RTE One",
+              "RUUTU",
+              "Rakuten TV",
+              "SBS",
+              "Science Channel",
+              "SeeSo",
+              "Shomi",
+              "Showtime",
+              "Sony",
+              "Spike",
+              "Spike TV",
+              "Sportsnet",
+              "Sprout",
+              "Stan",
+              "Starz",
+              "Sveriges Television",
+              "SwearNet",
+              "Syfy",
+              "TBS",
+              "TFou",
+              "TLC",
+              "TV Land",
+              "TV3 Ireland",
+              "TV4 Sweeden",
+              "TVING",
+              "TVNZ",
+              "The CW",
+              "The Roku Channel",
+              "TubiTV",
+              "UFC",
+              "UFC Fight Pass",
+              "UKTV",
+              "USA Network",
+              "Univision",
+              "VH1",
+              "VRV",
+              "Velocity",
+              "Viceland",
+              "Viki",
+              "Vimeo",
+              "W Network",
+              "WWE Network",
+              "WatchMe",
+              "Xbox Video",
+              "Yahoo",
+              "YouTube Red",
+              "ZDF",
+              "ePix",
+              "hoichoi",
+              "iQIYI",
+              "iTunes",
+              "iflix"
+            ]
+          }
+        }
       ]
     },
     "subtitle_language": {
@@ -842,13 +1242,43 @@
       ]
     },
     "title": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "tmdb_id": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "tvdb_id": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "type": {
       "type": "string",
@@ -858,34 +1288,100 @@
       ]
     },
     "uuid": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "version": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "video_api": {
-      "type": "string",
-      "enum": [
-        "DXVA"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "DXVA"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "DXVA"
+            ]
+          }
+        }
       ]
     },
     "video_bit_rate": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "video_codec": {
-      "type": "string",
-      "enum": [
-        "DivX",
-        "H.263",
-        "H.264",
-        "H.265",
-        "MPEG-2",
-        "RealVideo",
-        "VC-1",
-        "VP7",
-        "VP8",
-        "VP9",
-        "Xvid"
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "DivX",
+            "H.263",
+            "H.264",
+            "H.265",
+            "MPEG-2",
+            "RealVideo",
+            "VC-1",
+            "VP7",
+            "VP8",
+            "VP9",
+            "Xvid"
+          ]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "DivX",
+              "H.263",
+              "H.264",
+              "H.265",
+              "MPEG-2",
+              "RealVideo",
+              "VC-1",
+              "VP7",
+              "VP8",
+              "VP9",
+              "Xvid"
+            ]
+          }
+        }
       ]
     },
     "video_profile": {
@@ -926,16 +1422,56 @@
       ]
     },
     "volume": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "website": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "week": {
-      "type": "number"
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "number"
+          }
+        }
+      ]
     },
     "width": {
-      "type": "string"
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      ]
     },
     "year": {
       "oneOf": [

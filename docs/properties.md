@@ -29,7 +29,9 @@ A machine-readable description of every property is available:
 The frozen defaults are generated from the rules by `scripts/gen_schema.py`; a test
 fails if they drift. `screen_size` and `container` have no list of allowed values there:
 guessit returns any `<width>x<height>` and any split volume extension (`.r01`), and
-`guessit.properties()` lists the values it knows. The list below is the human-friendly
+`guessit.properties()` lists the values it knows. Every property accepts one value or a list of
+values, except `type`, `mimetype`, `date`, `proper_count`, `bonus_title` and `film_title`, which
+have a single one. The list below is the human-friendly
 counterpart.
 
 Main properties

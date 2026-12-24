@@ -127,7 +127,7 @@ def test_schema_reads_the_user_config_only_when_given_options(home: Path) -> Non
     assert api.schema() == GUESSIT_SCHEMA
     assert api.schema({"no_user_config": True}) == GUESSIT_SCHEMA
     assert "MyOwnTV" in api.schema({})["streaming_service"]["enum"]
-    assert "MyOwnTV" in api.json_schema({})["properties"]["streaming_service"]["enum"]
+    assert "MyOwnTV" in api.json_schema({})["properties"]["streaming_service"]["oneOf"][0]["enum"]
 
 
 @pytest.mark.usefixtures("reset_api")

@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import datetime
 import functools
 import importlib.util
 import json
@@ -53,6 +54,10 @@ def _built_schema() -> Any:
 
 def _enums(schema: dict[str, Any]) -> dict[str, Any]:
     return {name: spec["enum"] for name, spec in schema.items() if "enum" in spec}
+
+
+def _cardinalities(schema: dict[str, Any]) -> dict[str, tuple[bool, bool]]:
+    return {name: (spec["array"], spec["scalar"]) for name, spec in schema.items()}
 
 
 def _as_json(guess: dict[str, Any]) -> Any:
@@ -123,6 +128,81 @@ def test_guess_with_an_open_value_validates(name: str, expected: dict[str, str])
 
     assert {key: guess[key] for key in expected} == expected
     fastjsonschema.validate(api.json_schema(), _as_json(guess))
+
+
+@pytest.mark.parametrize(
+    ("prop", "name", "options"),
+    [
+        ("aspect_ratio", "1280x720.1440x1080", None),
+        ("audio_bit_rate", "Movie.448kbps.384kbps.mkv", None),
+        ("bonus", "Movie-x01.x02.1080p.mkv", None),
+        ("cd", "Movie.2010.CD1.Extras.CD2.avi", None),
+        ("cd_count", "Movie.2010.2CD.cd 1of3", None),
+        ("color_depth", "Movie.2020.10bit.8bit.mkv", None),
+        ("country", "The.Office.US.UK.1x03.mkv", None),
+        ("crc32", "[Group] Show - 07 [44419534] [5DDC1352].mkv", None),
+        ("credits_number", "Show_NCED01_OP02.mkv", None),
+        ("episode_count", "Show.1of12.2of13.mkv", None),
+        ("film", "Movie.f01.1080p.f02.mkv", None),
+        ("frame_rate", "Movie.1080p.30fps.24fps.mkv", None),
+        ("imdb_id", "Movie.2010.tt1234567.tt7654321.mkv", None),
+        ("release_group", "Movie.2010.AAA.x264.BBB.mkv", {"expected_group": ["AAA", "BBB"]}),
+        ("screen_size", "Movie.AC3.2010.1080p/Movie.AC3.(1080p 2010).x264.720p.mkv", None),
+        ("size", "Movie.177MB.4.3GB.mkv", None),
+        ("streaming_service", "Movie.NF.WEB-DL.1080p.AMZN.WEB-DL.mkv", None),
+        ("title", "Alpha.Show.Beta.S01E01.mkv", {"expected_title": ["Alpha", "Beta"]}),
+        ("tmdb_id", "Movie {tmdb-123} {tmdb-456}.mkv", None),
+        ("tvdb_id", "Movie [tvdbid-123] [tvdbid-456].mkv", None),
+        ("uuid", "Movie/42e7e8a48eb7454aaebebcf49705ce41.XD607ebb-BRc59935-5155473f-1c5f49.mkv", None),
+        ("version", "Show.S01E01v2.S01E02v3.mkv", None),
+        ("video_bit_rate", "Movie.1080i.HDTV.20.Mbps.480p.1.5Mbps.mkv", None),
+        ("video_codec", "Movie.2020.H264.H265.mkv", None),
+        ("volume", "Manga.vol.3.vol.127.mkv", None),
+        ("website", "[www.one.com] Movie [www.two.com].mkv", None),
+        ("week", "Show.Week.12.Week.13.mkv", None),
+    ],
+)
+def test_guess_with_several_values_validates(prop: str, name: str, options: Any) -> None:
+    guess = api.guessit(name, options)
+
+    assert isinstance(guess[prop], list)
+    fastjsonschema.validate(api.json_schema(), _as_json(guess))
+
+
+@pytest.mark.parametrize(
+    ("prop", "name", "expected"),
+    [
+        ("type", "Movie.2010/Show.S01E01.mkv", "episode"),
+        ("mimetype", "Movie.mkv/Movie.mp4", "video/mp4"),
+        ("date", "Show.2010-01-02.2011-03-04.mkv", datetime.date(2010, 1, 2)),
+        ("proper_count", "Movie.PROPER.1080p.REAL.REPACK.mkv", 3),
+        ("bonus_title", "Movie Title-x01-One.1080p.x02-Two.mkv", "One"),
+        ("film_title", "Movie One-f01-Movie Two.1080p-f02-Two.mkv", "Movie One"),
+    ],
+)
+def test_property_of_a_single_match_is_a_scalar(prop: str, name: str, expected: Any) -> None:
+    guess = api.guessit(name)
+
+    assert guess[prop] == expected
+    assert (GUESSIT_SCHEMA[prop]["array"], GUESSIT_SCHEMA[prop]["scalar"]) == (False, True)
+    fastjsonschema.validate(api.json_schema(), _as_json(guess))
+    with pytest.raises(fastjsonschema.JsonSchemaValueException):
+        fastjsonschema.validate(api.json_schema(), _as_json({prop: [expected, expected]}))
+
+
+def test_only_the_properties_of_a_single_match_refuse_a_list() -> None:
+    assert {name for name, spec in GUESSIT_SCHEMA.items() if not spec["array"]} == _load_generator().SINGLE_VALUED
+    assert all(spec["scalar"] for spec in GUESSIT_SCHEMA.values())
+
+
+def test_cardinality_does_not_depend_on_the_corpus() -> None:
+    build_schema = _load_generator().build_schema
+    expected = _cardinalities(GUESSIT_SCHEMA)
+
+    without_guess = _cardinalities(build_schema([]))
+    assert without_guess == {name: expected[name] for name in without_guess}
+    assert _cardinalities(build_schema([dict.fromkeys(GUESSIT_SCHEMA, "value")])) == expected
+    assert _cardinalities(build_schema([{name: ["one", "two"] for name in GUESSIT_SCHEMA}])) == expected
 
 
 def test_every_corpus_guess_validates() -> None:
@@ -247,7 +327,7 @@ def test_schema_accessor_is_configuration_aware() -> None:
     assert "MyOwnTV" in enum
     assert "Netflix" in enum  # a default value is never dropped
 
-    json_enum = api.json_schema(options)["properties"]["streaming_service"]["enum"]
+    json_enum = api.json_schema(options)["properties"]["streaming_service"]["oneOf"][0]["enum"]
     assert "MyOwnTV" in json_enum
 
     # Type and cardinality are configuration invariants.
@@ -257,15 +337,31 @@ def test_schema_accessor_is_configuration_aware() -> None:
 
 def test_overlay_adds_property_absent_from_the_base() -> None:
     """A property surfaced by a custom rules_builder (absent from the frozen base) is added
-    with an inferred type; free-form values yield no enum."""
+    with an inferred type, as one value or a list; free-form values yield no enum."""
     base = {"title": {"type": ["string"], "array": False, "scalar": True}}
     properties = {"title": [None], "custom_index": [1, 2, 3], "custom_free": [None]}
 
     result = overlay_config_enums(base, properties)
 
-    assert result["custom_index"] == {"type": ["number"], "array": False, "scalar": True, "enum": [1, 2, 3]}
-    assert result["custom_free"] == {"type": ["string"], "array": False, "scalar": True}
+    assert result["custom_index"] == {"type": ["number"], "array": True, "scalar": True, "enum": [1, 2, 3]}
+    assert result["custom_free"] == {"type": ["string"], "array": True, "scalar": True}
     assert list(result) == sorted(result)  # keys stay alphabetically ordered
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [("Movie.2020.ALPHA.x264.mkv", "Alpha"), ("Movie.2020.ALPHA.x264.BETA.mkv", ["Alpha", "Beta"])],
+)
+def test_property_added_by_a_configuration_accepts_one_value_or_a_list(name: str, expected: Any) -> None:
+    studios = {studio: {"string": studio.upper(), "name": "studio"} for studio in ("Alpha", "Beta")}
+    options = {"advanced_config": {"edition": {"edition": studios}}}
+
+    guess = api.guessit(name, options)
+    spec = api.schema(options)["studio"]
+
+    assert guess["studio"] == expected
+    assert (spec["array"], spec["scalar"], spec["enum"]) == (True, True, ["Alpha", "Beta"])
+    fastjsonschema.validate(api.json_schema(options), _as_json(guess))
 
 
 def test_schema_py_is_not_stale() -> None:
