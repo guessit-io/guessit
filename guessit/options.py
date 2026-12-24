@@ -9,6 +9,7 @@ import copy
 import json
 import os
 import shlex
+import unicodedata
 import warnings
 from argparse import ArgumentParser
 from collections.abc import Callable, Iterable, Mapping
@@ -327,17 +328,38 @@ argument_parser = build_argument_parser()
 api_argument_parser = build_argument_parser(add_help=False)
 
 
+def compose(value: Any) -> Any:
+    """
+    Put the strings of a value in Unicode NFC, those of its mappings and collections included
+    :param value:
+    :type value:
+    :return:
+    :rtype:
+    """
+    if isinstance(value, str):
+        # normalize() turns an instance of a subclass into a plain string.
+        return value if unicodedata.is_normalized("NFC", value) else unicodedata.normalize("NFC", value)
+    if isinstance(value, Mapping):
+        return {compose(key): compose(item) for key, item in value.items()}
+    for collection in (list, tuple, set, frozenset):
+        if isinstance(value, collection):
+            return collection(compose(item) for item in value)
+    return value
+
+
 def normalize_options(options: dict[str, Any]) -> dict[str, Any]:
     """
     Give each list option the list of its strings, and refuse options of a wrong type.
 
     A single string is one value, and an empty one is no value, except as the path of a configuration file.
+    The strings to match, those of the list options and of ``advanced_config``, are put in Unicode NFC. The path of a
+    configuration file is not: its other form can name another file.
     :param options:
     :type options:
     :return: the given options when there is nothing to change, else a copy
     :rtype:
     """
-    changes = {}
+    changes: dict[str, Any] = {}
     for option in LIST_OPTIONS:
         value = options.get(option)
         if value:
@@ -346,12 +368,15 @@ def normalize_options(options: dict[str, Any]) -> dict[str, Any]:
                 if not isinstance(item, str):
                     raise ConfigurationException(f"Option {option} takes strings, not {item!r}")
             if option != "config":
-                values = [item for item in values if item]
+                values = [compose(item) for item in values if item]
             if values != value:
                 changes[option] = values
     advanced_config = options.get("advanced_config")
     if advanced_config is not None:
         _check_mapping("advanced_config", advanced_config)
+        composed = compose(advanced_config)
+        if composed != advanced_config:
+            changes["advanced_config"] = composed
     return {**options, **changes} if changes else options
 
 

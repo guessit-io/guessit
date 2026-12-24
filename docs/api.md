@@ -72,6 +72,26 @@ MatchesDict({'title': 'Treme', 'season': 1, 'episode': 3, 'episode_title': 'Righ
 A property whose value is a list keeps every match; `enforce_list` (below) forces
 every property to a list for uniform handling.
 
+An accented letter can be stored as one character (Unicode NFC) or as a letter
+followed by its accent (NFD), as some macOS tools write file names. Both give the
+same guess, whose values are in NFC: to look for a title inside your own name, put
+that name in NFC first. The positions of the matches are those in the name in NFC,
+`matches.input_string`.
+
+```python
+>>> import unicodedata
+>>> name = unicodedata.normalize('NFD', 'Amélie.2001.Français.mkv')
+>>> guess = guessit(name)
+>>> guess['title'], guess['language']
+('Amélie', <Language [fr]>)
+>>> guess['title'] in name, guess['title'] in unicodedata.normalize('NFC', name)
+(False, True)
+
+```
+
+The values of `expected_title`, `expected_group` and `advanced_config` match in either
+form too. The path of a configuration file is used as given.
+
 The name can have any length, and a long one crafted for it can take many seconds
 to parse. Bound the length of names that come from an untrusted source before
 parsing them: most filesystems limit a file name to 255 bytes.
@@ -296,7 +316,7 @@ An excluded property takes with it those that can only be read or deduced from i
 - **`single_value`** (`-s`) — keep only the first value found for each property.
 - **`enforce_list`** (`-l`) — wrap every value in a list, even single ones.
 - **`output_input_string`** (`-i`) — add the original `input_string` to the
-  result.
+  result, exactly as given.
 
 ### Configuration
 

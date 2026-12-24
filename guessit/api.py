@@ -16,7 +16,15 @@ from typing import TYPE_CHECKING, Any, NamedTuple, cast
 from rebulk.introspector import introspect
 
 from .__version__ import __version__
-from .options import TYPES, ConfigurationException, load_config, merge_options, normalize_options, parse_options
+from .options import (
+    TYPES,
+    ConfigurationException,
+    compose,
+    load_config,
+    merge_options,
+    normalize_options,
+    parse_options,
+)
 from .rules import rebulk_builder
 from .schema_builder import build_json_schema, overlay_config_enums
 from .schema_generated import GUESSIT_SCHEMA
@@ -379,6 +387,10 @@ class GuessItApi:
     def guessit(self, string: str | Path | bytes, options: Any = None) -> dict[str, Any]:
         """
         Retrieves all matches from string as a dict
+
+        The name is matched in Unicode NFC: the strings of the result are in that form, and the positions of the
+        matches are those in ``matches.input_string``.
+
         :param string: the filename or release name
         :type string: str|Path
         :param options:
@@ -410,7 +422,7 @@ class GuessItApi:
             configured = self._configure(options, sanitize_options=False)
             options = configured.options
 
-            matches = configured.rebulk.matches(string, options)
+            matches = configured.rebulk.matches(compose(string), options)
             if result_decode:
                 for match in matches:
                     if isinstance(match.value, bytes):
@@ -424,7 +436,7 @@ class GuessItApi:
             )
             output_input_string = options.get("output_input_string", False)
             if output_input_string:
-                matches_dict["input_string"] = matches.input_string
+                matches_dict["input_string"] = string
             # rebulk 6 types MatchesDict keys as ``str | None``; every guessit
             # property (and ``input_string``) is named, so the keys are always ``str``.
             return cast("dict[str, Any]", matches_dict)
