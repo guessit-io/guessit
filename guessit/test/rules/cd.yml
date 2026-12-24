@@ -106,6 +106,7 @@
   cd_count: 12
 
 ? Movie.12.CD.1.5.1.avi
+? Movie.12.CD.2.1.0.avi
 : episode: 12
   cd_count: !!null
 
