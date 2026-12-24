@@ -378,3 +378,12 @@ def test_effective_options_cache_disabled(mocker: MockerFixture) -> None:
     assert custom_api.guessit("Show.12.mkv", {"type": "movie"})["type"] == "movie"
     assert len(custom_api._configured) == 0
     assert merge_options.call_count == 2
+
+
+def test_only_a_range_of_a_plausible_length_is_expanded() -> None:
+    assert guessit("Show.EP001-EP250.mkv")["episode"] == list(range(1, 251))
+    assert guessit("Show.EP01-EP20231105.mkv")["episode"] == [1, 20231105]
+
+    options = {"advanced_config": {"episodes": {"max_expanded_range": 3}}}
+    assert guessit("Show.EP01-EP04.mkv", options)["episode"] == [1, 2, 3, 4]
+    assert guessit("Show.EP01-EP05.mkv", options)["episode"] == [1, 5]
