@@ -93,3 +93,14 @@
   screen_size: 720p
   cd: 1
   cd_count: !!null
+
+? Movie.2010.2.CD1of2.avi
+? Movie.2010.2.CD.1.of.2.avi
+: alternative_title: !!null
+  cd: 1
+  cd_count: 2
+
+? Movie.DD5.1.CD1of12.avi
+: audio_channels: '5.1'
+  cd: 1
+  cd_count: 12
