@@ -62,3 +62,34 @@
   year: 1995
   cd: !!null
   cd_count: 2
+
+? Movie.2010.2 CD 5.1 AC3-GRP.avi
+? Movie.2010.2.CD.10bit.avi
+? Movie.2010.2.CD.05.06.2010.avi
+: cd_count: 2
+  alternative_title: !!null
+
+? Movie.S01.CD2.5.1.avi
+: season: 1
+  cd: 2
+  cd_count: !!null
+  audio_channels: '5.1'
+
+? Movie.12.CD1.5.1.avi
+: episode: 12
+  cd: 1
+  cd_count: !!null
+  audio_channels: '5.1'
+
+? Movie.12.CD1of2.avi
+? Movie.12.CD.1of2.avi
+? Movie.12.CD.1.of.2.avi
+: episode: 12
+  cd: 1
+  cd_count: 2
+
+? Movie.DD5.1.CD.1.720p.avi
+: audio_channels: '5.1'
+  screen_size: 720p
+  cd: 1
+  cd_count: !!null

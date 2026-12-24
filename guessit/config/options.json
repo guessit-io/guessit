@@ -138,7 +138,7 @@
         "properties": {"cd": [null], "cd_count": [null]}
       },
       "_cd_count": {
-        "regex": "(?<!\\d)(?<![^\\W\\d_])(?P<cd_count>\\d+)(?:cds?|-cds|-cd(?!-?\\d{1,2}(?!\\d)))",
+        "regex": "(?<!\\d)(?<![^\\W\\d_])(?P<cd_count>\\d+)(?:cds?|-cds|-cd(?!\\d{1,2}(?!\\d)|-\\d{1,2}(?!\\d|(?!of)[^\\W\\d_]|\\.\\d(?!\\d)|-\\d{1,2}-\\d{4})))",
         "validator": {
           "cd": "between_1_and_99",
           "cd_count": "between_1_and_99"
