@@ -111,9 +111,9 @@
   cd_count: !!null
 
 ? Movie.DD5.1.CD.1.2.avi
-? Movie.DD5.1.CD.1.10.1080p.avi
-? Movie.DD5.1.CD.1.10.2010p.avi
-? Movie.DD5.1.CD.1.10.7200.avi
+? Show.S01E05.DD5.1.CD.1.10.1080p.avi
+? Show.S01E05.DD5.1.CD.1.10.2010p.avi
+? Show.S01E05.DD5.1.CD.1.10.7200.avi
 : audio_channels: '5.1'
   cd: 1
   cd_count: !!null
