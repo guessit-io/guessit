@@ -172,6 +172,69 @@ def test_main_show_property_format_comes_from_the_command_line(
     assert capsys.readouterr().out == expected
 
 
+@pytest.mark.parametrize(
+    ("args", "expected_format_data"),
+    [
+        (["Movie.2020.French.mkv"], "guess"),
+        (["-p"], "properties"),
+        (["-V"], "values"),
+        (["--schema"], "schema"),
+        (["--json-schema"], "json_schema"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("configured", "cli_args", "expected_format"),
+    [
+        ('{"json": true}', ["-y"], "yaml"),
+        ('{"yaml": true}', ["-j"], "json"),
+        ('{"json": true, "yaml": true}', ["-y"], "yaml"),
+        ('{"json": true, "yaml": true}', ["-j"], "json"),
+        ('{"json": true}', [], "json"),
+        ('{"yaml": true}', [], "yaml"),
+        ('{"json": true, "yaml": true}', [], "json"),
+        ("{}", ["-j", "-y"], "json"),
+    ],
+)
+def test_main_format_precedence(
+    capsys: CaptureFixture[str],
+    args: list[str],
+    expected_format_data: str,
+    configured: str,
+    cli_args: list[str],
+    expected_format: str,
+) -> None:
+    main(["-c", configured, *cli_args, *args])
+    out = capsys.readouterr().out
+
+    if expected_format == "json":
+        parsed = json.loads(out)
+        assert "\n" not in out.strip()
+        if expected_format_data == "guess":
+            assert parsed["language"] == "French"
+        elif expected_format_data == "properties":
+            assert parsed == list(properties())
+        elif expected_format_data == "values":
+            assert parsed == properties()
+        elif expected_format_data == "schema":
+            assert parsed == schema()
+        else:
+            assert parsed == json_schema()
+    else:
+        with pytest.raises(json.JSONDecodeError):
+            json.loads(out)
+        parsed = yaml.safe_load(out)
+        if expected_format_data == "guess":
+            assert parsed["Movie.2020.French.mkv"]["language"] == "fr"
+        elif expected_format_data == "properties":
+            assert parsed == list(properties())
+        elif expected_format_data == "values":
+            assert parsed == properties()
+        elif expected_format_data == "schema":
+            assert parsed == schema()
+        else:
+            assert parsed == json_schema()
+
+
 def test_main_advanced_yaml(capsys: CaptureFixture[str]) -> None:
     advanced = _json_output(capsys, FILENAME, "-a")
     codes = [{**language, "value": code} for language, code in zip(advanced["language"], ["fr", "en"], strict=True)]

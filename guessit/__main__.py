@@ -32,6 +32,16 @@ from guessit.options import (
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
+_INFORMATION_FLAGS = ("properties", "values", "schema", "json_schema")
+
+
+def _output_format(options: Mapping[str, Any]) -> str | None:
+    if options.get("json"):
+        return "json"
+    if options.get("yaml"):
+        return "yaml"
+    return None
+
 
 def guess_filename(filename: str, options: dict[str, Any]) -> None:
     """
@@ -44,23 +54,23 @@ def guess_filename(filename: str, options: dict[str, Any]) -> None:
     :rtype:
     """
     show_property = options.get("show_property")
-    structured = options.get("json") or options.get("yaml")
-    if not structured and not show_property:
+    output_format = _output_format(options)
+    if not output_format and not show_property:
         _print_text(f"For: {filename}")
 
     guess = api.guessit(filename, options)
 
     if show_property:
-        if options.get("json"):
+        if output_format == "json":
             _print_json(guess.get(show_property))
-        elif options.get("yaml"):
+        elif output_format == "yaml":
             # The marker keeps the values of several names apart.
             print(_dump_yaml(guess.get(show_property), explicit_start=True), end="")
         else:
             _print_text(str(guess.get(show_property, "")))
-    elif options.get("json"):
+    elif output_format == "json":
         _print_json(guess)
-    elif options.get("yaml"):
+    elif output_format == "yaml":
         _print_yaml_guess(filename, guess)
     else:
         _print_text("GuessIt found: " + json.dumps(guess, cls=GuessitEncoder, indent=4, ensure_ascii=False))
@@ -133,10 +143,11 @@ def display_properties(options: dict[str, Any]) -> None:
     Display properties
     """
     properties = api.properties(options)
+    output_format = _output_format(options)
 
-    if options.get("json"):
+    if output_format == "json":
         _print_json(properties if options.get("values") else list(properties))
-    elif options.get("yaml"):
+    elif output_format == "yaml":
         print(_dump_yaml(properties if options.get("values") else list(properties)))
     else:
         print("GuessIt properties:")
@@ -155,11 +166,12 @@ def display_schema(options: dict[str, Any]) -> None:
     Display the property schema or its JSON Schema for the effective configuration.
     """
     data = api.json_schema(options) if options.get("json_schema") else api.schema(options)
+    output_format = _output_format(options)
 
-    if options.get("yaml"):
+    if output_format == "yaml":
         print(_dump_yaml(data))
     else:
-        _print_json(data, indent=None if options.get("json") else 2)
+        _print_json(data, indent=None if output_format == "json" else 2)
 
 
 def display_version() -> None:
@@ -212,14 +224,10 @@ def _read_filenames(options: dict[str, Any]) -> list[str]:
 
 
 def _writes_yaml(filenames: list[str], options: dict[str, Any]) -> bool:
-    if not options.get("yaml"):
+    if _output_format(options) != "yaml":
         return False
-    if options.get("schema") or options.get("json_schema"):
-        return True
-    if options.get("json"):
-        return False
-    lists_properties = options.get("properties") or options.get("values")
-    return bool(lists_properties or (filenames and not options.get("show_property")))
+    lists_info = any(options.get(flag) for flag in _INFORMATION_FLAGS)
+    return bool(lists_info or (filenames and not options.get("show_property")))
 
 
 def _guess_filenames(filenames: list[str], options: dict[str, Any], given_options: dict[str, Any]) -> bool:
@@ -254,6 +262,9 @@ def _run(args: list[str] | None = None) -> bool:
 
     config = load_config(options)
     options = merge_options(config, options)
+    if _output_format(given_options):
+        # A format given on the command line replaces any configured one.
+        options = {**options, "json": bool(given_options.get("json")), "yaml": bool(given_options.get("yaml"))}
 
     if options.get("verbose"):
         logging.basicConfig(stream=sys.stderr, format="%(message)s")
@@ -263,8 +274,7 @@ def _run(args: list[str] | None = None) -> bool:
     if (given_options.get("yaml") or _writes_yaml(filenames, options)) and not is_yaml_supported():
         raise ConfigurationException(f"--yaml is not available: {INSTALL_YAML}")
 
-    information_flags = ("properties", "values", "schema", "json_schema")
-    if not filenames and not any(options.get(flag) for flag in information_flags):
+    if not filenames and not any(options.get(flag) for flag in _INFORMATION_FLAGS):
         argument_parser.print_usage(sys.stderr)
         raise ConfigurationException("nothing to guess: give a filename or a non-empty --input-file, or see --help")
     if filenames:
