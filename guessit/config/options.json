@@ -320,6 +320,10 @@
         "saisons",
         "temporadas"
       ],
+      "title_number_words": [
+        "movie", "film", "vol", "volume", "tome", "disc", "disk", "cd", "part", "partie", "no",
+        "number", "chapter", "opening", "ending", "batch"
+      ],
       "season_words": [
         "season",
         "saison",

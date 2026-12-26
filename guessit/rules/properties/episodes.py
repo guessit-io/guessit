@@ -624,7 +624,7 @@ def episodes(
         CountValidator,
         EpisodeSingleDigitValidator,
         RenameToDiscMatch(disc_markers),
-        FansubEpisodeNumber(seps_no_groups),
+        FansubEpisodeNumber(seps_no_groups, config["title_number_words"]),
     )
 
     return rebulk
@@ -1615,11 +1615,13 @@ class RemoveWeak(Rule):
                     ),
                     index=0,
                 )
-                if (
-                    previous
-                    and not matches.holes(previous.end, weak.start, predicate=lambda m: (m.raw or "").strip(seps))
-                    and not self._is_dashed_number(matches, filepart, previous, weak)
+                if previous and not matches.holes(
+                    previous.end, weak.start, predicate=lambda m: (m.raw or "").strip(seps)
                 ):
+                    if self._is_dashed_number(matches, filepart, previous, weak):
+                        number = weak.initiator
+                        to_remove.extend(m for m in weaks if m.start >= number.end)
+                        continue
                     if (previous.raw or "").lower() in self.episode_words:
                         try:
                             episode = copy.copy(weak)
@@ -1640,10 +1642,11 @@ class RemoveWeak(Rule):
 
     @staticmethod
     def _is_dashed_number(matches: Matches, filepart: Match, previous: Match, weak: Match) -> bool:
-        separator = (matches.input_string or "")[previous.end : weak.start]
+        """Whether the number is one of two digits with a leading zero, behind a spaced dash."""
+        input_string = matches.input_string or ""
         return (
-            (weak.raw or "").startswith("0")
-            and bool(re.search(r"[ ._]-[ ._]", separator))
+            bool(re.match(r"0[0-9](?![0-9])", input_string[weak.start :]))
+            and bool(re.search(r"[ ._]-[ ._]", input_string[previous.end : weak.start]))
             and not matches.range(filepart.start, filepart.end, lambda m: m.name == "year", 0)
         )
 
@@ -2018,35 +2021,36 @@ class FansubEpisodeNumber(Rule):
     """
     Read the digit that ends the title of a fansub release as its episode.
 
-    "Title 2 [88F4F7F0]" and "[Group] Title (9)": the checksum or the leading group in brackets says
-    that the name is a fansub release. A number of several digits is already read as the episode.
+    "Title 2 [88F4F7F0]", "[Group] Title - 2v2" and "[Group] Title (9)": the checksum or the leading
+    group in brackets says that the name is a fansub release. A number of several digits is already
+    read as the episode. The digit stays in the title when it numbers something else ("Title Movie 2",
+    "Title 2 [Batch]", "Title 1 & 2", "Title 3.0") and when a folder has the same title.
     """
 
     priority = TITLE_EXTENSION
     consequence = [RemoveMatch, AppendMatch]
 
-    properties = {"episode": [None]}
+    properties = {"episode": [None], "version": [None]}
 
-    def __init__(self, seps: str) -> None:
+    number = r"(?P<episode>[0-9])(?:v(?P<version>[0-9]+))?"
+    end_of_title_re = re.compile(r"[\s._-]*(?:(?P<words>.*[^\s._&+,-])[ ._]+(?:-[ ._]+)?)?" + number, re.IGNORECASE)
+    in_parentheses_re = re.compile(r"\(" + number + r"\)", re.IGNORECASE)
+    group_re = re.compile(r"[\[({]([^\])}]*)[\])}]")
+    word_re = re.compile(r"[^\W_]+")
+
+    def __init__(self, seps: str, number_words: list[str]) -> None:
         super().__init__()
         self.seps = seps
+        self.number_words = number_words
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
         return not is_disabled(context, "episode") and not (context and context.get("type") == "movie")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         filepart = matches.markers.named("path", index=-1)
-        if not filepart or matches.range(
-            filepart.start,
-            filepart.end,
-            lambda m: m.name in ("season", "episode", "absolute_episode", "year", "date", "film", "bonus", "part"),
-        ):
+        if not filepart or matches.range(filepart.start, filepart.end, self._is_numbered):
             return False
-        titles = matches.range(
-            filepart.start,
-            filepart.end,
-            lambda m: m.name in ("title", "alternative_title") and "expected" not in m.tags,
-        )
+        titles = matches.range(filepart.start, filepart.end, self._is_title)
         if not titles or not self._is_fansub(matches, filepart, titles[0]):
             return False
         title = titles[-1]
@@ -2054,38 +2058,96 @@ class FansubEpisodeNumber(Rule):
             return False
 
         input_string = matches.input_string or ""
-        after = input_string[title.end : filepart.end].lstrip(self.seps)
-        if after and after[0] not in "([{":
+        extension = matches.range(title.end, filepart.end, lambda m: m.name == "container" and "extension" in m.tags, 0)
+        end = extension.start if extension else filepart.end
+        after = input_string[title.end : end].lstrip(self.seps)
+        if (after and after[0] not in "([{") or any(map(self._is_number_text, self.group_re.findall(after))):
             return False
-        quoted = re.match(r"\((\d)\)", after)
-        if quoted:
-            return [], [self._episode(filepart.end - len(after) + 1, input_string)]
 
         raw = (title.raw or "").rstrip(self.seps)
-        if not raw[-1:].isdigit():
+        quoted = self.in_parentheses_re.match(after)
+        if quoted:
+            following = after[quoted.end() :].lstrip(self.seps)
+            if (following and following[0] not in "([{") or self._ends_with_number_word(raw):
+                return False
+            return [], self._numbers(quoted, end - len(after), matches)
+
+        found = self.end_of_title_re.fullmatch(raw)
+        if not found or "expected" in title.tags:
             return False
-        episode = self._episode(title.start + len(raw) - 1, input_string)
-        words = raw[:-1].rstrip(self.seps)
+        numbers = self._numbers(found, title.start, matches)
+        words = found.group("words")
         if not words:
-            return ([title], [episode]) if title is not titles[0] else False
-        if raw.strip(self.seps) in [(folder.raw or "").strip(self.seps) for folder in matches.markers.named("path")]:
+            if title is titles[0] or self._ends_with_number_word(titles[-2].raw or ""):
+                return False
+            return [title], numbers
+        if (
+            re.search(r"[0-9]\.[0-9]", raw[found.end("words") - 1 :])
+            or self._ends_with_number_word(words)
+            or self._is_title_of_a_folder(matches, filepart, raw)
+        ):
             return False
-        if words == raw[:-1] or re.search(r"\d\.$", raw[:-1]):
-            return False
+        if title.name == "episode_title":
+            series = matches.named("title", index=0)
+            repeated = series and self._words(series.raw or "") == self._words(words)
+            return ([title], numbers) if repeated else False
         name = copy.copy(title)
-        name.end = title.start + len(words)
-        return [title], [name, episode]
+        name.end = title.start + found.end("words")
+        return [title], [name, *numbers]
+
+    @staticmethod
+    def _is_numbered(match: Match) -> bool:
+        return match.name in (
+            "season", "episode", "absolute_episode", "year", "date", "film", "bonus", "part", "volume", "cd", "disc"
+        ) or (match.name == "other" and match.value == "Complete")  # fmt: skip
+
+    @staticmethod
+    def _is_title(match: Match) -> bool:
+        return match.name in ("title", "alternative_title", "episode_title")
 
     @staticmethod
     def _is_fansub(matches: Matches, filepart: Match, title: Match) -> bool:
+        def is_leading_group(match: Match) -> bool:
+            return match.name == "release_group" and ("anime" in match.tags or "expected" in match.tags)
+
         return bool(
             matches.range(filepart.start, filepart.end, lambda m: m.name == "crc32", 0)
-            or matches.range(filepart.start, title.start, lambda m: m.name == "release_group" and "anime" in m.tags, 0)
+            or matches.range(filepart.start, title.start, is_leading_group, 0)
+        )
+
+    def _words(self, text: str) -> list[str]:
+        return [match.group().lower() for match in self.word_re.finditer(text)]
+
+    def _ends_with_number_word(self, text: str) -> bool:
+        words = self._words(text)
+        return bool(words) and words[-1] in self.number_words
+
+    def _is_number_text(self, text: str) -> bool:
+        """Whether the text is only a word that numbers something, with or without its number: "Movie", "Vol 3"."""
+        words = [word for word in self._words(text) if not word.isdecimal()]
+        return bool(words) and all(word in self.number_words for word in words)
+
+    def _is_title_of_a_folder(self, matches: Matches, filepart: Match, title: str) -> bool:
+        words = " ".join(self._words(title))
+        return any(
+            f" {words} " in f" {' '.join(self._words(folder.raw or ''))} "
+            for folder in matches.markers.named("path")
+            if folder.start < filepart.start
         )
 
     @staticmethod
-    def _episode(start: int, input_string: str) -> Match:
-        return Match(start, start + 1, name="episode", value=int(input_string[start]), input_string=input_string)
+    def _numbers(found: re.Match[str], offset: int, matches: Matches) -> list[Match]:
+        return [
+            Match(
+                offset + found.start(name),
+                offset + found.end(name),
+                name=name,
+                value=int(found.group(name)),
+                input_string=matches.input_string,
+            )
+            for name in ("episode", "version")
+            if found.group(name)
+        ]
 
 
 class RenameToDiscMatch(Rule):

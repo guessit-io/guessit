@@ -107,7 +107,8 @@ most likely to tweak are:
 > -   `common_words` — short words ignored as noise anywhere in the name.
 > -   `episodes` — season/episode/disc markers and ranges, including the per-language
 >     keywords behind the [supported languages](languages.md), `episode_details` and
->     `episode_format`.
+>     `episode_format`; `title_number_words` are the words whose number stays in the title of a
+>     fansub release (`[Group] Title Movie 2`).
 > -   `numerals` — the numbers written in words and in CJK numerals.
 > -   `other` — the values of `other`, the image keywords (`art`) and the markers of the
 >     opening and ending credits.
