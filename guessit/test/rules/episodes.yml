@@ -1,5 +1,5 @@
 # Multiple input strings having same expected results can be chained.
-# Use $ marker to check inputs that should not match results.
+# Use - marker to check inputs that should not match results.
 ? +2x5
 ? +2X5
 ? +02x05
@@ -363,3 +363,59 @@
   episode: [1, 2]
   version: 3
   screen_size: 720p
+
+? Show.Season.deux.mkv
+? Show.Season.Two.mkv
+: title: Show
+  season: 2
+
+? Show.Season.Sixteen.mkv
+? Show.Season.XVI.mkv
+: title: Show
+  season: 16
+
+? Show.Season.dix.mkv
+? Show.Season.DIX.mkv
+? Show.Season.X.mkv
+: title: Show
+  season: 10
+
+? Show.Season.Dix-Sept.mkv
+? Show.Season.dix.sept.mkv
+: title: Show
+  season: 17
+
+? Show.Season.CDXC.mkv
+: title: Show
+  season: 490
+
+? Show.Season.Sixty.mkv
+: title: Show Season Sixty
+  season: null
+
+? Show.1v2-3v2.720p.mkv
+? Show.1-3v2.720p.mkv
+? Show.1v2-3.720p.mkv
+: options: -t episode
+  title: Show
+  episode: [1, 3]
+  version: 2
+
+? Show - 01v2-03v2 [720p].mkv
+? Show - 01-03v2 [720p].mkv
+? Show - 01v2-03 [720p].mkv
+: title: Show
+  episode: [1, 3]
+  version: 2
+
+? Show - 101v2-103v2 [720p].mkv
+: title: Show
+  episode: [101, 103]
+  version: 2
+  episode_title: null
+
+? Show 2 - 16v2.mkv
+: options: -t episode
+  title: Show 2
+  episode: 16
+  version: 2

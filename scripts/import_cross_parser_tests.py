@@ -7,14 +7,16 @@ translates each labelled entry into the guessit vocabulary (see
 ``guessit/test/cross_parser/`` together with an attribution NOTICE.
 
 It then runs guessit over every imported entry and writes a *baseline* manifest
-of the fields that currently disagree, so ``test_cross_parser.py`` can tolerate
-existing divergences and fail only on regressions.
+of the fields that currently disagree, each with the value guessit returns, so
+``test_cross_parser.py`` can tolerate these divergences and fail on any other.
 
 Run manually (like ``scripts/gen_schema.py``); the suite never needs the network:
 
     uv run python scripts/import_cross_parser_tests.py
 
 Add ``--no-baseline`` to refresh only the datasets, or ``--source NAME`` to limit.
+After an intentional behaviour change, ``--baseline-only`` regenerates the baseline
+from the vendored datasets, without network.
 """
 
 from __future__ import annotations
@@ -36,7 +38,6 @@ if TYPE_CHECKING:
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "guessit" / "test" / "cross_parser"
-SCHEMA_PATH = ROOT / "guessit" / "data" / "output-schema.json"
 
 # --- common tooling: declarative per-source spec ------------------------------
 #
@@ -189,10 +190,10 @@ def fetch(url: str) -> bytes:
 
 
 def load_screen_sizes() -> set[str]:
-    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
-    prop = schema["properties"]["screen_size"]
-    enum = prop.get("enum") or prop.get("items", {}).get("enum") or []
-    return set(enum)
+    sys.path.insert(0, str(ROOT))
+    from guessit import properties
+
+    return {size for size in properties({"no_user_config": True})["screen_size"] if size}
 
 
 # --- common engine: mappers, assembler, loaders ------------------------------
@@ -368,31 +369,25 @@ def main() -> None:
 def regenerate_baseline() -> None:
     """Run guessit over every imported entry; record current field disagreements.
 
-    The manifest is structured as ``{parser: {release_name: [diverging_field,
-    ...]}}``. Uses the same comparator as the test (``guessit.test._cross_parser``)
+    The manifest is structured as ``{parser: {release_name: {field: value guessit
+    returns}}}``. Uses the same comparison as the test (``guessit.test._cross_parser``)
     so the baseline and the assertions can never drift apart.
     """
     sys.path.insert(0, str(ROOT))
     from guessit import guessit
-    from guessit.test._cross_parser import field_matches, iter_cases
+    from guessit.test._cross_parser import divergences, iter_cases, write_baseline
 
-    disagreements: dict[str, dict[str, list[str]]] = {}
+    baseline: dict[str, dict[str, dict[str, Any]]] = {}
     total = ok = 0
     for source, name, expected in iter_cases():  # same enumeration the test uses
         total += 1
-        try:
-            result = guessit(name)
-        except Exception:
-            disagreements.setdefault(source, {})[name] = ["<exception>"]
-            continue
-        bad = [f for f, exp in expected.items() if not field_matches(result, f, exp)]
+        bad = divergences(lambda string: guessit(string, {"no_user_config": True}), name, expected)
         if bad:
-            disagreements.setdefault(source, {})[name] = bad
+            baseline.setdefault(source, {})[name] = bad
         else:
             ok += 1
-    baseline_path = DATA_DIR / "baseline.json"
-    baseline_path.write_text(json.dumps(disagreements, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    n_dis = sum(len(fields) for by_name in disagreements.values() for fields in by_name.values())
+    write_baseline(baseline)
+    n_dis = sum(len(fields) for by_name in baseline.values() for fields in by_name.values())
     print(f"  baseline: {ok}/{total} entries fully agree; {n_dis} field disagreements recorded.")
 
 

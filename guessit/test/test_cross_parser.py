@@ -23,10 +23,12 @@ These tests are **excluded from the default run** (marked ``cross_parser``;
 Independent parsers legitimately disagree (and guessit is sometimes the more
 correct one), so these tests do **not** try to make guessit match every external
 label. Every field guessit does not currently satisfy is recorded in
-``cross_parser/baseline.json``; a parser's test passes as long as no *new*
-divergence appears. It therefore catches regressions without requiring any of the
-existing divergences to be fixed. After an intentional behaviour change,
-regenerate the baseline with ``python scripts/import_cross_parser_tests.py``.
+``cross_parser/baseline.json`` with the value guessit returns for it; a parser's
+test fails when a new divergence appears, when a recorded value changes, and when
+a recorded field no longer diverges. After an intentional behaviour change,
+regenerate the baseline, which needs no network, and review its diff::
+
+    uv run python scripts/import_cross_parser_tests.py --baseline-only
 """
 
 from __future__ import annotations
@@ -36,7 +38,7 @@ import collections
 import pytest
 
 from .. import guessit
-from ._cross_parser import field_matches, iter_cases, load_baseline
+from ._cross_parser import baseline_drift, iter_cases, load_baseline
 
 # Group the vendored entries by parser once, at import time.
 _BY_PARSER: dict[str, list[tuple[str, dict[str, object]]]] = collections.defaultdict(list)
@@ -47,28 +49,13 @@ _BASELINE = load_baseline()
 
 
 @pytest.mark.cross_parser
-@pytest.mark.parametrize("parser", sorted(_BY_PARSER))
+@pytest.mark.parametrize("parser", sorted(_BY_PARSER.keys() | _BASELINE.keys()))
 def test_cross_parser(parser: str) -> None:
-    """Run guessit over every case of one parser; fail only on new divergences."""
-    regressions: list[str] = []
-    for name, expected in _BY_PARSER[parser]:
-        try:
-            result = guessit(name)
-        except Exception as exc:  # a crash on any name is itself a finding
-            # `regenerate_baseline` records crashes as the "<exception>" field, so
-            # tolerate them the same way and only flag a *new* crash as a regression.
-            if (parser, name, "<exception>") not in _BASELINE:
-                regressions.append(f"  {name}\n    <exception>: {exc!r}")
-            continue
-        for field, value in expected.items():
-            if field_matches(result, field, value):
-                continue
-            if (parser, name, field) in _BASELINE:
-                continue  # known divergence, tracked in baseline.json — tolerated
-            regressions.append(f"  {name}\n    {field}: expected {value!r}, got {result.get(field)!r}")
+    """Run guessit over every case of one parser; its divergences must be the recorded ones."""
+    drift = baseline_drift(guessit, _BY_PARSER.get(parser, []), _BASELINE.get(parser, {}))
 
-    assert not regressions, (
-        f"{len(regressions)} new divergence(s) vs {parser} not in cross_parser/baseline.json "
-        f"(regenerate with `python scripts/import_cross_parser_tests.py` if intentional):\n"
-        + "\n".join(regressions[:50])
+    assert not drift, (
+        f"{len(drift)} difference(s) between guessit's divergences vs {parser} and cross_parser/baseline.json "
+        f"(regenerate with `uv run python scripts/import_cross_parser_tests.py --baseline-only` if intentional):\n"
+        + "\n".join(drift[:50])
     )

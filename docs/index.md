@@ -57,6 +57,23 @@ You can also run the CLI without installing it, with uvx:
 uvx guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
 ```
 
+GuessIt matches with the standard `re` module. To use the
+[regex](https://pypi.org/project/regex/) module instead, install the `regex`
+extra and set the `REBULK_REGEX_ENABLED` environment variable to `1`; the extra
+alone changes nothing:
+
+```bash
+pip install "guessit[regex]"
+export REBULK_REGEX_ENABLED=1
+```
+
+YAML output (`--yaml`) and YAML configuration files need
+[PyYAML](https://pypi.org/project/PyYAML/), which the `yaml` extra installs:
+
+```bash
+pip install "guessit[yaml]"
+```
+
 You can also [install GuessIt from sources](./sources.md).
 
 Usage

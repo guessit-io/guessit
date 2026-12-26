@@ -16,3 +16,20 @@
 
 ? -Something.Apt.1
 : part: 1
+? Movie.Part.vingt.mkv
+: title: Movie
+  part: 20
+
+? Movie.Part.Une.Histoire.2010.mkv
+: title: Movie
+  part: 1
+  year: 2010
+
+? Movie.Part.XIX.mkv
+: title: Movie
+  part: 19
+
+? Movie.Part.Sixty.mkv
+? Movie.Part.Dixie.mkv
+? Movie.Part.Seventy.mkv
+: part: null

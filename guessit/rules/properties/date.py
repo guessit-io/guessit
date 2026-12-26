@@ -14,6 +14,7 @@ from ...reutils import build_or_pattern
 from ..common import dash, seps
 from ..common.date import search_date, valid_week, valid_year
 from ..common.pattern import is_disabled
+from ..common.priorities import LATE_VALIDATION, MAIN, VALIDATION
 from ..common.validators import and_, seps_surround
 
 if TYPE_CHECKING:
@@ -70,6 +71,7 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
         build_or_pattern(config["week_words"]) + r"-?(\d{1,2})",
         name="week",
         formatter=int,
+        disabled=lambda context: is_disabled(context, "week"),
         children=True,
         flags=re.IGNORECASE,
         abbreviations=[dash],
@@ -147,6 +149,7 @@ class AbsorbWeekdayPrefix(Rule):
     another match) is absorbed; the parsed date value is unchanged.
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def __init__(self, weekday_words: list[str]) -> None:
@@ -191,7 +194,7 @@ class KeepMarkedYearInFilepart(Rule):
     and a range is never released to the title.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -246,16 +249,20 @@ def _root_parent(match: Match) -> Match | None:
 
 
 class PreferLeadingYearAsEpisodeTitle(Rule):
-    """Prefer a lone leading year-range number as the title of episode files.
+    """
+    Prefer a lone leading year-range number as the title of episode files.
 
     A filename like 1923.S01E01.mkv is an episode of a show titled "1923":
     with an episode marker present, a lone number leading the filepart is
     more likely the title than the year. 1883 and 24 already parse that way
     only because they fall outside the year range. Release the year match so
     the title rules can pick the number up.
+
+    Runs after :class:`KeepMarkedYearInFilepart`, which leaves the one year to look at, and before
+    :class:`TitleFromPosition`, which reads the freed number.
     """
 
-    priority = 32  # After the year rules (64), before the title rules (0).
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:

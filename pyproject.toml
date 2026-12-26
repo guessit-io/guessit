@@ -27,7 +27,7 @@ classifiers = [
     "Topic :: Software Development :: Libraries :: Python Modules",
 ]
 dependencies = [
-    "rebulk>=6.0.4,<7",
+    "rebulk>=6.1.0,<7",
     "babelfish>=0.6.1",
     "python-dateutil>=2.8.0",
 ]
@@ -40,6 +40,7 @@ Changelog = "https://github.com/guessit-io/guessit/blob/develop/CHANGELOG.md"
 
 [project.optional-dependencies]
 regex = ["regex"]
+yaml = ["PyYAML>=6.0"]
 
 [project.scripts]
 guessit = "guessit.__main__:main"
@@ -48,9 +49,9 @@ guessit = "guessit.__main__:main"
 test = [
     "pytest",
     "pytest-mock",
-    "pytest-benchmark",
     "pytest-cov",
     "PyYAML",
+    "fastjsonschema",
 ]
 lint = [
     "ruff",
@@ -59,23 +60,30 @@ lint = [
 docs = [
     "zensical",
 ]
+release = [
+    "python-semantic-release",
+]
+# What the Docker image adds to the runtime dependencies, for `--yaml` and YAML configuration files.
+image = [
+    "PyYAML",
+]
 dev = [
     { include-group = "test" },
     { include-group = "lint" },
     { include-group = "docs" },
+    { include-group = "release" },
     # Tooling driven by .pre-commit-config.yaml: the hooks run via `uv run`, so
     # these must be in the dev env / uv.lock — pre-commit itself, ruff (via the
     # lint group above) and commitizen.
     "pre-commit",
     "commitizen",
     "pyinstaller",
-    "python-semantic-release",
     "tox",
     "tox-uv",
 ]
 
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
@@ -149,7 +157,7 @@ strict = true
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
-addopts = "-s --ignore=build --ignore=docs --ignore=hatch_build.py --ignore=scripts --doctest-modules --doctest-glob='*.rst' -m 'not cross_parser'"
+addopts = "-s --ignore=build --ignore=CHANGELOG.md --ignore=hatch_build.py --ignore=scripts --doctest-modules --doctest-glob='*.md' -m 'not cross_parser'"
 markers = [
     "cross_parser: opt-in tests checking guessit against other parsers' labelled fixtures (run with `pytest -m cross_parser`)",
 ]
@@ -161,4 +169,6 @@ omit = [
 ]
 
 [tool.coverage.report]
+fail_under = 97
+precision = 2
 exclude_lines = ["pragma: no cover"]

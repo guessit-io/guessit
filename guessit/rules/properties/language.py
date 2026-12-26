@@ -15,6 +15,7 @@ from rebulk.remodule import re
 
 from ..common import seps
 from ..common.pattern import is_disabled
+from ..common.priorities import LATE_VALIDATION, MAIN
 from ..common.validators import seps_surround
 from ..common.words import iter_words
 
@@ -42,6 +43,7 @@ def language(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
     lang_prefixes = sorted(lang_both + config["language_prefixes"], key=length_comparator)
     lang_suffixes = sorted(lang_both + config["language_suffixes"], key=length_comparator)
     weak_affixes = frozenset(config["weak_affixes"])
+    converter = GuessitConverter(config["synonyms"])
 
     rebulk = Rebulk(
         disabled=lambda context: is_disabled(context, "language") and is_disabled(context, "subtitle_language")
@@ -80,7 +82,7 @@ def language(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
         :return: list of tuple (property, Language, lang_word, word)
         """
         return LanguageFinder(
-            context, subtitle_prefixes, subtitle_suffixes, lang_prefixes, lang_suffixes, weak_affixes
+            context, subtitle_prefixes, subtitle_suffixes, lang_prefixes, lang_suffixes, weak_affixes, converter
         ).find(string)
 
     rebulk.functional(
@@ -95,7 +97,8 @@ def language(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
         RemoveUndeterminedLanguages,
     )
 
-    babelfish.language_converters["guessit"] = GuessitConverter(config["synonyms"])
+    # Only for callers of babelfish.Language.fromguessit: the registry is shared by every configuration.
+    babelfish.language_converters["guessit"] = converter
 
     return rebulk
 
@@ -235,10 +238,12 @@ class LanguageFinder:
         lang_prefixes: list[str],
         lang_suffixes: list[str],
         weak_affixes: frozenset[str],
+        converter: GuessitConverter,
     ) -> None:
         allowed_languages = context.get("allowed_languages") if context else None
         self.allowed_languages = {lang.lower() for lang in allowed_languages or []}
         self.weak_affixes = weak_affixes
+        self.converter = converter
         self.prefixes_map: dict[str, list[str]] = {}
         self.suffixes_map: dict[str, list[str]] = {}
 
@@ -406,7 +411,7 @@ class LanguageFinder:
         Multi and Undetermined languages are also valid languages.
         """
         try:
-            lang = babelfish.Language.fromguessit(lang_word)
+            lang = babelfish.Language(*self.converter.reverse(lang_word))
             if (
                 (hasattr(lang, "name") and lang.name.lower() in self.allowed_languages)
                 or (hasattr(lang, "alpha2") and lang.alpha2.lower() in self.allowed_languages)
@@ -423,6 +428,7 @@ class SubtitlePrefixLanguageRule(Rule):
     Convert language guess as subtitle_language if previous match is a subtitle language prefix
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     properties = {"subtitle_language": [None]}
@@ -473,6 +479,7 @@ class SubtitleSuffixLanguageRule(Rule):
     Convert language guess as subtitle_language if next match is a subtitle language suffix
     """
 
+    priority = MAIN
     dependency = SubtitlePrefixLanguageRule
     consequence = RemoveMatch
 
@@ -510,6 +517,7 @@ class SubtitleExtensionRule(Rule):
     Since it's a strong match, it also removes any conflicting source with it.
     """
 
+    priority = MAIN
     consequence = [RemoveMatch, RenameMatch("subtitle_language")]
 
     properties = {"subtitle_language": [None]}
@@ -534,6 +542,7 @@ class SubtitleExtensionRule(Rule):
 class RemoveLanguage(Rule):
     """Remove language matches that were not converted to subtitle_language when language is disabled."""
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -547,7 +556,7 @@ class RemoveInvalidLanguages(Rule):
     """Remove language matches that matches the blacklisted common words."""
 
     consequence = RemoveMatch
-    priority = 32
+    priority = LATE_VALIDATION
 
     def __init__(self, common_words: frozenset[str]) -> None:
         """Constructor."""
@@ -595,7 +604,7 @@ class RemoveUndeterminedLanguages(Rule):
     """Remove "und" language matches when next other language if found."""
 
     consequence = RemoveMatch
-    priority = 32
+    priority = LATE_VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove = []

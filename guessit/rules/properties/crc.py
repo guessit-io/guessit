@@ -24,19 +24,21 @@ def crc(config: dict[str, Any]) -> Rebulk:
     :return: Created Rebulk object
     :rtype: Rebulk
     """
-    rebulk = Rebulk(disabled=lambda context: is_disabled(context, "crc32"))
+    rebulk = Rebulk()
     rebulk = rebulk.regex_defaults(flags=re.IGNORECASE)
     rebulk.defaults(validator=seps_surround)
 
     rebulk.regex(
         "(?:[a-fA-F]|[0-9]){8}",
         key=CRC32,
+        disabled=lambda context: is_disabled(context, "crc32"),
         conflict_solver=lambda match, other: other if other.name in ["episode", "season"] else "__default__",
     )
 
     rebulk.functional(
         guess_idnumber,
         key=UUID,
+        disabled=lambda context: is_disabled(context, "uuid"),
         conflict_solver=lambda match, other: match if other.name in ["episode", "season"] else "__default__",
     )
     return rebulk

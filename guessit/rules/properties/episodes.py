@@ -11,60 +11,38 @@ from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
 from rebulk.match import Match
-from rebulk.processors import PRE_PROCESS
 from rebulk.remodule import re
 from rebulk.utils import is_iterable
 
 from guessit.rules import match_processors
-from guessit.rules.common.numeral import numeral, parse_numeral
 
+from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ..common import alt_dash, dash, seps, seps_no_fs
+from ..common.date import valid_year
 from ..common.formatters import strip
 from ..common.keys import COUNT, EPISODE, SEASON, VERSION
 from ..common.pattern import is_disabled
+from ..common.priorities import (
+    BEFORE_CONFLICT_SOLVER,
+    MAIN,
+    RANGE_EXPANSION,
+    SEPARATOR_READING,
+    VALIDATION,
+    WEAK_EPISODE_REMOVAL,
+)
 from ..common.validators import and_, int_coercable, seps_surround
 from .title import TitleFromPosition
 
 if TYPE_CHECKING:
     from rebulk.match import Matches
 
+    from ..common.numeral import CjkNumerals, Numerals
 
-_CJK_DIGITS = {
-    "零": 0,
-    "一": 1,
-    "二": 2,
-    "两": 2,
-    "三": 3,
-    "四": 4,
-    "五": 5,
-    "六": 6,
-    "七": 7,
-    "八": 8,
-    "九": 9,
-}
 
 _CREDITS_VALUES = ("Opening Credits", "Ending Credits")
+_EPISODE_LINK_RE = re.compile(r"(?:v\d+)?-", re.IGNORECASE)
 _SEPS_RE = re.compile(rf"[{re.escape(seps)}]+")
-
-# ASCII digits or Han numerals up to 99 (十一 -> 11, 二十三 -> 23, single digit otherwise).
-cjk_number = r"(?:\d{1,4}|[一二两三四五六七八九]?十[一二两三四五六七八九]?|[零一二两三四五六七八九])"
-
-
-def parse_cjk_number(value: str) -> int:
-    """Parse a season/episode number written as ASCII digits or CJK numerals.
-
-    Handles Han numerals up to 99 so Chinese markers such as ``第二季`` (#779)
-    resolve to a numeric value (二 -> 2, 十一 -> 11, 二十三 -> 23).
-    """
-    if value.isdigit():
-        return int(value)
-    if "十" in value:
-        tens, _, ones = value.partition("十")
-        tens_value = _CJK_DIGITS[tens] if tens else 1
-        ones_value = _CJK_DIGITS[ones] if ones else 0
-        return tens_value * 10 + ones_value
-    return _CJK_DIGITS[value]
 
 
 def _split_words(entries: list[Any]) -> tuple[list[str], list[str]]:
@@ -87,12 +65,20 @@ def _split_words(entries: list[Any]) -> tuple[list[str], list[str]]:
     return words, numfirst
 
 
-def episodes(config: dict[str, Any]) -> Rebulk:
+def episodes(
+    config: dict[str, Any], year_config: dict[str, Any], numerals: Numerals, cjk_numerals: CjkNumerals
+) -> Rebulk:
     """
     Builder for rebulk object.
 
     :param config: rule configuration
     :type config: dict
+    :param year_config: year rule configuration
+    :type year_config: dict
+    :param numerals: the numbers to detect
+    :type numerals: Numerals
+    :param cjk_numerals: the numbers to detect with a CJK marker
+    :type cjk_numerals: CjkNumerals
     :return: Created Rebulk object
     :rtype: Rebulk
     """
@@ -144,7 +130,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
                         return "__default__"
                     for current in (match, other):
                         if "weak-episode" in current.tags or (
-                            current.initiator.raw is not None and "x" in current.initiator.raw.lower()
+                            current.initiator.raw is not None and season_ep_marker_re.search(current.initiator.raw)
                         ):
                             return current
         return "__default__"
@@ -214,7 +200,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         "S2013E14 -> season 2013" stays unaffected (#800).
         """
         raw = match.raw or ""
-        if re.match(r"^\d{4}$", raw) and 1900 <= int(raw) <= 2100:
+        if re.match(r"^\d{4}$", raw) and valid_year(int(raw), min_year=min_year, max_year=max_year):
             return False
         return validate_roman(match)
 
@@ -223,6 +209,8 @@ def episodes(config: dict[str, Any]) -> Rebulk:
     ordinal_suffix = config["ordinal_suffix"]
     of_words = config["of_words"]
     all_words = config["all_words"]
+    season_extras_words = config["season_extras_words"]
+    season_episode_words = config["season_episode_words"]
     season_markers = config["season_markers"]
     season_ep_markers = config["season_ep_markers"]
     disc_markers = config["disc_markers"]
@@ -231,11 +219,15 @@ def episodes(config: dict[str, Any]) -> Rebulk:
     weak_discrete_separators = [sep for sep in seps_no_fs if sep not in range_separators]
     strong_discrete_separators = config["discrete_separators"]
     discrete_separators = strong_discrete_separators + weak_discrete_separators
+    separators = [re.escape(separator) for separator in discrete_separators + range_separators]
     episode_max_range = config["episode_max_range"]
     season_max_range = config["season_max_range"]
     max_range_gap = config["max_range_gap"]
+    min_year: int = year_config["min"]
+    max_year: int = year_config["max"]
 
     season_ep_marker_pattern = build_or_pattern(season_ep_markers, name="episodeMarker")
+    season_ep_marker_re = re.compile(build_or_pattern(season_ep_markers), re.IGNORECASE)
     asymmetric_season_ep_marker = r"(?!@" + build_or_pattern(season_ep_markers) + r"\d)"
 
     rebulk = (
@@ -257,15 +249,15 @@ def episodes(config: dict[str, Any]) -> Rebulk:
     # The glyphs never appear in Latin tokens, so no seps-surround validation is needed.
     # Numbers may be ASCII digits or Han numerals (二 -> 2), e.g. 第二季 -> season 2.
     rebulk.regex(
-        r"第(?P<episode>" + cjk_number + r")[話话集]",
+        r"第(?P<episode>" + cjk_numerals.pattern + r")[話话集]",
         tags=["SxxExx"],
-        formatter={"episode": parse_cjk_number},
+        formatter={"episode": cjk_numerals.parse},
         disabled=is_season_episode_disabled,
     )
     rebulk.regex(
-        r"第(?P<season>" + cjk_number + r")季",
+        r"第(?P<season>" + cjk_numerals.pattern + r")季",
         tags=["SxxExx"],
-        formatter={"season": parse_cjk_number},
+        formatter={"season": cjk_numerals.parse},
         disabled=is_season_episode_disabled,
     )
     rebulk.regex(
@@ -285,12 +277,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         + build_or_pattern(episode_markers + disc_markers, name="episodeMarker")
         + r"@?(?P<episode>\d+)"
     ).repeater("+").regex(
-        build_or_pattern(
-            episode_markers + disc_markers + discrete_separators + range_separators,
-            name="episodeSeparator",
-            escape=True,
-        )
-        + r"(?P<episode>\d+)"
+        build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
     ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
 
     rebulk.chain(
@@ -312,10 +299,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
     ).defaults(tags=["SxxExx"]).regex(
         r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
     ).regex(
-        build_or_pattern(
-            season_ep_markers + discrete_separators + range_separators, name="episodeSeparator", escape=True
-        )
-        + r"(?P<episode>\d+)"
+        build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
     ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
 
     rebulk.chain(
@@ -324,10 +308,12 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         validator={"__parent__": and_(seps_surround, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(build_or_pattern(season_markers, name="seasonMarker") + r"(?P<season>\d+)").regex(
-        "(?P<other>Extras)", name="other", value="Extras", tags=["no-release-group-prefix"]
+        build_or_pattern(season_extras_words, name="other"),
+        name="other",
+        value="Extras",
+        tags=["no-release-group-prefix"],
     ).repeater("?").regex(
-        build_or_pattern(season_markers + discrete_separators + range_separators, name="seasonSeparator", escape=True)
-        + r"(?P<season>\d+)"
+        build_or_pattern([*season_markers, *separators], name="seasonSeparator") + r"(?P<season>\d+)"
     ).repeater("*")
 
     # Compact non-English season/episode marker: "T02E22", "T01XE08" (Spanish/Portuguese).
@@ -340,15 +326,19 @@ def episodes(config: dict[str, Any]) -> Rebulk:
     )
 
     # episode_details property
-    for episode_detail in ("Special", "Pilot", "Unaired", "Final"):
-        rebulk.string(
-            episode_detail,
-            private_parent=False,
-            children=False,
-            value=episode_detail,
-            name="episode_details",
-            disabled=lambda context: is_disabled(context, "episode_details"),
-        )
+    load_config_patterns(
+        rebulk,
+        config["episode_details"],
+        {
+            None: {
+                "private_parent": False,
+                "children": False,
+                "name": "episode_details",
+                "disabled": lambda context: is_disabled(context, "episode_details"),
+            },
+            "regex": {"abbreviations": [dash]},
+        },
+    )
 
     rebulk.defaults(
         private_names=["episodeSeparator", "seasonSeparator", "episodeMarker", "seasonMarker"],
@@ -362,7 +352,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
     rebulk.chain(
         validate_all=True,
         conflict_solver=season_episode_conflict_solver,
-        formatter={"season": parse_numeral, "count": parse_numeral},
+        formatter={"season": numerals.parse, "count": numerals.parse},
         validator={
             "__parent__": and_(seps_surround, ordering_validator),
             "season": season_word_not_year,
@@ -370,12 +360,12 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         },
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "season"),
     ).defaults(
-        formatter={"season": parse_numeral, "count": parse_numeral},
+        formatter={"season": numerals.parse, "count": numerals.parse},
         validator={"season": season_word_not_year, "count": validate_roman},
         conflict_solver=season_episode_conflict_solver,
     ).regex(
-        build_or_pattern(season_words, name="seasonMarker") + "@?@?(?:(?:№|#)@?)?(?P<season>" + numeral + ")"
-    ).regex(r"" + build_or_pattern(of_words) + "@?(?P<count>" + numeral + ")").repeater("?").regex(
+        build_or_pattern(season_words, name="seasonMarker") + "@?@?(?:(?:№|#)@?)?(?P<season>" + numerals.pattern + ")"
+    ).regex(r"" + build_or_pattern(of_words) + "@?(?P<count>" + numerals.pattern + ")").repeater("?").regex(
         r"@?"
         + build_or_pattern(range_separators + discrete_separators + ["@"], name="seasonSeparator", escape=True)
         + r"@?(?P<season>\d+)"
@@ -394,7 +384,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         + r"(?![^\W\d_])"
         + of_count,
         tags=["SxxExx", "numfirst"],
-        formatter={"season": parse_numeral},
+        formatter={"season": numerals.parse},
         disabled=is_season_episode_disabled,
     )
     rebulk.regex(
@@ -405,7 +395,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         + r"(?![^\W\d_])"
         + of_count,
         tags=["SxxExx", "numfirst"],
-        formatter={"episode": parse_numeral},
+        formatter={"episode": numerals.parse},
         disabled=lambda context: is_disabled(context, "episode"),
     )
 
@@ -428,23 +418,31 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         build_or_pattern(episode_words, name="episodeMarker")
         + r"(?![^\W\d_])"
         + r"-?-?(?:(?:№|#)-?)?(?P<episode>"
-        + numeral
+        + numerals.pattern
         + ")"
         + r"(?:v(?P<version>\d+))?"
         + r"(?:-?"
         + build_or_pattern(of_words)
         + r"-?(?P<count>\d+))?",  # Episode 4
         validator={"episode": validate_roman},
-        formatter={"episode": parse_numeral},
+        formatter={"episode": numerals.parse},
         disabled=lambda context: context.get("type") != "episode" or is_disabled(context, "episode"),
     )
 
-    rebulk.regex(
-        r"S?(?P<season>\d+)-?(?:xE|Ex|E|x)-?(?P<other>" + build_or_pattern(all_words) + ")",
-        tags=["SxxExx"],
-        formatter={"other": lambda match: "Complete"},
-        disabled=lambda context: is_disabled(context, "season"),
-    )
+    # After a bare number, a marker that is an episode word too counts the episodes: "24 ep All Subs".
+    number_markers = [marker for marker in episode_markers if marker not in episode_words]
+    for prefix, markers in ((build_or_pattern(season_markers), episode_markers), ("", number_markers)):
+        rebulk.regex(
+            prefix
+            + r"(?P<season>\d+)-?"
+            + build_or_pattern(markers)
+            + "-?(?P<other>"
+            + build_or_pattern(all_words)
+            + ")",
+            tags=["SxxExx"],
+            formatter={"other": lambda match: "Complete"},
+            disabled=lambda context: is_disabled(context, "season"),
+        )
 
     # 12, 13
     rebulk.chain(
@@ -500,9 +498,9 @@ def episodes(config: dict[str, Any]) -> Rebulk:
     # cap 112, cap 112_114
     rebulk.chain(tags=["see-pattern"], disabled=is_season_episode_disabled).defaults(
         validator=None, tags=["see-pattern"]
-    ).regex(r"(?P<seasonMarker>cap)-?(?P<season>\d{1,2})(?P<episode>\d{2})").regex(
-        r"(?P<episodeSeparator>-)(?P<season>\d{1,2})(?P<episode>\d{2})"
-    ).repeater("?")
+    ).regex(
+        build_or_pattern(season_episode_words, name="seasonMarker") + r"-?(?P<season>\d{1,2})(?P<episode>\d{2})"
+    ).regex(r"(?P<episodeSeparator>-)(?P<season>\d{1,2})(?P<episode>\d{2})").repeater("?")
 
     # 102, 0102
     rebulk.chain(
@@ -537,13 +535,17 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         disabled=lambda context: is_disabled(context, "episode"),
     )
 
-    rebulk.regex(
-        r"Minisodes?",
-        children=False,
-        private_parent=False,
-        name="episode_format",
-        value="Minisode",
-        disabled=lambda context: is_disabled(context, "episode_format"),
+    load_config_patterns(
+        rebulk,
+        config["episode_format"],
+        {
+            None: {
+                "private_parent": False,
+                "children": False,
+                "name": "episode_format",
+                "disabled": lambda context: is_disabled(context, "episode_format"),
+            }
+        },
     )
 
     rebulk.rules(
@@ -568,7 +570,7 @@ def episodes(config: dict[str, Any]) -> Rebulk:
         RenameToAbsoluteEpisode,
         CountValidator,
         EpisodeSingleDigitValidator,
-        RenameToDiscMatch,
+        RenameToDiscMatch(disc_markers),
     )
 
     return rebulk
@@ -586,7 +588,7 @@ class RemoveGroupIdSeasonEpisode(Rule):
     season/episode indicator is left untouched.
     """
 
-    priority = PRE_PROCESS + 1
+    priority = BEFORE_CONFLICT_SOLVER
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -635,7 +637,7 @@ class NumberFirstConflict(Rule):
     number-first match also always wins over a weak guess on the same span.
     """
 
-    priority = PRE_PROCESS + 1
+    priority = BEFORE_CONFLICT_SOLVER
     consequence = RemoveMatch
 
     def __init__(self, seps: str) -> None:
@@ -725,7 +727,7 @@ class WeakConflictSolver(Rule):
         - weak-episode matches are removed unless they're part of an episode range match.
     """
 
-    priority = 128
+    priority = RANGE_EXPANSION
     consequence = [RemoveMatch, AppendMatch]
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -816,7 +818,7 @@ class CountValidator(Rule):
     Validate count property and rename it
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = [RemoveMatch, RenameMatch("episode_count"), RenameMatch("season_count")]
 
     properties = {"episode_count": [None], "season_count": [None]}
@@ -857,7 +859,7 @@ class SeePatternRange(Rule):
     Create matches for episode range for SEE pattern. E.g.: Cap.102_104
     """
 
-    priority = 128
+    priority = RANGE_EXPANSION
     consequence = [RemoveMatch, AppendMatch]
 
     def __init__(self, range_separators: list[str]) -> None:
@@ -895,6 +897,7 @@ class AbstractSeparatorRange(Rule):
     Remove separator matches and create matches for season range.
     """
 
+    priority = RANGE_EXPANSION
     consequence = [RemoveMatch, AppendMatch]
 
     def __init__(self, range_separators: list[str], property_name: str) -> None:
@@ -971,6 +974,7 @@ class RenameToAbsoluteEpisode(Rule):
     The matches in the group with higher episode values are renamed to absolute_episode.
     """
 
+    priority = MAIN
     consequence = [RenameMatch("absolute_episode"), RemoveMatch]
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1010,9 +1014,9 @@ class RenameToAbsoluteEpisode(Rule):
 class EpisodeNumberSeparatorRange(AbstractSeparatorRange):
     """
     Remove separator matches and create matches for episoderNumber range.
-    """
 
-    priority = 128
+    Runs after :class:`SeePatternRange`, which needs the separators this rule removes.
+    """
 
     def __init__(self, range_separators: list[str]) -> None:
         super().__init__(range_separators, "episode")
@@ -1025,8 +1029,6 @@ class SeasonSeparatorRange(AbstractSeparatorRange):
     """
     Remove separator matches and create matches for season range.
     """
-
-    priority = 128
 
     def __init__(self, range_separators: list[str]) -> None:
         super().__init__(range_separators, "season")
@@ -1041,9 +1043,12 @@ class AbstractSeasonSeparatorAsEpisode(Rule):
     ``seasonSeparator`` hop is really an anime "absolute/season - episode" annotation rather
     than a genuine season range/list; this base handles the shared single-hop guard and the
     season -> episode rename once that evidence holds.
+
+    Runs before :class:`SeasonSeparatorRange`, which consumes the separators and expands the range
+    these matches would wrongly make.
     """
 
-    priority = 132
+    priority = SEPARATOR_READING
     consequence = [RemoveMatch, RenameMatch("episode")]
 
     def candidates(self, matches: Matches) -> Any:
@@ -1147,7 +1152,7 @@ class RemoveWeakIfMovie(Rule):
     explicit marker ("Episodio 13") are numbered on purpose and stay (#939).
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def __init__(self, episode_words: list[str]) -> None:
@@ -1214,9 +1219,12 @@ class RemoveWeakIfMovie(Rule):
 class RemoveWeak(Rule):
     """
     Remove weak-episode matches which appears after video, source, and audio matches.
+
+    Runs after :class:`RemoveWeakIfMovie` and :class:`RemoveWeakIfSxxExx`: the first weak episode of
+    the part decides for all of them, so it must be one that these rules kept.
     """
 
-    priority = 16
+    priority = WEAK_EPISODE_REMOVAL
     consequence = RemoveMatch, AppendMatch
 
     def __init__(self, episode_words: list[str]) -> None:
@@ -1284,7 +1292,7 @@ class RemoveMisleadingLoneDigitEpisode(Rule):
     so the freed span goes back to the title instead of leaving a hole behind.
     """
 
-    priority = PRE_PROCESS + 1
+    priority = BEFORE_CONFLICT_SOLVER
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -1377,7 +1385,7 @@ class RemoveWeakIfSxxExx(Rule):
     Weak episodes at beginning of filepart are kept.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1395,7 +1403,7 @@ class RemoveInvalidSeason(Rule):
     Remove invalid season matches.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1427,7 +1435,7 @@ class RemoveInvalidEpisode(Rule):
     Remove invalid episode matches.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1468,7 +1476,7 @@ class RemoveWeakDuplicate(Rule):
     Remove weak-duplicate tagged matches if duplicate patterns, for example The 100.109
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1488,9 +1496,12 @@ class RemoveWeakDuplicate(Rule):
 class EpisodeDetailValidator(Rule):
     """
     Validate episode_details if they are detached or next to season or episode.
+
+    Runs before :class:`AudioValidatorRule`: a false audio match next to the detail still counts as
+    the neighbour that detaches it from the season or the episode ("S01-S10 + Movies + Specials").
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -1512,6 +1523,8 @@ class RemoveDetachedEpisodeNumber(Rule):
     A single digit standing before every other number and not consecutive to the next one is a
     part/season digit glued to the title (Fairy Tail 2 - 16-20), not an episode.
 
+    Two numbers linked as a range (1v2-3v2) both belong: neither check applies to them.
+
     Then, when exactly two isolated numbers remain and the release is anime, the larger one is
     removed: it's either a number embedded in the title (Mob Psycho 100 - 09) or a duplicated
     absolute episode count in parentheses (Fairy Tail 2 - 52 (227)). Outside anime, two isolated
@@ -1526,7 +1539,7 @@ class RemoveDetachedEpisodeNumber(Rule):
     the episode slot.
     """
 
-    priority = 64
+    priority = VALIDATION
     consequence = RemoveMatch
     dependency = [RemoveWeakIfSxxExx, RemoveWeakDuplicate]
 
@@ -1544,10 +1557,11 @@ class RemoveDetachedEpisodeNumber(Rule):
 
         outliers: list[Match] = [match for match in episode_numbers if self._ends_title_before_credits(matches, match)]
         episode_numbers = [match for match in episode_numbers if match not in outliers]
-        if self._is_title_digit(episode_numbers):
+        if self._is_title_digit(episode_numbers) and not self._are_linked(*episode_numbers[:2]):
             outliers.append(episode_numbers.pop(0))
         if (
             len(episode_numbers) == 2
+            and not self._are_linked(*episode_numbers)
             and episode_numbers[1].value - episode_numbers[0].value != 1
             and WeakConflictSolver.is_anime(matches)
         ):
@@ -1574,6 +1588,11 @@ class RemoveDetachedEpisodeNumber(Rule):
         return not before.rstrip(seps.replace("-", "")).endswith("-")
 
     @staticmethod
+    def _are_linked(first: Match, second: Match) -> bool:
+        """Whether only a version and a range separator stand between the numbers ("1v2-3")."""
+        return bool(_EPISODE_LINK_RE.fullmatch((first.input_string or "")[first.end : second.start]))
+
+    @staticmethod
     def _is_title_digit(episode_numbers: list[Match]) -> bool:
         if len(episode_numbers) < 2:
             return False
@@ -1590,7 +1609,7 @@ class VersionValidator(Rule):
     Validate version if previous match is episode or if surrounded by separators.
     """
 
-    priority = 64
+    priority = VALIDATION
     dependency = [RemoveWeakIfMovie, RemoveWeakIfSxxExx]
     consequence = RemoveMatch
 
@@ -1608,6 +1627,7 @@ class EpisodeSingleDigitValidator(Rule):
     Remove single digit episode when inside a group that doesn't own title.
     """
 
+    priority = MAIN
     dependency = [TitleFromPosition]
 
     consequence = RemoveMatch
@@ -1623,10 +1643,15 @@ class EpisodeSingleDigitValidator(Rule):
 
 class RenameToDiscMatch(Rule):
     """
-    Rename episodes detected with `d` episodeMarkers to `disc`.
+    Rename episodes detected with an episodeMarker of the discs to `disc`.
     """
 
+    priority = MAIN
     consequence = [RenameMatch("disc"), RenameMatch("discMarker"), RemoveMatch]
+
+    def __init__(self, disc_markers: list[str]) -> None:
+        super().__init__()
+        self.disc_marker_re = re.compile(build_or_pattern(disc_markers), re.IGNORECASE)
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         discs: list[Match] = []
@@ -1635,7 +1660,7 @@ class RenameToDiscMatch(Rule):
 
         disc_disabled = is_disabled(context, "disc")
 
-        for marker in matches.named("episodeMarker", predicate=lambda m: m.value.lower() == "d"):
+        for marker in matches.named("episodeMarker", predicate=lambda m: self.disc_marker_re.fullmatch(m.value)):
             if disc_disabled:
                 to_remove.append(marker)
                 to_remove.extend(marker.initiator.children)

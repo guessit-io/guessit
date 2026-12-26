@@ -14,6 +14,7 @@ from rebulk.remodule import re
 from ...reutils import build_or_pattern
 from ..common import dash, seps
 from ..common.pattern import is_disabled
+from ..common.priorities import MAIN
 from ..common.quantity import FrameRate
 from ..common.validators import seps_surround
 
@@ -76,7 +77,9 @@ def screen_size(config: dict[str, Any]) -> Rebulk:
         disabled=lambda context: is_disabled(context, "frame_rate"),
     )
 
-    rebulk.rules(PostProcessScreenSize(progressive, min_ar, max_ar), ScreenSizeOnlyOne, ResolveScreenSizeConflicts)
+    rebulk.rules(
+        PostProcessScreenSize(interlaced, progressive, min_ar, max_ar), ScreenSizeOnlyOne, ResolveScreenSizeConflicts
+    )
 
     return rebulk
 
@@ -91,13 +94,22 @@ class PostProcessScreenSize(Rule):
     It also creates an aspect_ratio match when available.
     """
 
+    priority = MAIN
     consequence = AppendMatch
 
-    def __init__(self, standard_heights: frozenset[str], min_ar: float, max_ar: float) -> None:
+    def __init__(self, interlaced: frozenset[str], progressive: frozenset[str], min_ar: float, max_ar: float) -> None:
         super().__init__()
-        self.standard_heights = standard_heights
+        self.standard_sizes = [f"{height}i" for height in interlaced] + [f"{height}p" for height in progressive]
+        self.standard_heights = progressive
         self.min_ar = min_ar
         self.max_ar = max_ar
+
+    @property
+    def properties(self) -> dict[str, list[str]]:  # type: ignore[override]
+        """
+        Properties for this rule.
+        """
+        return {"screen_size": self.standard_sizes}
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_append: list[Match] = []
@@ -144,6 +156,7 @@ class ScreenSizeOnlyOne(Rule):
     Keep a single screen_size per filepath part.
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -161,8 +174,11 @@ class ScreenSizeOnlyOne(Rule):
 class ResolveScreenSizeConflicts(Rule):
     """
     Resolve screen_size conflicts with season and episode matches.
+
+    Runs before :class:`TitleFromPosition`, which reads the text this rule frees.
     """
 
+    priority = MAIN
     consequence = RemoveMatch
 
     @staticmethod

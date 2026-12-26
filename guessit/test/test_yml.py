@@ -4,22 +4,34 @@ from __future__ import annotations
 import io
 import logging
 import os
+from collections.abc import Hashable
 from typing import TYPE_CHECKING, Any
 
 import babelfish
+import pytest
+import yaml
 from rebulk.remodule import re
 from rebulk.utils import is_iterable
 
 from .. import guessit
-from ..options import parse_options
+from ..options import load_config, parse_options
+from ..rules.properties.country import GuessitCountryConverter
+from ..rules.properties.language import GuessitConverter
+from ..schema_generated import GUESSIT_SCHEMA
 from ..yamlutils import OrderedDictYAMLLoader
 
 if TYPE_CHECKING:
+    from collections import OrderedDict
     from collections.abc import Callable
+    from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
 __location__ = os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__)))
+
+_DEFAULTS = load_config({"no_user_config": True})["advanced_config"]
+_LANGUAGES = GuessitConverter(_DEFAULTS["language"]["synonyms"])
+_COUNTRIES = GuessitCountryConverter(_DEFAULTS["country"]["synonyms"])
 
 
 class EntryResult:
@@ -112,6 +124,25 @@ def files_and_ids(predicate: Callable[[str], bool] | None = None) -> tuple[list[
     return files, ids
 
 
+class UniqueKeyYAMLLoader(OrderedDictYAMLLoader):
+    """Refuse a mapping that holds the same key twice, instead of keeping the last value."""
+
+    def construct_mapping(self, node: Any, deep: bool = False) -> OrderedDict[Any, Any]:
+        seen = set()
+        for key_node, _ in node.value:
+            if key_node.tag == "tag:yaml.org,2002:merge":
+                continue
+            key = self.construct_object(key_node, deep=True)
+            if not isinstance(key, Hashable):
+                break
+            if key in seen:
+                raise yaml.constructor.ConstructorError(
+                    "while constructing a mapping", node.start_mark, f"found duplicate key {key!r}", key_node.start_mark
+                )
+            seen.add(key)
+        return super().construct_mapping(node, deep=deep)
+
+
 def _load_entries(stream: Any) -> list[tuple[Any, Any]]:
     """
     Load the top-level entries of a yaml test file as a list of pairs.
@@ -119,7 +150,7 @@ def _load_entries(stream: Any) -> list[tuple[Any, Any]]:
     Loading them into a mapping would keep only the last of the entries that share an input
     string, so the others would silently never run.
     """
-    loader = OrderedDictYAMLLoader(stream)
+    loader = UniqueKeyYAMLLoader(stream)
     try:
         node = loader.get_single_node()
         if node is None:
@@ -141,11 +172,96 @@ def test_load_entries_keeps_duplicate_inputs() -> None:
     ]
 
 
+def test_load_entries_refuses_duplicate_keys(tmp_path: Path) -> None:
+    path = tmp_path / "sample.yml"
+    path.write_text("? Foo\n: title: Foo\n  year: 2000\n  title: Bar\n", encoding="utf-8")
+
+    with path.open(encoding="utf-8") as stream, pytest.raises(yaml.constructor.ConstructorError) as error:
+        _load_entries(stream)
+
+    assert "duplicate key 'title'" in str(error.value)
+    assert f'"{path}", line 4' in str(error.value)
+
+
+def test_with_default_leaves_negated_entries_alone() -> None:
+    default = {"type": "movie", "year": 2000}
+
+    assert TestYml.with_default("Foo", {"year": 1999}, default) == {"type": "movie", "year": 1999}
+    assert TestYml.with_default("-Foo", {"year": 1999}, default) == {"year": 1999}
+
+
+def test_load_entries_locates_unhashable_keys() -> None:
+    with pytest.raises(yaml.constructor.ConstructorError, match=r"unacceptable key[\s\S]*line 3"):
+        _load_entries(io.StringIO("? Foo\n: title: Foo\n  [other]: Rip\n"))
+
+
+def test_load_entries_accepts_merge_keys() -> None:
+    stream = io.StringIO("? Foo\n: &foo\n  title: Foo\n  year: 2000\n\n? Bar\n: <<: *foo\n  title: Bar\n")
+
+    assert _load_entries(stream) == [
+        ("Foo", {"title": "Foo", "year": 2000}),
+        ("Bar", {"title": "Bar", "year": 2000}),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("string", "expected"),
+    [
+        ("Movie.2000.avi", {"cd": None}),
+        ("Movie.2000.avi", {"-year": None}),
+        ("Movie.2000.avi", {"year": 2000}),
+        ("Movie.2000.avi", {"-year": [1999]}),
+        ("Movie.Ita.Eng.avi", {"language": ["it", "en"]}),
+    ],
+)
+def test_entry_accepts(string: str, expected: dict[str, Any]) -> None:
+    TestYml().test_entry(("sample.yml", string, expected))
+
+
+@pytest.mark.parametrize(
+    ("string", "expected"),
+    [
+        pytest.param("Movie.2000.avi", {"year": None}, id="null-but-found"),
+        pytest.param("Movie.2000.avi", {"-cd": None}, id="negated-null-but-not-found"),
+        pytest.param("Movie.2000.avi", {"year": [2000]}, id="list-for-scalar"),
+        pytest.param("Movie.Ita.Eng.avi", {"language": "it"}, id="scalar-for-list"),
+        pytest.param("Movie.Ita.Eng.avi", {"language": ["en", "it"]}, id="other-order"),
+        pytest.param("Movie.Ita.Eng.avi", {"-language": ["en", "it"]}, id="negated-other-order"),
+        pytest.param("-Movie.Ita.Eng.avi", {"language": ["en", "it"]}, id="negated-entry-other-order"),
+        pytest.param("Movie.2000.avi", {"-year": [2000]}, id="negated-list-for-scalar"),
+    ],
+)
+def test_entry_refuses(string: str, expected: dict[str, Any]) -> None:
+    assert TestYml().check(string, expected).error
+
+
+@pytest.mark.parametrize(
+    ("string", "expected"),
+    [
+        pytest.param("Movie.2000.avi", {"yaer": 2000}, id="unknown-key"),
+        pytest.param("Movie.2000.avi", {"yaer": None}, id="unknown-null-key"),
+        pytest.param("Movie.2000.avi", {"-yaer": 2000}, id="unknown-negated-key"),
+        pytest.param("-Movie.2000.avi", {"yaer": 2000}, id="unknown-key-of-negated-entry"),
+    ],
+)
+def test_entry_refuses_unknown_keys(string: str, expected: dict[str, Any]) -> None:
+    with pytest.raises(AssertionError, match="not in the schema"):
+        TestYml().test_entry(("sample.yml", string, expected))
+
+
+def test_negated_property_is_not_extra() -> None:
+    entry = TestYml().check("Movie.2000.avi", {"-year": 1999})
+
+    assert "year" not in dict(entry.extra)
+    assert "title" in dict(entry.extra)
+
+
 class TestYml:
     """
     Run tests from yaml files.
     Multiple input strings having same expected results can be chained.
-    Use $ marker to check inputs that should not match results.
+    Use - marker to check inputs that should not match results, or properties that should not have a value.
+    A null value means the property must not be found.
     """
 
     options_re = re.compile(r"^([ +-]+)(.*)")
@@ -184,8 +300,8 @@ class TestYml:
                 data = [(string, expected) for string, expected in data if string != "__default__"]
 
                 for string, expected in data:
-                    TestYml.set_default(expected, default)
                     string = TestYml.fix_encoding(string)
+                    expected = TestYml.with_default(string, expected, default)
 
                     entries.append((filename, string, expected))
                     unique_id = self._get_unique_id(entry_set, "[" + filename + "] " + str(string))
@@ -194,12 +310,15 @@ class TestYml:
 
             metafunc.parametrize("yml_test_case", entries, ids=entry_ids)
 
-    @staticmethod
-    def set_default(expected: Any, default: Any) -> None:
-        if default:
-            for k, v in default.items():
-                if k not in expected:
-                    expected[k] = v
+    @classmethod
+    def with_default(cls, string: str, expected: Any, default: Any) -> Any:
+        """
+        Complete the expected properties with the defaults of the file.
+
+        A negated entry passes as soon as one property differs, so it only gets its own.
+        """
+        negates, _, _ = cls.parse_token_options(string)
+        return expected if negates else {**(default or {}), **expected}
 
     @classmethod
     def fix_encoding(cls, string: Any) -> str:
@@ -207,8 +326,14 @@ class TestYml:
 
     def test_entry(self, yml_test_case: Any) -> None:
         filename, string, expected = yml_test_case
+        unknown = self.unknown_properties(expected)
+        assert not unknown, f"[{filename}] {string}: not in the schema: {unknown}"
         result = self.check_data(filename, string, expected)
         assert not result.error
+
+    def unknown_properties(self, expected: Any) -> list[str]:
+        keys = [str(key) for key in expected if key != "options"]
+        return [key for key in keys if self.parse_token_options(key)[2] not in GUESSIT_SCHEMA]
 
     def check_data(self, filename: str, string: str, expected: Any) -> EntryResult:
         entry = self.check(string, expected)
@@ -245,8 +370,9 @@ class TestYml:
 
         return entry
 
-    def parse_token_options(self, string: str) -> tuple[bool, bool, str]:
-        matches = self.options_re.search(string)
+    @classmethod
+    def parse_token_options(cls, string: str) -> tuple[bool, bool, str]:
+        matches = cls.options_re.search(string)
         negates = False
         global_ = False
         if matches:
@@ -272,36 +398,45 @@ class TestYml:
         if global_span and global_span[1] - global_span[0] < len(string):
             entry.others.append("Match is not global")
 
-    def is_same(self, value: Any, expected: Any) -> bool:
-        values = set(value) if is_iterable(value) else {value}
-        expecteds = set(expected) if is_iterable(expected) else {expected}
-        if len(values) != len(expecteds):
+    def is_same(self, value: Any, expected: Any, strict: bool = True) -> bool:
+        """
+        Compare a guessed value with the expected one.
+
+        Strict, a scalar differs from a list and a list from the same one in another order.
+        """
+        if strict and is_iterable(value) != is_iterable(expected):
             return False
-        if isinstance(next(iter(values)), babelfish.Language):
-            expecteds = {babelfish.Language.fromguessit(expected) for expected in expecteds}
-        elif isinstance(next(iter(values)), babelfish.Country):
-            expecteds = {babelfish.Country.fromguessit(expected) for expected in expecteds}
-        return values == expecteds
+        values = list(value) if is_iterable(value) else [value]
+        expecteds = list(expected) if is_iterable(expected) else [expected]
+        if values and isinstance(values[0], babelfish.Language):
+            expecteds = [babelfish.Language(*_LANGUAGES.reverse(item)) for item in expecteds]
+        elif values and isinstance(values[0], babelfish.Country):
+            expecteds = [babelfish.Country(_COUNTRIES.reverse(item)) for item in expecteds]
+        return values == expecteds if strict else set(values) == set(expecteds)
 
     def check_expected(self, result: Any, expected: Any, entry: EntryResult) -> None:
-        if expected:
-            for expected_key, expected_value in expected.items():
-                if expected_key and expected_key != "options" and expected_value is not None:
-                    negates_key, _, result_key = self.parse_token_options(expected_key)
-                    if result_key in result:
-                        if not self.is_same(result[result_key], expected_value):
-                            if negates_key:
-                                entry.valid.append((expected_key, expected_value))
-                            else:
-                                entry.different.append((expected_key, expected_value, result[result_key]))
-                        else:
-                            if negates_key:
-                                entry.different.append((expected_key, expected_value, result[result_key]))
-                            else:
-                                entry.valid.append((expected_key, expected_value))
-                    elif not negates_key:
-                        entry.missing.append((expected_key, expected_value))
+        listed: set[str] = set()
+        for expected_key, expected_value in expected.items():
+            if expected_key == "options":
+                continue
+            negates_key, _, result_key = self.parse_token_options(expected_key)
+            listed.add(result_key)
+            found = result_key in result
+            if expected_value is None:
+                same = not found
+            elif found:
+                # What must not match is compared loosely: strictness would let more values through.
+                same = self.is_same(result[result_key], expected_value, strict=negates_key == entry.negates)
+            else:
+                same = False
+
+            if same != negates_key:
+                entry.valid.append((expected_key, expected_value))
+            elif found:
+                entry.different.append((expected_key, expected_value, result[result_key]))
+            else:
+                entry.missing.append((expected_key, expected_value))
 
         for result_key, result_value in result.items():
-            if result_key not in expected:
+            if result_key not in listed:
                 entry.extra.append((result_key, result_value))

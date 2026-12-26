@@ -9,9 +9,43 @@ import copy
 import json
 import os
 import shlex
+import unicodedata
+import warnings
 from argparse import ArgumentParser
+from collections.abc import Callable, Iterable, Mapping
 from importlib.resources import files
-from typing import Any, cast
+from typing import Any, NoReturn, cast
+
+TYPES = ("movie", "episode")
+
+YAML_EXTENSIONS = (".yaml", ".yml")
+
+INSTALL_YAML = 'install PyYAML, for example with: pip install "guessit[yaml]"'
+
+LIST_OPTIONS = (
+    "allowed_countries",
+    "allowed_languages",
+    "config",
+    "excludes",
+    "expected_group",
+    "expected_title",
+    "includes",
+)
+
+
+class ConfigurationException(Exception):
+    """
+    Exception raised for a mistake in the options or in a configuration file.
+    """
+
+
+class OptionsParser(ArgumentParser):
+    """
+    Argument parser that raises ConfigurationException for invalid arguments instead of exiting the process.
+    """
+
+    def error(self, message: str) -> NoReturn:
+        raise ConfigurationException(message)
 
 
 # importlib.resources.read_text() is deprecated since Python 3.11.
@@ -22,13 +56,15 @@ def read_text(package: str, filename: str) -> str:
     return str(files(package).joinpath(filename).read_text(encoding="utf-8"))
 
 
-def build_argument_parser() -> ArgumentParser:
+def build_argument_parser(add_help: bool = True) -> ArgumentParser:
     """
     Builds the argument parser
+    :param add_help: whether the parser has the --help option, which prints the help and exits the process
+    :type add_help: bool
     :return: the argument parser
     :rtype: ArgumentParser
     """
-    opts = ArgumentParser()
+    opts = OptionsParser(add_help=add_help)
     opts.add_argument(dest="filename", help="Filename or release name to guess", nargs="*")
 
     naming_opts = opts.add_argument_group("Naming")
@@ -36,6 +72,7 @@ def build_argument_parser() -> ArgumentParser:
         "-t",
         "--type",
         dest="type",
+        choices=TYPES,
         default=None,
         help="The suggested file type: movie, episode. If undefined, type will be guessed.",
     )
@@ -69,7 +106,7 @@ def build_argument_parser() -> ArgumentParser:
         action="append",
         dest="allowed_languages",
         default=None,
-        help="Allowed language (can be used multiple times)",
+        help="Language to recognize, added to the configured ones (can be used multiple times)",
     )
     naming_opts.add_argument(
         "-C",
@@ -77,7 +114,7 @@ def build_argument_parser() -> ArgumentParser:
         action="append",
         dest="allowed_countries",
         default=None,
-        help="Allowed country (can be used multiple times)",
+        help="Country to recognize, added to the configured ones (can be used multiple times)",
     )
     naming_opts.add_argument(
         "-E",
@@ -109,10 +146,18 @@ def build_argument_parser() -> ArgumentParser:
         'write "re:re:" for a value that itself starts with "re:"',
     )
     naming_opts.add_argument(
-        "--includes", action="append", dest="includes", default=None, help="List of properties to be detected"
+        "--includes",
+        action="append",
+        dest="includes",
+        default=None,
+        help="Name of a property to detect, those not named being left out (can be used multiple times)",
     )
     naming_opts.add_argument(
-        "--excludes", action="append", dest="excludes", default=None, help="List of properties to be ignored"
+        "--excludes",
+        action="append",
+        dest="excludes",
+        default=None,
+        help="Name of a property to leave out (can be used multiple times)",
     )
 
     input_opts = opts.add_argument_group("Input")
@@ -126,14 +171,15 @@ def build_argument_parser() -> ArgumentParser:
 
     output_opts = opts.add_argument_group("Output")
     output_opts.add_argument(
-        "-v", "--verbose", action="store_true", dest="verbose", default=None, help="Display debug output"
+        "-v", "--verbose", action="store_true", dest="verbose", default=None, help="Display debug output on stderr"
     )
     output_opts.add_argument(
         "-P",
         "--show-property",
         dest="show_property",
         default=None,
-        help="Display the value of a single property (title, series, video_codec, year, ...)",
+        help="Display the value of a single property (title, season, video_codec, year, ...), "
+        "in the format of --json or --yaml when given on the command line",
     )
     output_opts.add_argument(
         "-a",
@@ -141,7 +187,8 @@ def build_argument_parser() -> ArgumentParser:
         dest="advanced",
         action="store_true",
         default=None,
-        help="Display advanced information for filename guesses, as json output",
+        help="Give the raw text and the position in the name of each value found, in the format of --json or --yaml "
+        "when given",
     )
     output_opts.add_argument(
         "-s",
@@ -173,14 +220,14 @@ def build_argument_parser() -> ArgumentParser:
         dest="yaml",
         action="store_true",
         default=None,
-        help="Display information for filename guesses as yaml output",
+        help="Display information for filename guesses as yaml output (needs the guessit[yaml] extra)",
     )
     output_opts.add_argument(
         "-i",
         "--output-input-string",
         dest="output_input_string",
         action="store_true",
-        default=False,
+        default=None,
         help="Add input_string property in the output",
     )
 
@@ -191,10 +238,10 @@ def build_argument_parser() -> ArgumentParser:
         dest="config",
         action="append",
         default=None,
-        help="Filepath to configuration file. Configuration file contains the same "
-        'options as those from command line options, but option names have "-" characters '
-        'replaced with "_". This configuration will be merged with default and user '
-        "configuration files.",
+        help="Path of a configuration file (.json, .yaml or .yml), or configuration written as a JSON string "
+        "(can be used multiple times). It contains the same options as those from command line options, "
+        'but option names have "-" characters replaced with "_". This configuration will be merged with '
+        "default and user configuration files.",
     )
     conf_opts.add_argument(
         "--no-user-config",
@@ -249,7 +296,11 @@ def build_argument_parser() -> ArgumentParser:
         help="Display the draft-07 JSON Schema of the output for the effective configuration.",
     )
     information_opts.add_argument(
-        "--version", dest="version", action="store_true", default=None, help="Display the guessit version."
+        "--version",
+        dest="version",
+        action="store_true",
+        default=None,
+        help="Display the guessit version and stop.",
     )
 
     return opts
@@ -261,28 +312,107 @@ def parse_options(options: Any = None, api: bool = False) -> dict[str, Any]:
 
     :param options:
     :type options:
-    :param api
+    :param api: whether the options come from a library call, which has no --help
     :type api: boolean
     :return:
     :rtype:
     """
+    if isinstance(options, dict):
+        return cast("dict[str, Any]", options)
+    if options is None:
+        return {} if api else vars(argument_parser.parse_args())
+    return vars((api_argument_parser if api else argument_parser).parse_args(_split_arguments(options)))
+
+
+def _split_arguments(options: Any) -> list[str]:
     if isinstance(options, str):
-        args = shlex.split(options)
-        options = vars(argument_parser.parse_args(args))
-    elif options is None:
-        options = {} if api else vars(argument_parser.parse_args())
-    elif not isinstance(options, dict):
-        options = vars(argument_parser.parse_args(options))
-    return cast("dict[str, Any]", options)
+        try:
+            return shlex.split(options)
+        except ValueError as err:
+            raise ConfigurationException(f"Invalid options {options!r}: {err}") from err
+    if isinstance(options, Iterable) and not isinstance(options, Mapping):
+        args = list(options)
+        if all(isinstance(arg, str) for arg in args):
+            return args
+    raise ConfigurationException(f"Options must be a dict, a string or a list of strings, not {options!r}")
 
 
 argument_parser = build_argument_parser()
+api_argument_parser = build_argument_parser(add_help=False)
 
 
-class ConfigurationException(Exception):
+def compose(value: Any) -> Any:
     """
-    Exception related to configuration file.
+    Put the strings of a value in Unicode NFC, those of its mappings and collections included
+
+    The values of two keys that are the same in that form are merged as those of two configurations are.
+    :param value:
+    :type value:
+    :return:
+    :rtype:
     """
+    if isinstance(value, str):
+        # normalize() turns an instance of a subclass into a plain string.
+        return value if unicodedata.is_normalized("NFC", value) else unicodedata.normalize("NFC", value)
+    if isinstance(value, Mapping):
+        composed: dict[Any, Any] = {}
+        for key, item in value.items():
+            composed_key = compose(key)
+            if composed_key in composed:
+                merge_option_value(composed_key, compose(item), composed)
+            else:
+                composed[composed_key] = compose(item)
+        return composed
+    for collection in (list, tuple, set, frozenset):
+        if isinstance(value, collection):
+            return collection(compose(item) for item in value)
+    return value
+
+
+def normalize_options(options: dict[str, Any]) -> dict[str, Any]:
+    """
+    Give each list option the list of its strings, and refuse options of a wrong type.
+
+    A single string is one value, and an empty one is no value, except as the path of a configuration file.
+    The strings to match, those of the list options and of ``advanced_config``, are put in Unicode NFC. The path of a
+    configuration file is not: its other form can name another file.
+    :param options:
+    :type options:
+    :return: the given options when there is nothing to change, else a copy
+    :rtype:
+    """
+    changes: dict[str, Any] = {}
+    for option in LIST_OPTIONS:
+        value = options.get(option)
+        if value:
+            values = [item for item in _as_iterable(option, value) if item is not None]
+            for item in values:
+                if not isinstance(item, str):
+                    raise ConfigurationException(f"Option {option} takes strings, not {item!r}")
+            if option != "config":
+                values = [compose(item) for item in values if item]
+            if values != value:
+                changes[option] = values
+    advanced_config = options.get("advanced_config")
+    if advanced_config is not None:
+        _check_mapping("advanced_config", advanced_config)
+        composed = compose(advanced_config)
+        if composed != advanced_config:
+            changes["advanced_config"] = composed
+    return {**options, **changes} if changes else options
+
+
+def _as_iterable(option: str, value: Any) -> Iterable[Any]:
+    if isinstance(value, str):
+        return [value] if value else []
+    if not isinstance(value, Iterable):
+        raise ConfigurationException(f"Option {option} takes a list, not {value!r}")
+    return value
+
+
+def _check_mapping(option: str, value: Any) -> None:
+    if not isinstance(value, Mapping):
+        raise ConfigurationException(f"Option {option} takes a mapping, not {value!r}")
 
 
 def load_config(options: dict[str, Any]) -> dict[str, Any]:
@@ -293,41 +423,38 @@ def load_config(options: dict[str, Any]) -> dict[str, Any]:
     :return:
     :rtype:
     """
-    configurations: list[Any] = []
+    options = normalize_options(options)
+    config: dict[str, Any] = {}
 
     if not options.get("no_default_config"):
         default_options_data = read_text("guessit.config", "options.json")
-        default_options = json.loads(default_options_data)
-        configurations.append(default_options)
+        config = json.loads(default_options_data)
 
     config_files: list[str] = []
 
     if not options.get("no_user_config"):
         home_directory = os.path.expanduser("~")
         cwd = os.getcwd()
-        yaml_supported = False
-        try:
-            import yaml  # noqa: F401
-
-            yaml_supported = True
-        except ImportError:
-            pass
-
-        config_file_locations = get_options_file_locations(home_directory, cwd, yaml_supported)
-        config_files = [f for f in config_file_locations if os.path.exists(f)]
+        config_files = [f for f in get_options_file_locations(home_directory, cwd, True) if os.path.exists(f)]
+        if not is_yaml_supported():
+            for config_file in [f for f in config_files if f.endswith(YAML_EXTENSIONS)]:
+                config_files.remove(config_file)
+                # Located here for Python to show it once, whoever loads the configuration again.
+                warnings.warn(f'Configuration file "{config_file}" is ignored: {INSTALL_YAML}', stacklevel=1)
 
     custom_config_files = options.get("config")
     if custom_config_files:
-        config_files = config_files + custom_config_files
+        config_files = [*config_files, *custom_config_files]
 
     for config_file in config_files:
         config_file_options = load_config_file(config_file)
         if config_file_options:
-            configurations.append(config_file_options)
-
-    config: dict[str, Any] = {}
-    if configurations:
-        config = merge_options(*configurations)
+            try:
+                if not isinstance(config_file_options, Mapping):
+                    raise ConfigurationException(f"it must hold a mapping of options, not {config_file_options!r}")
+                config = merge_options(config, normalize_options(cast("dict[str, Any]", config_file_options)))
+            except ConfigurationException as err:
+                raise ConfigurationException(f'Configuration file "{config_file}" is invalid: {err}') from err
 
     if "advanced_config" not in config:
         # Guessit doesn't work without advanced_config, so we use default if no configuration files provides it.
@@ -359,7 +486,7 @@ def merge_options(*options: Any) -> dict[str, Any]:
                 if pristine is True:
                     merged = {}
                 elif pristine:
-                    for to_reset in pristine:
+                    for to_reset in _as_iterable("pristine", pristine):
                         if to_reset in merged:
                             del merged[to_reset]
 
@@ -379,10 +506,11 @@ def merge_option_value(option: str, value: Any, merged: dict[str, Any]) -> None:
     """
     if value is not None and option != "pristine":
         if option in merged and isinstance(merged[option], list):
-            for val in value:
+            for val in [value] if isinstance(value, Mapping) else _as_iterable(option, value):
                 if val not in merged[option] and val is not None:
                     merged[option].append(val)
         elif option in merged and isinstance(merged[option], dict):
+            _check_mapping(option, value)
             merged[option] = merge_options(merged[option], value)
         elif isinstance(value, list):
             merged[option] = list(value)
@@ -401,19 +529,9 @@ def load_config_file(filepath: str) -> Any:
     :rtype:
     """
     if filepath.endswith(".json"):
-        with open(filepath, encoding="utf-8") as config_file_data:
-            return json.load(config_file_data)
-    if filepath.endswith((".yaml", ".yml")):
-        try:
-            import yaml
-
-            with open(filepath, encoding="utf-8") as config_file_data:
-                return yaml.load(config_file_data, yaml.SafeLoader)
-        except ImportError as err:  # pragma: no cover
-            raise ConfigurationException(
-                "Configuration file extension is not supported. "
-                f'PyYAML should be installed to support "{filepath}" file'
-            ) from err
+        return _parse_config_file(filepath, "JSON", json.loads)
+    if filepath.endswith(YAML_EXTENSIONS):
+        return _parse_config_file(filepath, "YAML", _load_yaml)
 
     try:
         # Try to load input as JSON
@@ -421,7 +539,61 @@ def load_config_file(filepath: str) -> Any:
     except Exception:
         pass
 
+    if not os.path.exists(filepath):
+        raise ConfigurationException(f'Configuration "{filepath}" is neither an existing file nor valid JSON')
     raise ConfigurationException(f'Configuration file extension is not supported for "{filepath}" file.')
+
+
+def _parse_config_file(filepath: str, syntax: str, parse: Callable[[str], Any]) -> Any:
+    content = read_file(filepath, "Configuration file")
+    try:
+        config = parse(content)
+    except ConfigurationException as err:
+        raise ConfigurationException(f'Configuration file "{filepath}" cannot be read: {err}') from err
+    except Exception as err:  # PyYAML lets errors of several types out for a value that does not match its tag.
+        raise ConfigurationException(f'Configuration file "{filepath}" is not valid {syntax}: {err}') from err
+    if config is not None and not isinstance(config, Mapping):
+        raise ConfigurationException(f'Configuration file "{filepath}" must hold a mapping of options, not {config!r}')
+    return config
+
+
+def _load_yaml(content: str) -> Any:
+    if not is_yaml_supported():
+        raise ConfigurationException(INSTALL_YAML)
+    import yaml
+
+    return yaml.load(content, yaml.SafeLoader)
+
+
+def is_yaml_supported() -> bool:
+    """
+    Whether PyYAML is installed
+    """
+    try:
+        import yaml  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def read_file(filepath: str, description: str) -> str:
+    """
+    Read a UTF-8 text file given by the caller, without its byte order mark
+
+    Raises ConfigurationException when it cannot be read.
+    :param filepath:
+    :type filepath: str
+    :param description: what the file is, to name it in the error
+    :type description: str
+    :return:
+    :rtype: str
+    """
+    try:
+        with open(filepath, encoding="utf-8-sig") as file:
+            return file.read()
+    except (OSError, ValueError) as err:
+        reason = err.strerror if isinstance(err, OSError) else err
+        raise ConfigurationException(f'{description} "{filepath}" cannot be read: {reason}') from err
 
 
 def get_options_file_locations(homedir: str, cwd: str, yaml_supported: bool = False) -> list[str]:

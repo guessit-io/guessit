@@ -2,7 +2,7 @@
 """Build the property schema for a given configuration.
 
 The structural base — every property's type and cardinality (``array``/``scalar``)
-— is a configuration invariant, generated offline from the corpus and frozen in
+— is a configuration invariant, generated offline and frozen in
 :data:`guessit.schema_generated.GUESSIT_SCHEMA`. Only the closed-vocabulary ``enum`` lists
 depend on the effective configuration (a custom ``advanced_config`` can add e.g.
 a ``streaming_service`` or an ``edition``), so a configuration-aware schema is the
@@ -18,7 +18,7 @@ from copy import deepcopy
 from typing import Any
 
 
-def _enum_values(values: Any) -> set[Any]:
+def enum_values(values: Any) -> set[Any]:
     """Flatten a ``properties()`` value list into scalar enum members.
 
     Compound declared values (e.g. edition's ``['Ultimate', 'Collector']``) are
@@ -45,25 +45,25 @@ def overlay_config_enums(base: dict[str, Any], properties: dict[str, Any]) -> di
     custom vocabulary shows up without ever dropping a known default value.
 
     A property present in ``properties`` but absent from the base (introduced by a
-    custom configuration or ``rules_builder``) is added with an inferred type; its
-    cardinality is unknown, so it defaults to a scalar.
+    custom configuration or ``rules_builder``) is added with an inferred type and accepts
+    one value or a list, as nothing limits it to a single match.
     """
     schema = deepcopy(base)
 
     for name, spec in schema.items():
         if "enum" not in spec:
             continue
-        merged = set(spec["enum"]) | _enum_values(properties.get(name))
+        merged = set(spec["enum"]) | enum_values(properties.get(name))
         spec["enum"] = sorted(merged, key=str)
 
     for name, values in properties.items():
         if name in schema:
             continue
-        members = _enum_values(values)
+        members = enum_values(values)
         numeric = bool(members) and all(isinstance(item, int) and not isinstance(item, bool) for item in members)
         entry: dict[str, Any] = {
             "type": ["number"] if numeric else ["string"],
-            "array": False,
+            "array": True,
             "scalar": True,
         }
         if members:
@@ -77,7 +77,8 @@ def build_json_schema(schema: dict[str, dict[str, Any]]) -> dict[str, Any]:
     """Build the draft-07 JSON Schema from a ``GUESSIT_SCHEMA``-shaped mapping."""
     language_def = {
         "type": ["object", "string"],
-        "description": "A language or country: a string code, or an object.",
+        "description": "A language or a country. The JSON output gives its name (French, FRANCE), "
+        "the YAML output its code (fr, FR), and the Python API a babelfish object.",
         "properties": {
             "name": {"type": "string"},
             "alpha3": {"type": "string"},

@@ -437,6 +437,15 @@ wheels = [
 ]
 
 [[package]]
+name = "fastjsonschema"
+version = "2.22.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/1c/80/cc3c531dd70c8ffa1045aecf33c97c5581cc8fd0e824b3ecb2c1881550c1/fastjsonschema-2.22.3.tar.gz", hash = "sha256:8330c91b027dcf941efcb7b1f0998515ff95d177ea15bbabdfe8671965620901", size = 388854, upload-time = "2026-11-01T21:11:34.389Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d7/0d/6caab33488dc9d26440c24221fa610c7c8b83c30715ab45d31f0e004308e/fastjsonschema-2.22.3-py3-none-any.whl", hash = "sha256:f670b443830b75aca3f00b75949efa20f4b2a80302ec7a21505c28dd54cffd43", size = 28442, upload-time = "2026-11-01T21:11:29.306Z" },
+]
+
+[[package]]
 name = "filelock"
 version = "3.29.4"
 source = { registry = "https://pypi.org/simple" }
@@ -483,15 +492,18 @@ dependencies = [
 regex = [
     { name = "regex" },
 ]
+yaml = [
+    { name = "pyyaml" },
+]
 
 [package.dev-dependencies]
 dev = [
     { name = "commitizen" },
+    { name = "fastjsonschema" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pyinstaller" },
     { name = "pytest" },
-    { name = "pytest-benchmark" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
     { name = "python-semantic-release" },
@@ -504,13 +516,19 @@ dev = [
 docs = [
     { name = "zensical" },
 ]
+image = [
+    { name = "pyyaml" },
+]
 lint = [
     { name = "mypy" },
     { name = "ruff" },
 ]
+release = [
+    { name = "python-semantic-release" },
+]
 test = [
+    { name = "fastjsonschema" },
     { name = "pytest" },
-    { name = "pytest-benchmark" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
     { name = "pyyaml" },
@@ -520,19 +538,20 @@ test = [
 requires-dist = [
     { name = "babelfish", specifier = ">=0.6.1" },
     { name = "python-dateutil", specifier = ">=2.8.0" },
-    { name = "rebulk", specifier = ">=6.0.4,<7" },
+    { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0" },
+    { name = "rebulk", specifier = ">=6.1.0,<7" },
     { name = "regex", marker = "extra == 'regex'" },
 ]
-provides-extras = ["regex"]
+provides-extras = ["regex", "yaml"]
 
 [package.metadata.requires-dev]
 dev = [
     { name = "commitizen" },
+    { name = "fastjsonschema" },
     { name = "mypy" },
     { name = "pre-commit" },
     { name = "pyinstaller" },
     { name = "pytest" },
-    { name = "pytest-benchmark" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
     { name = "python-semantic-release" },
@@ -543,13 +562,15 @@ dev = [
     { name = "zensical" },
 ]
 docs = [{ name = "zensical" }]
+image = [{ name = "pyyaml" }]
 lint = [
     { name = "mypy" },
     { name = "ruff" },
 ]
+release = [{ name = "python-semantic-release" }]
 test = [
+    { name = "fastjsonschema" },
     { name = "pytest" },
-    { name = "pytest-benchmark" },
     { name = "pytest-cov" },
     { name = "pytest-mock" },
     { name = "pyyaml" },
@@ -967,15 +988,6 @@ wheels = [
 ]
 
 [[package]]
-name = "py-cpuinfo"
-version = "9.0.0"
-source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/37/a8/d832f7293ebb21690860d2e01d8115e5ff6f2ae8bbdc953f0eb0fa4bd2c7/py-cpuinfo-9.0.0.tar.gz", hash = "sha256:3cdbbf3fac90dc6f118bfd64384f309edeadd902d7c8fb17f02ffa1fc3f49690", size = 104716, upload-time = "2022-10-25T20:38:06.303Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/e0/a9/023730ba63db1e494a271cb018dcd361bd2c917ba7004c3e49d5daf795a2/py_cpuinfo-9.0.0-py3-none-any.whl", hash = "sha256:859625bc251f64e21f077d099d4162689c762b5d6a4c3c97553d56241c9674d5", size = 22335, upload-time = "2022-10-25T20:38:27.636Z" },
-]
-
-[[package]]
 name = "pydantic"
 version = "2.13.4"
 source = { registry = "https://pypi.org/simple" }
@@ -1202,19 +1214,6 @@ wheels = [
 ]
 
 [[package]]
-name = "pytest-benchmark"
-version = "5.2.3"
-source = { registry = "https://pypi.org/simple" }
-dependencies = [
-    { name = "py-cpuinfo" },
-    { name = "pytest" },
-]
-sdist = { url = "https://files.pythonhosted.org/packages/24/34/9f732b76456d64faffbef6232f1f9dbec7a7c4999ff46282fa418bd1af66/pytest_benchmark-5.2.3.tar.gz", hash = "sha256:deb7317998a23c650fd4ff76e1230066a76cb45dcece0aca5607143c619e7779", size = 341340, upload-time = "2025-11-09T18:48:43.215Z" }
-wheels = [
-    { url = "https://files.pythonhosted.org/packages/33/29/e756e715a48959f1c0045342088d7ca9762a2f509b945f362a316e9412b7/pytest_benchmark-5.2.3-py3-none-any.whl", hash = "sha256:bc839726ad20e99aaa0d11a127445457b4219bdb9e80a1afc4b51da7f96b0803", size = 45255, upload-time = "2025-11-09T18:48:39.765Z" },
-]
-
-[[package]]
 name = "pytest-cov"
 version = "7.1.0"
 source = { registry = "https://pypi.org/simple" }
@@ -1388,11 +1387,11 @@ wheels = [
 
 [[package]]
 name = "rebulk"
-version = "6.0.4"
+version = "6.1.0"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/8b/b3/481f58f8b5adbf053c0199dbebd2f4c27d9f452e0ebf41f3afd773cfc449/rebulk-6.0.4.tar.gz", hash = "sha256:9ea1ac67179c3950f15ce66f5958b024433b83909ca8a57f41635df38940c525", size = 63505, upload-time = "2026-12-07T22:45:22.016Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/d8/ef/0a2ba5c0d233fcdf6d451cfe3b84b65bdf239d987745c602f4b8df5a5a3a/rebulk-6.1.0.tar.gz", hash = "sha256:4247c6287e5e1a60c90f5914993e46177593d9ebb036ab9998ffbdfad4cb411e", size = 99961, upload-time = "2026-12-26T09:34:18.502Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/0d/4b/69571b283f47d71d3383a92e4eb9b3726d9064b3f3c7c9e186c4174631d4/rebulk-6.0.4-py3-none-any.whl", hash = "sha256:a95b79e131169e6f08aea958bb7be5b8124d577d2a959f87ccd4bfe7ce49eeb8", size = 74136, upload-time = "2026-12-07T22:45:21.067Z" },
+    { url = "https://files.pythonhosted.org/packages/98/51/3d8df91fb4ff9323cbd4f08c911e0841fe4fa70e66aed1b44508f846a1a5/rebulk-6.1.0-py3-none-any.whl", hash = "sha256:d22fa1a39cae20986943e6eb8039360a1ffbda83c37289abc3b93203eb10c6c5", size = 110077, upload-time = "2026-12-26T09:34:17.701Z" },
 ]
 
 [[package]]

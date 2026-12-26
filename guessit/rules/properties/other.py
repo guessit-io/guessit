@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from rebulk import POST_PROCESS, AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
+from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
 from rebulk.match import Match
 from rebulk.remodule import re
 
@@ -15,7 +15,8 @@ from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ...rules.common.formatters import raw_cleanup
 from ..common import dash, seps
-from ..common.pattern import is_disabled
+from ..common.pattern import is_disabled, is_disabled_with
+from ..common.priorities import LATE_VALIDATION, POST_PROCESSING, VALIDATION
 from ..common.validators import and_, seps_after, seps_before, seps_surround
 
 if TYPE_CHECKING:
@@ -33,18 +34,17 @@ def other(config: dict[str, Any]) -> Rebulk:
     :return: Created Rebulk object
     :rtype: Rebulk
     """
-    rebulk = Rebulk(disabled=lambda context: is_disabled(context, "other"))
+    rebulk = Rebulk(disabled=_is_proper_disabled)
     rebulk = rebulk.regex_defaults(flags=re.IGNORECASE, abbreviations=[dash]).string_defaults(ignore_case=True)
-    rebulk.defaults(name="other", validator=seps_surround)
+    rebulk.defaults(name="other", validator=seps_surround, disabled=_is_other_disabled)
 
-    load_config_patterns(rebulk, config.get("other"))
+    for value, entries in config["other"].items():
+        disabled = _is_proper_disabled if _is_proper(value, entries) else _is_other_disabled
+        load_config_patterns(rebulk, {value: entries}, {None: {"disabled": disabled}})
 
-    opening_ending_credits(rebulk)
-
-    art_keywords = config.get("art", {})
+    opening_ending_credits(rebulk, config)
 
     rebulk.rules(
-        RenameAnotherToOther,
         AppendCreditless,
         AppendOpedEndingCredits,
         ValidateHasNeighbor,
@@ -57,11 +57,29 @@ def other(config: dict[str, Any]) -> Rebulk:
         ValidateAtEnd,
         ValidateReal,
         ValidateStereoVRContext,
-        ImageArtKeywordToOther(art_keywords),
+        ImageArtKeywordToOther(config["art"]),
         ProperCountRule,
     )
 
-    return rebulk
+    # Always on: the source patterns give ``another`` whether ``other`` is disabled or not.
+    return Rebulk().rules(RenameAnotherToOther).rebulk(rebulk)
+
+
+def _is_other_disabled(context: dict[str, Any] | None) -> bool:
+    return is_disabled(context, "other")
+
+
+def _is_proper_disabled(context: dict[str, Any] | None) -> bool:
+    """``proper_count`` is counted from the ``Proper`` matches: including it alone keeps their patterns."""
+    return is_disabled_with(context, "other", "proper_count")
+
+
+def _is_proper(value: str, entries: Any) -> bool:
+    """Whether a configuration item of ``other`` gives the ``Proper`` value."""
+    return value == "Proper" or any(
+        isinstance(entry, dict) and entry.get("value") in ("Proper", {"other": "Proper"})
+        for entry in (entries if isinstance(entries, list) else [entries])
+    )
 
 
 #: Tag carried by stereoscopic-3D abbreviations that are too ambiguous to trust on
@@ -106,20 +124,23 @@ def _format_credits_number(value: str) -> str:
     return str(int(number)) + letter.lower()
 
 
-def opening_ending_credits(rebulk: Rebulk) -> None:
+def opening_ending_credits(rebulk: Rebulk, config: dict[str, Any]) -> None:
     """
     Match anime opening/ending credit sequences (OP/ED, NCOP/NCED, creditless…).
 
     Emits ``other: Opening Credits`` / ``Ending Credits`` plus, when present, the
     sequence ordinal as ``credits_number`` (string, e.g. ``4a``) and the ``version``.
-    The bare two-letter ``OP``/``ED`` tokens are matched case-sensitively (uppercase
-    only) so common mixed-case words such as the name "Ed" are never captured; the
+    The bare tokens (``OP``/``ED``) are matched as they are written in the configuration
+    so common mixed-case words such as the name "Ed" are never captured; the
     unambiguous NC*/creditless forms stay case-insensitive.
     """
 
-    def add(pattern: str, value: str, *, ignore_case: bool) -> None:
+    def add(key: str, value: str, *more_values: str, ignore_case: bool) -> None:
+        words = config[key]
+        if not words:
+            return
         rebulk.regex(
-            "(?P<other>" + pattern + ")" + _CREDITS_SUFFIX,
+            build_or_pattern(words, name="other") + _CREDITS_SUFFIX,
             flags=re.IGNORECASE if ignore_case else 0,
             name="other",
             children=True,
@@ -131,15 +152,29 @@ def opening_ending_credits(rebulk: Rebulk) -> None:
                 "credits_number": _format_credits_number,
                 "version": int,
             },
-            disabled=lambda context: is_disabled(context, "other"),
+            properties={"other": [value, *more_values], "credits_number": [None], "version": [None]},
+            disabled=_is_other_disabled,
         )
 
-    # NC*/creditless forms are unambiguous — match them case-insensitively.
-    add(r"NC-?OP|creditless-?op(?:ening)?", "Opening Credits", ignore_case=True)
-    add(r"NC-?ED|creditless-?(?:ed|ending)", "Ending Credits", ignore_case=True)
-    # Bare uppercase tokens. OPED is the combined opening+ending sequence (not creditless).
-    add(r"OPED|OP", "Opening Credits", ignore_case=False)
-    add(r"ED", "Ending Credits", ignore_case=False)
+    add("creditless_opening", "Opening Credits", "Creditless", ignore_case=True)
+    add("creditless_ending", "Ending Credits", "Creditless", ignore_case=True)
+    add("opening_ending_credits", "Opening Credits", "Ending Credits", ignore_case=False)
+    add("opening_credits", "Opening Credits", ignore_case=False)
+    add("ending_credits", "Ending Credits", ignore_case=False)
+
+
+def _credits_giving(matches: Matches, value: str) -> list[Match]:
+    """The credits whose pattern gives this value along with the one they hold."""
+    credits: list[Match] = matches.named(
+        "other",
+        predicate=lambda m: (
+            m.value in ("Opening Credits", "Ending Credits")
+            and m.value != value
+            and m.pattern is not None
+            and value in m.pattern.properties.get("other", ())
+        ),
+    )
+    return credits
 
 
 #: A match may only start on a token boundary. Without it a leading word part is a valid starting
@@ -238,7 +273,7 @@ class ProperCountRule(Rule):
     Add proper_count property
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
 
     consequence = AppendMatch
 
@@ -289,7 +324,7 @@ class ImageArtKeywordToOther(Rule):
     video whose title contains "cover"/"logo" is never reclassified.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = [RemoveMatch, AppendMatch]
 
     properties: dict[str, Any]  # type: ignore[misc]  # instance-level, populated from config
@@ -298,6 +333,9 @@ class ImageArtKeywordToOther(Rule):
         super().__init__()
         self.art_keywords = art_keywords
         self.properties = {"other": list(dict.fromkeys(art_keywords.values()))}
+
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return not _is_other_disabled(context)
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -340,23 +378,21 @@ class AppendCreditless(Rule):
     so the creditless attribute is distinguishable. The combined ``OPED`` token
     is opening+ending, not creditless, so it is left untouched.
 
-    Runs at POST_PROCESS so a credits match removed by the has-neighbor
+    Runs in POST_PROCESSING so a credits match removed by the has-neighbor
     validators never leaves an orphan `Creditless` behind.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = AppendMatch
 
     properties = {"other": ["Creditless"]}
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_append: list[Match] = []
-        for match in matches.named("other", predicate=lambda m: m.value in ("Opening Credits", "Ending Credits")):
-            raw = re.sub(r"[\s._-]+", "", (match.raw or "").lower())
-            if raw.startswith("nc") or "creditless" in raw:
-                to_append.append(
-                    Match(match.start, match.end, name="other", value="Creditless", input_string=matches.input_string)
-                )
+        for match in _credits_giving(matches, "Creditless"):
+            to_append.append(
+                Match(match.start, match.end, name="other", value="Creditless", input_string=matches.input_string)
+            )
         return to_append
 
 
@@ -367,20 +403,17 @@ class AppendOpedEndingCredits(Rule):
     missing `Ending Credits` value over the same span.
     """
 
-    priority = POST_PROCESS
+    priority = POST_PROCESSING
     consequence = AppendMatch
 
     properties = {"other": ["Ending Credits"]}
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_append: list[Match] = []
-        for match in matches.named("other", predicate=lambda m: m.value == "Opening Credits"):
-            if re.sub(r"[\s._-]+", "", (match.raw or "").lower()) == "oped":
-                to_append.append(
-                    Match(
-                        match.start, match.end, name="other", value="Ending Credits", input_string=matches.input_string
-                    )
-                )
+        for match in _credits_giving(matches, "Ending Credits"):
+            to_append.append(
+                Match(match.start, match.end, name="other", value="Ending Credits", input_string=matches.input_string)
+            )
         return to_append
 
 
@@ -389,7 +422,7 @@ class RenameAnotherToOther(Rule):
     Rename `another` properties to `other`
     """
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RenameMatch("other")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -399,10 +432,13 @@ class RenameAnotherToOther(Rule):
 class ValidateHasNeighbor(Rule):
     """
     Validate tag has-neighbor
+
+    Runs after :class:`AudioValidatorRule` and :class:`RemoveWeakIfMovie`: a match they remove is
+    not a neighbour.
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -412,24 +448,24 @@ class ValidateHasNeighbor(Rule):
             if previous_group and (not previous_match or previous_group.end > previous_match.end):
                 previous_match = previous_group
             if previous_match and not (matches.input_string or "")[previous_match.end : to_check.start].strip(seps):
-                break
+                continue
             next_match = matches.next(to_check, index=0)
             next_group = matches.markers.next(to_check, lambda marker: marker.name == "group", 0)
             if next_group and (not next_match or next_group.start < next_match.start):
                 next_match = next_group
             if next_match and not (matches.input_string or "")[to_check.end : next_match.start].strip(seps):
-                break
+                continue
             ret.append(to_check)
         return ret
 
 
 class ValidateHasNeighborBefore(Rule):
     """
-    Validate tag has-neighbor-before that previous match exists.
+    Validate tag has-neighbor-before: the match must come right before another match.
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -439,18 +475,18 @@ class ValidateHasNeighborBefore(Rule):
             if next_group and (not next_match or next_group.start < next_match.start):
                 next_match = next_group
             if next_match and not (matches.input_string or "")[to_check.end : next_match.start].strip(seps):
-                break
+                continue
             ret.append(to_check)
         return ret
 
 
 class ValidateHasNeighborAfter(Rule):
     """
-    Validate tag has-neighbor-after that next match exists.
+    Validate tag has-neighbor-after: the match must come right after another match.
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -460,7 +496,7 @@ class ValidateHasNeighborAfter(Rule):
             if previous_group and (not previous_match or previous_group.end > previous_match.end):
                 previous_match = previous_group
             if previous_match and not (matches.input_string or "")[previous_match.end : to_check.start].strip(seps):
-                break
+                continue
             ret.append(to_check)
         return ret
 
@@ -471,7 +507,7 @@ class ValidateScreenerRule(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -485,10 +521,12 @@ class ValidateScreenerRule(Rule):
 class ValidateMuxRule(Rule):
     """
     Validate tag other.validate.mux
+
+    Runs after :class:`ValidateSourcePrefixSuffix`: a source it removes does not validate the mux.
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
@@ -502,7 +540,7 @@ class ValidateMuxRule(Rule):
 class ValidateHardcodedSubs(Rule):
     """Validate HC matches."""
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -530,7 +568,7 @@ class ValidateHardcodedSubs(Rule):
 class ValidateStreamingServiceNeighbor(Rule):
     """Validate streaming service's neighbors."""
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -572,7 +610,7 @@ class ValidateStreamingServiceNeighbor(Rule):
 class ValidateAtEnd(Rule):
     """Validate other which should occur at the end of a filepart."""
 
-    priority = 32
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -601,7 +639,7 @@ class ValidateStereoVRContext(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -630,10 +668,13 @@ class ValidateStereoVRContext(Rule):
 class ValidateReal(Rule):
     """
     Validate Real
+
+    Runs after :class:`AudioValidatorRule`: a match it removes does not count as one before the
+    word.
     """
 
     consequence = RemoveMatch
-    priority = 64
+    priority = VALIDATION
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
