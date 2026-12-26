@@ -255,24 +255,6 @@ class SeasonYear(Rule):
         return ret
 
 
-class YearSeason(Rule):
-    """
-    If a year is found, no season found, and episode is found, create an match with season.
-    """
-
-    priority = POST_PROCESSING
-    consequence = AppendMatch
-
-    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        ret: list[Match] = []
-        if not matches.named("season") and matches.named("episode"):
-            for year in matches.named("year"):
-                season = copy.copy(year)
-                season.name = "season"
-                ret.append(season)
-        return ret
-
-
 class Processors(CustomRule):
     """
     Empty rule for ordering post_processing properly.
@@ -348,7 +330,6 @@ def processors(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
         RemoveLessSpecificSeasonEpisode("episode"),
         RemoveAmbiguous,
         SeasonYear(min_year=min_year, max_year=max_year),
-        YearSeason,
         Processors,
         StripSeparators,
         RemoveDisabledProperties,

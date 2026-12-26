@@ -398,21 +398,74 @@
 ? Show.1v2-3.720p.mkv
 : options: -t episode
   title: Show
-  episode: [1, 3]
+  episode: [1, 2, 3]
   version: 2
 
 ? Show - 01v2-03v2 [720p].mkv
 ? Show - 01-03v2 [720p].mkv
 ? Show - 01v2-03 [720p].mkv
+? Show - 001v2-003v2 [720p].mkv
+? Show E01v2-03 [720p].mkv
+? Show - 01v2-02v2-03 [720p].mkv
+: title: Show
+  episode: [1, 2, 3]
+  version: 2
+
+? Show - 01v2-04 [720p].mkv
+? Show - 01v2-02v2-04 [720p].mkv
+? Show - 01-02v2-04v2 [720p].mkv
+: title: Show
+  episode: [1, 2, 3, 4]
+  version: 2
+
+? Show - 01v2-03v3 [720p].mkv
+: title: Show
+  episode: [1, 2, 3]
+  version: [2, 3]
+
+? Show - 01v2x03 [720p].mkv
 : title: Show
   episode: [1, 3]
   version: 2
 
-? Show - 101v2-103v2 [720p].mkv
+? Show - 01v2-103v2 [720p].mkv
 : title: Show
-  episode: [101, 103]
+  episode: [1, 103]
+  version: 2
+
+? Show - 101v2-103v2 [720p].mkv
+? Show - 101-103v2 [720p].mkv
+? Show.101v2-103v2.720p.mkv
+: title: Show
+  episode: [101, 102, 103]
   version: 2
   episode_title: null
+
+? Show S01E01 2001-05.mkv
+: title: Show
+  season: 1
+  episode: [1, 5]
+  year: 2001
+
+? Show - 1x01v2-03v2 [720p].mkv
+: options: -t episode
+  title: Show
+  season: 1
+  episode: 1
+  version: 2
+
+? Show - 01x02v2-03v2 [720p].mkv
+? Show - 01x02v2-03 [720p].mkv
+: title: Show
+  season: 1
+  episode: 2
+  version: 2
+
+? Show - 100x101v2-105 [720p].mkv
+: title: Show
+  season: 100
+  episode: 101
+  version: 2
 
 ? Show 2 - 16v2.mkv
 : options: -t episode

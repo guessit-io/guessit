@@ -194,10 +194,12 @@ def test_an_audio_bit_rate_never_comes_as_a_video_one(options: dict[str, Any], e
     assert {name for name in result if name.endswith("bit_rate")} == expected
 
 
-def test_a_season_read_from_a_year_needs_the_year() -> None:
+def test_including_year_and_season_does_not_invent_a_season() -> None:
     with_year = guessit("Show.2020.E05.mkv", {"includes": ["season", "episode", "year"]})
+    explicit_season = guessit("Show.S2020E05.mkv", {"includes": ["season", "episode", "year"]})
 
-    assert dict(with_year) == {"year": 2020, "season": 2020, "episode": 5}
+    assert dict(with_year) == {"year": 2020, "episode": 5}
+    assert dict(explicit_season) == {"year": 2020, "season": 2020, "episode": 5}
 
 
 def test_excluding_the_week_leaves_its_word_to_the_title() -> None:
