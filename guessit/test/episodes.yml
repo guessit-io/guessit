@@ -5913,3 +5913,24 @@
   screen_size: 720p
   source: HDTV
   type: episode
+
+? Show.S01E05.AV1.1080p.WEB-DL.mkv
+: title: Show
+  season: 1
+  episode: 5
+  -episode_title: AV1
+  video_codec: AV1
+  screen_size: 1080p
+  source: Web
+  container: mkv
+  type: episode
+
+? "[Group] Anime - 05 [1080p][AV1][Opus].mkv"
+: release_group: Group
+  title: Anime
+  episode: 5
+  screen_size: 1080p
+  video_codec: AV1
+  audio_codec: Opus
+  container: mkv
+  type: episode

@@ -2458,3 +2458,15 @@
   video_codec: H.264
   release_group: GRP
   type: movie
+
+? Movie.2020.1080p.BluRay.Opus.2.0.AV1-GRP.mkv
+: title: Movie
+  year: 2020
+  screen_size: 1080p
+  source: Blu-ray
+  audio_codec: Opus
+  audio_channels: "2.0"
+  video_codec: AV1
+  release_group: GRP
+  container: mkv
+  type: movie

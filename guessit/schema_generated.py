@@ -428,7 +428,7 @@ GUESSIT_SCHEMA: dict[str, PropertySchema] = {
         "type": ["string"],
         "array": True,
         "scalar": True,
-        "enum": ["DivX", "H.263", "H.264", "H.265", "MPEG-2", "RealVideo", "VC-1", "VP7", "VP8", "VP9", "Xvid"],
+        "enum": ["AV1", "DivX", "H.263", "H.264", "H.265", "MPEG-2", "RealVideo", "VC-1", "VP7", "VP8", "VP9", "Xvid"],
     },
     "video_profile": {
         "type": ["string"],
