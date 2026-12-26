@@ -939,7 +939,7 @@ class NumberAfterSeasonWord(Rule):
         """The seasons, with those between the two ends of a range."""
         values = {season.value for season in seasons}
         for first, last in pairwise(seasons):
-            if input_string[first.end : last.start].strip(" ._") in self.range_separators:
+            if input_string[first.end : last.start].strip(" ._").lower() in self.range_separators:
                 values.update(range(first.value, last.value))
         return values
 
