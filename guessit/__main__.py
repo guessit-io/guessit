@@ -43,13 +43,15 @@ def _output_format(options: Mapping[str, Any]) -> str | None:
     return None
 
 
-def guess_filename(filename: str, options: dict[str, Any]) -> None:
+def guess_filename(filename: str, options: dict[str, Any], explicit_start: bool = False) -> None:
     """
     Guess a single filename using given options
     :param filename: filename to parse
     :type filename: str
     :param options:
     :type options: dict
+    :param explicit_start: whether a YAML guess starts with a document marker
+    :type explicit_start: bool
     :return:
     :rtype:
     """
@@ -71,6 +73,8 @@ def guess_filename(filename: str, options: dict[str, Any]) -> None:
     elif output_format == "json":
         _print_json(guess)
     elif output_format == "yaml":
+        if explicit_start:
+            print("---")
         _print_yaml_guess(filename, guess)
     else:
         _print_text("GuessIt found: " + json.dumps(guess, cls=GuessitEncoder, indent=4, ensure_ascii=False))
@@ -138,7 +142,7 @@ def _survives_stdout(text: str) -> bool:
         return False
 
 
-def display_properties(options: dict[str, Any]) -> None:
+def display_properties(options: dict[str, Any], explicit_start: bool = False) -> None:
     """
     Display properties
     """
@@ -148,7 +152,7 @@ def display_properties(options: dict[str, Any]) -> None:
     if output_format == "json":
         _print_json(properties if options.get("values") else list(properties))
     elif output_format == "yaml":
-        print(_dump_yaml(properties if options.get("values") else list(properties)))
+        print(_dump_yaml(properties if options.get("values") else list(properties), explicit_start=explicit_start))
     else:
         print("GuessIt properties:")
 
@@ -161,7 +165,7 @@ def display_properties(options: dict[str, Any]) -> None:
                     _print_text(4 * " " + f"[!] {property_value}")
 
 
-def display_schema(options: dict[str, Any]) -> None:
+def display_schema(options: dict[str, Any], explicit_start: bool = False) -> None:
     """
     Display the property schema or its JSON Schema for the effective configuration.
     """
@@ -169,7 +173,7 @@ def display_schema(options: dict[str, Any]) -> None:
     output_format = _output_format(options)
 
     if output_format == "yaml":
-        print(_dump_yaml(data))
+        print(_dump_yaml(data, explicit_start=explicit_start))
     else:
         _print_json(data, indent=None if output_format == "json" else 2)
 
@@ -230,7 +234,23 @@ def _writes_yaml(filenames: list[str], options: dict[str, Any]) -> bool:
     return bool(lists_info or (filenames and not options.get("show_property")))
 
 
-def _guess_filenames(filenames: list[str], options: dict[str, Any], given_options: dict[str, Any]) -> bool:
+def _prints_yaml_documents(filenames: list[str], options: dict[str, Any], given_options: dict[str, Any]) -> bool:
+    """
+    Whether more than one of a property list, a schema and guesses is printed as YAML
+    """
+    if _output_format(options) != "yaml":
+        return False
+    parts = (
+        options.get("properties") or options.get("values"),
+        options.get("schema") or options.get("json_schema"),
+        filenames and (given_options.get("yaml") or not options.get("show_property")),
+    )
+    return sum(map(bool, parts)) > 1
+
+
+def _guess_filenames(
+    filenames: list[str], options: dict[str, Any], given_options: dict[str, Any], explicit_start: bool = False
+) -> bool:
     """
     Guess each name, reporting on stderr those that fail
     :return: whether every name was guessed
@@ -241,7 +261,9 @@ def _guess_filenames(filenames: list[str], options: dict[str, Any], given_option
     succeeded = True
     for filename in filenames:
         try:
-            guess_filename(filename, options)
+            guess_filename(filename, options, explicit_start)
+            # The guesses of all names are a single YAML document.
+            explicit_start = False
         except api.GuessitException as err:
             succeeded = False
             print(api.GuessitException(filename, given_options, err.__cause__), file=sys.stderr)
@@ -281,13 +303,14 @@ def _run(args: list[str] | None = None) -> bool:
         # Refuses invalid options before anything is printed.
         api.configure(options)
 
+    explicit_start = _prints_yaml_documents(filenames, options, given_options)
     if options.get("properties") or options.get("values"):
-        display_properties(options)
+        display_properties(options, explicit_start)
 
     if options.get("schema") or options.get("json_schema"):
-        display_schema(options)
+        display_schema(options, explicit_start)
 
-    return _guess_filenames(filenames, options, given_options)
+    return _guess_filenames(filenames, options, given_options, explicit_start)
 
 
 if __name__ == "__main__":  # pragma: no cover
