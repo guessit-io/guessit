@@ -453,7 +453,7 @@ def episodes(
     ).defaults(validator=None, tags=["weak-episode"]).regex(r"(?P<episode>\d{2})").regex(r"v(?P<version>\d+)").repeater(
         "?"
     ).regex(
-        r"(?P<episodeSeparator>x(?!\d+v\d)|-)(?P<episode>\d{2})(?:v(?P<version>\d+))?", abbreviations=None
+        r"(?P<episodeSeparator>[x-])(?P<episode>\d{2})(?:(?<!x\d{2})v(?P<version>\d+))?", abbreviations=None
     ).repeater("*")
 
     # 012, 013
@@ -472,7 +472,8 @@ def episodes(
     ).defaults(validator=None, tags=["weak-episode"], name="weak_episode").regex(r"(?P<episode>\d{3,4})").regex(
         r"v(?P<version>\d+)"
     ).repeater("?").regex(
-        r"(?P<episodeSeparator>x(?!\d+v\d)|-)(?P<episode>\d{3,4})(?:v(?P<version>\d+))?", abbreviations=None
+        r"(?P<episodeSeparator>[x-])(?P<episode>\d{3,4})(?:(?<!x\d{3})(?<!x\d{4})v(?P<version>\d+))?",
+        abbreviations=None,
     ).repeater("*")
 
     # 1, 2, 3
@@ -486,7 +487,7 @@ def episodes(
     ).defaults(validator=None, tags=["weak-episode"]).regex(r"(?P<episode>\d)(?!-[a-z])", abbreviations=None).regex(
         r"v(?P<version>\d+)"
     ).repeater("?").regex(
-        r"(?P<episodeSeparator>x(?!\d+v\d)|-)(?P<episode>\d{1,2})(?:v(?P<version>\d+))?", abbreviations=None
+        r"(?P<episodeSeparator>[x-])(?P<episode>\d{1,2})(?:(?<!x\d)(?<!x\d{2})v(?P<version>\d+))?", abbreviations=None
     ).repeater("*")
 
     # e112, e113, 1e18, 3e19
