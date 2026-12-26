@@ -346,6 +346,8 @@
         "episodios",
         "capitulo",
         "capitulos",
+        "capítulo",
+        "capítulos",
         {"value": "серия", "numfirst": true},
         {"value": "серии", "numfirst": true},
         {"value": "эпизод", "numfirst": true},
