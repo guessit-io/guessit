@@ -537,7 +537,7 @@ class GuessItApi:
         suggested: list[Any] = []
         for title in titles:
             guess = self.guessit(title, options)
-            if len(guess) != 2 or "title" not in guess:
+            if "title" not in guess or not guess.keys() <= {"title", "type", "input_string"}:
                 suggested.append(title)
 
         return suggested
