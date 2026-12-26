@@ -504,6 +504,35 @@ class TitleFromPosition(TitleBaseRule):
     def __init__(self, ambiguous_title_words: frozenset[str] = frozenset()) -> None:
         super().__init__("title", ["title"], "alternative_title", ambiguous_title_words)
 
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        result = super().when(matches, context)
+        if result or matches.named("title"):
+            return result
+
+        # Only fall back to [Title] or [Group][Title] after checking every path component.
+        for filepart in marker_sorted(matches.markers.named("path"), matches):
+            groups = matches.markers.range(filepart.start, filepart.end, lambda m: m.name == "group")
+            start = filepart.start
+            title = None
+            for group in groups[:2]:
+                if (matches.input_string or "")[start : group.start].strip(seps) or not group.value.startswith("["):
+                    break
+                # Keep the entire title (including tags like HD REMASTER) if it has unmatched words.
+                holes = matches.holes(group.start + 1, group.end - 1)
+                if any(char.isalpha() for hole in holes for char in hole.value):
+                    title = Match(
+                        group.start + 1,
+                        group.end - 1,
+                        name="title",
+                        tags=["title", "bracketed"],
+                        input_string=matches.input_string,
+                        formatter=formatters(cleanup, reorder_title),
+                    )
+                start = group.end
+            if title:
+                return [title], []
+        return False
+
 
 class PreferTitleWithYear(Rule):
     """

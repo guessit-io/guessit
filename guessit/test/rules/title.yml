@@ -1,5 +1,28 @@
 # Multiple input strings having same expected results can be chained.
 # Use - marker to check inputs that should not match results.
+? '[FuktLogik][Sayonara_Zetsubou_Sensei][01][DVDRip][x264_AC3].mkv'
+: title: Sayonara Zetsubou Sensei
+  release_group: FuktLogik
+  episode: 1
+
+? '[52wy][SlamDunk][001][Jpn_Chs_Cht][x264_aac][DVDRip][7FE2C873].mkv'
+: title: SlamDunk
+  release_group: 52wy
+  episode: 1
+
+? '[Mobile Suit Gundam Seed Destiny HD REMASTER][07][Big5][720p][AVC_AAC][encoded by SEED].mp4'
+: title: Mobile Suit Gundam Seed Destiny HD REMASTER
+  episode: 7
+
+? '[Keroro].148.[Xvid.mp3].[FE68D5F1].avi'
+: title: Keroro
+  episode: 148
+
+? '[FuktLogik][SlamDunk] Outside Title [01].mkv'
+: title: Outside Title
+  release_group: FuktLogik
+  episode: 1
+
 ? Title Only
 ? -Title XViD 720p Only
 ? sub/folder/Title Only
