@@ -39,14 +39,14 @@ if TYPE_CHECKING:
 # relabelled as the title even when it sits at the title position.
 RELEASE_TAG_MARKERS = ("release-group-prefix", "streaming_service.prefix", "streaming_service.suffix")
 
-# Non-Latin scripts used for original-language titles glued in front of a romanized title
-# (CJK, kana, hangul, Cyrillic, Greek, Arabic, Hebrew, Thai, fullwidth forms). Latin-1 accented
-# letters (à, ñ, …) are deliberately excluded — they are Latin-script title characters.
 # A dash with separators on both sides ("Spa - Movie", "Spa_-_Movie", "Spa.-.Movie"):
 # the language code is a prefix, not the first title word.
 _NON_DASH_SEPS = re.escape(seps.replace("-", "").replace("/", "").replace("\\", ""))
 DASH_SEPARATOR_RE = re.compile(rf"[{_NON_DASH_SEPS}]+-[{_NON_DASH_SEPS}]+")
 
+# Non-Latin scripts used for original-language titles glued in front of a romanized title
+# (CJK, kana, hangul, Cyrillic, Greek, Arabic, Hebrew, Thai, fullwidth forms). Latin-1 accented
+# letters (à, ñ, …) are deliberately excluded — they are Latin-script title characters.
 NON_LATIN_SCRIPT_RE = re.compile(
     r"[Ͱ-ϿЀ-ӿ֐-׿؀-ۿ฀-๿"
     r"　-〿぀-ヿ㐀-䶿一-鿿가-힯＀-￯]"
