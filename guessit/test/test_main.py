@@ -385,6 +385,23 @@ def test_main_json_schema(capsys: CaptureFixture[str]) -> None:
     assert _yaml_output(capsys, "--json-schema") == json_schema()
 
 
+@pytest.mark.parametrize("flags", [["-p"], ["-V"], ["--schema"], ["-p", "--schema"], ["-V", "--json-schema"]])
+def test_main_yaml_several_documents(capsys: CaptureFixture[str], flags: list[str]) -> None:
+    parts = {"-p": list(properties()), "-V": properties(), "--schema": schema(), "--json-schema": json_schema()}
+    names = [FILENAME, "Movie.2020.mkv"]
+
+    main(["-y", *flags, *names])
+    out = capsys.readouterr().out
+    assert out.startswith("---\n")
+    assert list(yaml.safe_load_all(out)) == [*(parts[flag] for flag in flags), {n: guessit(n) for n in names}]
+
+
+@pytest.mark.parametrize("args", [["-p"], ["-V"], ["--schema"], ["--json-schema"], [FILENAME, "Movie.2020.mkv"]])
+def test_main_yaml_single_document_has_no_marker(capsys: CaptureFixture[str], args: list[str]) -> None:
+    main(["-y", *args])
+    assert "---" not in capsys.readouterr().out.splitlines()
+
+
 def test_main_json_schema_output(capsys: CaptureFixture[str]) -> None:
     data = _json_output(capsys, "--json-schema")
     assert "draft-07" in data["$schema"]
