@@ -90,7 +90,7 @@ are exposed to help you tweaking guessit to better fit your needs.
 If no `advanced_config` is declared through all effective configuration
 files, the default one will be used even when `--no-default-config` is
 used. When one is declared, the sections `container`, `episodes`, `numerals`,
-`other`, `source`, `title`, `video_codec` and `year` are completed from the default
+`other`, `screen_size`, `source`, `title`, `video_codec` and `year` are completed from the default
 ones: a section or a key which is missing, or null, has its default value. A key
 given empty stays empty, and an empty section (`{}`) empties each of its lists and
 mappings.
@@ -117,8 +117,8 @@ most likely to tweak are:
 > -   `video_codec` — the names of the video codecs, profiles, APIs and color depths.
 > -   `source` — the names of the sources, and the rip words that come with them.
 > -   `release_group` — `forbidden_names` and `ignored_seps` when isolating the group.
-> -   `screen_size` — `frame_rates`, the interlaced/progressive tags and the
->     `min_ar`/`max_ar` aspect-ratio bounds.
+> -   `screen_size` — `frame_rates`, the interlaced/progressive tags,
+>     `bare_after_year` and the `min_ar`/`max_ar` aspect-ratio bounds.
 > -   `website` — `safe_tlds`, `safe_subdomains` and prefixes used to detect a website.
 
 ## Overriding advanced values
