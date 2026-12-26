@@ -5987,7 +5987,7 @@
 ? "[Group] Show - 105v2-08 [012073FE].mkv"
 : title: Show
   season: 1
-  episode: [5, 8]
+  episode: [5, 6, 7, 8]
   version: 2
   type: episode
 
@@ -6909,3 +6909,85 @@
   screen_size: null
   container: mkv
   type: episode
+
+? Show - 99-101.mkv
+? Show.99-101.720p.HDTV.mkv
+? "[Group] Show - 99-101 [720p].mkv"
+? 99-101.Show.mkv
+: title: Show
+  season: null
+  episode: [99, 100, 101]
+  absolute_episode: null
+  type: episode
+
+? Show - 98v2-101.mkv
+? "[Group] Show - 98-101v2 [720p].mkv"
+: title: Show
+  season: null
+  episode: [98, 99, 100, 101]
+  version: 2
+  type: episode
+
+? Show.99-101-103.mkv
+: title: Show
+  season: null
+  episode: [99, 100, 101, 102, 103]
+
+? Show 24 - 101.mkv
+: title: Show
+  season: 1
+  episode: [24, 1]
+
+? 101-103.Show.mkv
+? 101-103 - Show.mkv
+: title: Show
+  season: null
+  episode: [101, 102, 103]
+  absolute_episode: null
+
+? 001-003v2.Show.mkv
+? 001v2-003.Show.mkv
+: title: Show
+  episode: [1, 2, 3]
+  absolute_episode: null
+  version: 2
+
+? 101-102 Show 205.mkv
+: title: Show
+  episode: 205
+  absolute_episode: [101, 102]
+
+? 028. Anime Name S02E05
+: title: 028 Anime Name
+  season: 2
+  episode: 5
+  absolute_episode: null
+
+? 101-103.Show.S02E05.mkv
+: title: Show
+  season: 2
+  episode: 5
+  absolute_episode: [101, 102, 103]
+
+? Show.105-08.mkv
+? Show.0105-08.720p.HDTV.x264-GRP.mkv
+? 105-08.Show.mkv
+: title: Show
+  season: 1
+  episode: [5, 6, 7, 8]
+  version: null
+  type: episode
+
+? Show.105-08-10.mkv
+: title: Show
+  season: 1
+  episode: [5, 6, 7, 8, 9, 10]
+
+# Two compact numbers: the last one is kept with its range only.
+? Show.105-08.206.mkv
+: season: 2
+  episode: 6
+
+? Show.001-220.mkv
+: title: Show
+  season: 2
