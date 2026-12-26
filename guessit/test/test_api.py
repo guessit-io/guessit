@@ -164,6 +164,31 @@ def test_suggested_expected() -> None:
     assert actual == content["suggested"]
 
 
+@pytest.mark.parametrize(
+    ("options", "expected"),
+    [
+        ({"output_input_string": True}, ["The 100", "Open Season 2", "11.22.63"]),
+        ({"excludes": ["type"]}, ["The 100", "Open Season 2", "11.22.63"]),
+        ({"output_input_string": True, "excludes": ["type"]}, ["The 100", "Open Season 2", "11.22.63"]),
+        ({"includes": ["title"]}, []),
+        ({"includes": ["title", "season", "episode"]}, ["The 100", "Open Season 2", "11.22.63"]),
+        ({"excludes": ["title"]}, ["Normal Movie Title", "The 100", "Open Season 2", "11.22.63"]),
+    ],
+)
+def test_suggested_expected_ignores_type_and_input_string_keys(options: dict[str, Any], expected: list[str]) -> None:
+    titles = ["Normal Movie Title", "The 100", "Open Season 2", "11.22.63"]
+    assert suggested_expected(titles, options) == expected
+
+
+def test_suggested_expected_with_output_input_string_in_config_file(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "guessit.options.json").write_text(json.dumps({"output_input_string": True}), encoding="utf-8")
+    monkeypatch.chdir(tmp_path)
+    custom_api = api.GuessItApi()
+    assert custom_api.suggested_expected(["Normal Movie Title", "The 100"]) == ["The 100"]
+
+
 def test_should_rebuild_rebulk_on_advanced_config_change(mocker: MockerFixture) -> None:
     api.reset()
     rebulk_builder_spy = mocker.spy(api, "rebulk_builder")
