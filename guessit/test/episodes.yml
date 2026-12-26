@@ -6998,6 +6998,25 @@
   episode: 5
   absolute_episode: null
 
+? 101-103v2.Show.S02E05.mkv
+: title: Show
+  season: 2
+  episode: 5
+  absolute_episode: [101, 102, 103]
+  version: 2
+
+? 101-103.Show.S02E05-E07.mkv
+: title: Show
+  season: 2
+  episode: [5, 6, 7]
+  absolute_episode: [101, 102, 103]
+
+? 99-101.Show.S02E05.mkv
+: title: Show
+  season: 2
+  episode: 5
+  absolute_episode: [99, 100, 101]
+
 ? 101-103.Show.S02E05.mkv
 : title: Show
   season: 2
