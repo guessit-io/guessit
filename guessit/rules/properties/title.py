@@ -39,6 +39,11 @@ if TYPE_CHECKING:
 # relabelled as the title even when it sits at the title position.
 RELEASE_TAG_MARKERS = ("release-group-prefix", "streaming_service.prefix", "streaming_service.suffix")
 
+# A dash with separators on both sides ("Spa - Movie", "Spa_-_Movie", "Spa.-.Movie"):
+# the language code is a prefix, not the first title word.
+_NON_DASH_SEPS = re.escape(seps.replace("-", "").replace("/", "").replace("\\", ""))
+DASH_SEPARATOR_RE = re.compile(rf"[{_NON_DASH_SEPS}]+-[{_NON_DASH_SEPS}]+")
+
 # Non-Latin scripts used for original-language titles glued in front of a romanized title
 # (CJK, kana, hangul, Cyrillic, Greek, Arabic, Hebrew, Thai, fullwidth forms). Latin-1 accented
 # letters (à, ñ, …) are deliberately excluded — they are Latin-script title characters.
@@ -48,7 +53,11 @@ NON_LATIN_SCRIPT_RE = re.compile(
 )
 
 
-def title(config: dict[str, Any], episodes_config: dict[str, Any]) -> Rebulk:
+def title(
+    config: dict[str, Any],
+    episodes_config: dict[str, Any],
+    ambiguous_title_words: frozenset[str] = frozenset(),
+) -> Rebulk:
     """
     Builder for rebulk object.
 
@@ -71,7 +80,7 @@ def title(config: dict[str, Any], episodes_config: dict[str, Any]) -> Rebulk:
     rebulk.rules(
         CountryAtTitlePosition,
         TitleWordAtTitlePosition,
-        TitleFromPosition,
+        TitleFromPosition(ambiguous_title_words),
         PreferTitleWithYear,
         ExtendLoneArticleTitle(articles, markers),
         PropertyAtTitlePositionAsTitle,
@@ -103,12 +112,17 @@ class TitleBaseRule(Rule):
     consequence = [AppendMatch, RemoveMatch]
 
     def __init__(
-        self, match_name: str, match_tags: list[str] | None = None, alternative_match_name: str | None = None
+        self,
+        match_name: str,
+        match_tags: list[str] | None = None,
+        alternative_match_name: str | None = None,
+        ambiguous_title_words: frozenset[str] = frozenset(),
     ) -> None:
         super().__init__()
         self.match_name = match_name
         self.match_tags = match_tags
         self.alternative_match_name = alternative_match_name
+        self.ambiguous_title_words = ambiguous_title_words
 
     def hole_filter(self, hole: Match, matches: Matches) -> bool:
         """
@@ -222,6 +236,34 @@ class TitleBaseRule(Rule):
                         ),
                     )
                 )
+
+            if (
+                starting
+                and match.name == "language"
+                and match.raw is not None
+                and match.raw.lower() in self.ambiguous_title_words
+            ):
+                # An ambiguous code ("Spa") is also a word: read it as the first
+                # title word unless it belongs to a language run, i.e. another
+                # language tag right next to it (only separators in between) or
+                # a " - " separator after it. A language tag further along the
+                # file part ("Spa Weekend 2026 ENG") does not make a run.
+                input_string = hole.input_string or ""
+
+                def adjacent_language(candidate: Match) -> bool:
+                    if candidate is match or candidate.name != "language" or candidate.value in NON_SPECIFIC_LANGUAGES:
+                        return False
+                    if candidate.start >= match.end:
+                        gap = input_string[match.end : candidate.start]
+                    elif candidate.end <= match.start:
+                        gap = input_string[candidate.end : match.start]
+                    else:
+                        return False
+                    return bool(gap) and all(char in seps for char in gap)
+
+                other_language = matches.range(filepart.start, filepart.end, adjacent_language)
+                separated = DASH_SEPARATOR_RE.match(input_string, match.end, filepart.end) is not None
+                return bool(other_language or separated)
 
             if not other_languages and (not starting or len(match.raw or "") <= 3):
                 return True
@@ -459,8 +501,8 @@ class TitleFromPosition(TitleBaseRule):
 
     properties = {"title": [None], "alternative_title": [None]}
 
-    def __init__(self) -> None:
-        super().__init__("title", ["title"], "alternative_title")
+    def __init__(self, ambiguous_title_words: frozenset[str] = frozenset()) -> None:
+        super().__init__("title", ["title"], "alternative_title", ambiguous_title_words)
 
 
 class PreferTitleWithYear(Rule):
