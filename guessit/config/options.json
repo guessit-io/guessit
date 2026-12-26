@@ -321,8 +321,11 @@
         "temporadas"
       ],
       "title_number_words": [
-        "movie", "film", "vol", "volume", "tome", "disc", "disk", "cd", "part", "partie", "no",
-        "number", "chapter", "opening", "ending", "batch"
+        "no", "number", "part", "partie", "chapter", "opening", "ending"
+      ],
+      "whole_release_words": [
+        "movie", "movies", "film", "films", "vol", "volume", "volumes", "tome", "tomes", "disc", "discs",
+        "disk", "disks", "cd", "batch", "complete", "completed"
       ],
       "season_words": [
         "season",

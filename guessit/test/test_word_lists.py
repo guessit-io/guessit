@@ -420,16 +420,19 @@ def test_added_bracket_tag_is_never_the_title(tags: Any) -> None:
 
 
 @pytest.mark.parametrize("words", ["zorg", ["zorg"]])
-def test_number_of_an_added_title_word_is_not_the_episode(words: Any) -> None:
-    config = {"episodes": {"title_number_words": words}}
+@pytest.mark.parametrize(
+    ("key", "name", "title"),
+    [
+        ("title_number_words", "[Group] Title Zorg 2 [1080p].mkv", "Title Zorg 2"),
+        ("whole_release_words", "[Group] Title Zorg 2 [1080p].mkv", "Title Zorg 2"),
+        ("whole_release_words", "[Group] Title 2 [Zorg 1080p].mkv", "Title 2"),
+    ],
+)
+def test_added_word_keeps_the_number_in_the_title(words: Any, key: str, name: str, title: str) -> None:
+    assert _guess(name, {})["episode"] == 2
 
-    for name, title in (
-        ("[Group] Title Zorg 2 [1080p].mkv", "Title Zorg 2"),
-        ("[Group] Title 2 [Zorg].mkv", "Title 2"),
-    ):
-        assert _guess(name, {})["episode"] == 2, name
-        guess = _guess(name, config)
-        assert (guess["title"], guess.get("episode")) == (title, None), name
+    guess = _guess(name, {"episodes": {key: words}})
+    assert (guess["title"], guess.get("episode")) == (title, None)
 
 
 def test_building_leaves_the_configurations_as_they_are() -> None:

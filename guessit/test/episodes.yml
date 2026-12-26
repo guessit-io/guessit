@@ -6734,3 +6734,63 @@
   episode: null
   other: Complete
   release_group: Group
+
+? "Title (DVD) - 02 - 03.mkv"
+? "Title (DVD) - 02+03.mkv"
+? "Title (DVD) - 02-03.mkv"
+? "Title (DVD) - 02v2 - 03v2.mkv"
+: title: Title
+  source: DVD
+  episode: [2, 3]
+  episode_title: null
+  release_group: null
+  type: episode
+
+? "Title (DVD) - 02 [05].mkv"
+: title: Title
+  source: DVD
+  episode: 2
+  type: episode
+
+? "Title (2v2) [88F4F7F0].mkv"
+: title: Title
+  release_group: null
+  episode: 2
+  version: 2
+  type: episode
+
+? "Title (DVD) - 02 & 03.mkv"
+? "Title (DVD) - 02 and 03.mkv"
+? "Title - 02 and 03.mkv"
+: title: Title
+  episode: [2, 3]
+  type: episode
+
+? "Title (DVD) - 02 to 05.mkv"
+: title: Title
+  episode: [2, 5]
+  type: episode
+
+? "Title (DVD) - 02 - 03 - Name.mkv"
+: title: Title
+  source: DVD
+  episode: [2, 3]
+  episode_title: Name
+  type: episode
+
+? "Title (DVD) - 02 - 12 Angry Men.mkv"
+? "Title - 02 - 12 Angry Men.mkv"
+: title: Title
+  episode: [2, 12]
+  episode_title: Angry Men
+  type: episode
+
+? "[Group] Title 2 [No Subs].mkv"
+? "[Group] Title - 2 [No Subs].mkv"
+? "[Group] Title (2) [No Subs].mkv"
+? "[Group] Title 2 [BD 1080p][ABCDEF12].mkv"
+: title: Title
+  alternative_title: null
+  release_group: Group
+  episode: 2
+  type: episode

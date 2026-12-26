@@ -619,12 +619,12 @@ def episodes(
         EpisodeDetailValidator,
         RemoveDetachedEpisodeNumber,
         VersionValidator,
-        RemoveWeak(episode_words),
+        RemoveWeak(episode_words, strong_discrete_separators + range_separators),
         RenameToAbsoluteEpisode,
         CountValidator,
         EpisodeSingleDigitValidator,
         RenameToDiscMatch(disc_markers),
-        FansubEpisodeNumber(seps_no_groups, config["title_number_words"]),
+        FansubEpisodeNumber(seps_no_groups, config["title_number_words"], config["whole_release_words"]),
     )
 
     return rebulk
@@ -1588,9 +1588,10 @@ class RemoveWeak(Rule):
     priority = WEAK_EPISODE_REMOVAL
     consequence = RemoveMatch, AppendMatch
 
-    def __init__(self, episode_words: list[str]) -> None:
+    def __init__(self, episode_words: list[str], list_separators: list[str]) -> None:
         super().__init__()
         self.episode_words = episode_words
+        self.list_separators = list_separators
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -1619,8 +1620,7 @@ class RemoveWeak(Rule):
                     previous.end, weak.start, predicate=lambda m: (m.raw or "").strip(seps)
                 ):
                     if self._is_dashed_number(matches, filepart, previous, weak):
-                        number = weak.initiator
-                        to_remove.extend(m for m in weaks if m.start >= number.end)
+                        to_remove.extend(self._out_of_list(matches, weaks))
                         continue
                     if (previous.raw or "").lower() in self.episode_words:
                         try:
@@ -1639,6 +1639,21 @@ class RemoveWeak(Rule):
         if to_remove or to_append:
             return to_remove, to_append
         return False
+
+    def _out_of_list(self, matches: Matches, weaks: list[Match]) -> list[Match]:
+        """The numbers that do not go on with the list of two-digit numbers that the first one starts."""
+        input_string = matches.input_string or ""
+        end = weaks[0].initiator.end
+        for index, weak in enumerate(weaks):
+            if weak.start < end:
+                continue
+            separator = input_string[end : weak.start].strip(seps_no_groups + "&,").lower()
+            if (separator and separator not in self.list_separators) or not re.match(
+                r"[0-9]{2}(?![0-9])", input_string[weak.start :]
+            ):
+                return weaks[index:]
+            end = weak.initiator.end
+        return []
 
     @staticmethod
     def _is_dashed_number(matches: Matches, filepart: Match, previous: Match, weak: Match) -> bool:
@@ -2024,7 +2039,7 @@ class FansubEpisodeNumber(Rule):
     "Title 2 [88F4F7F0]", "[Group] Title - 2v2" and "[Group] Title (9)": the checksum or the leading
     group in brackets says that the name is a fansub release. A number of several digits is already
     read as the episode. The digit stays in the title when it numbers something else ("Title Movie 2",
-    "Title 2 [Batch]", "Title 1 & 2", "Title 3.0") and when a folder has the same title.
+    "Title 2 [Movie 1080p]", "Title 1 & 2", "Title 3.0") and when a folder has the same title.
     """
 
     priority = TITLE_EXTENSION
@@ -2035,13 +2050,13 @@ class FansubEpisodeNumber(Rule):
     number = r"(?P<episode>[0-9])(?:v(?P<version>[0-9]+))?"
     end_of_title_re = re.compile(r"[\s._-]*(?:(?P<words>.*[^\s._&+,-])[ ._]+(?:-[ ._]+)?)?" + number, re.IGNORECASE)
     in_parentheses_re = re.compile(r"\(" + number + r"\)", re.IGNORECASE)
-    group_re = re.compile(r"[\[({]([^\])}]*)[\])}]")
-    word_re = re.compile(r"[^\W_]+")
+    word_re = re.compile(r"[^\W\d_]+|\d+")
 
-    def __init__(self, seps: str, number_words: list[str]) -> None:
+    def __init__(self, seps: str, number_words: list[str], release_words: list[str]) -> None:
         super().__init__()
         self.seps = seps
         self.number_words = number_words
+        self.release_words = release_words
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
         return not is_disabled(context, "episode") and not (context and context.get("type") == "movie")
@@ -2061,7 +2076,7 @@ class FansubEpisodeNumber(Rule):
         extension = matches.range(title.end, filepart.end, lambda m: m.name == "container" and "extension" in m.tags, 0)
         end = extension.start if extension else filepart.end
         after = input_string[title.end : end].lstrip(self.seps)
-        if (after and after[0] not in "([{") or any(map(self._is_number_text, self.group_re.findall(after))):
+        if (after and after[0] not in "([{") or any(word in self.release_words for word in self._words(after)):
             return False
 
         raw = (title.raw or "").rstrip(self.seps)
@@ -2070,7 +2085,8 @@ class FansubEpisodeNumber(Rule):
             following = after[quoted.end() :].lstrip(self.seps)
             if (following and following[0] not in "([{") or self._ends_with_number_word(raw):
                 return False
-            return [], self._numbers(quoted, end - len(after), matches)
+            numbers = self._numbers(quoted, end - len(after), matches)
+            return matches.range(numbers[0].start, numbers[-1].end, lambda m: m.name == "release_group"), numbers
 
         found = self.end_of_title_re.fullmatch(raw)
         if not found or "expected" in title.tags:
@@ -2120,12 +2136,7 @@ class FansubEpisodeNumber(Rule):
 
     def _ends_with_number_word(self, text: str) -> bool:
         words = self._words(text)
-        return bool(words) and words[-1] in self.number_words
-
-    def _is_number_text(self, text: str) -> bool:
-        """Whether the text is only a word that numbers something, with or without its number: "Movie", "Vol 3"."""
-        words = [word for word in self._words(text) if not word.isdecimal()]
-        return bool(words) and all(word in self.number_words for word in words)
+        return bool(words) and words[-1] in [*self.number_words, *self.release_words]
 
     def _is_title_of_a_folder(self, matches: Matches, filepart: Match, title: str) -> bool:
         words = " ".join(self._words(title))
