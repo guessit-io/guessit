@@ -372,6 +372,17 @@ def episodes(
         + r"@?(?P<season>\d+)"
     ).repeater("*")
 
+    # Require the suffix so "Studio 60 Season 5" keeps its title number.
+    rebulk.regex(
+        r"(?P<season>\d{1,2})"
+        + build_or_pattern(config["season_ordinal_suffixes"])
+        + r"@?@?"
+        + build_or_pattern(season_words, name="seasonMarker"),
+        tags=["SxxExx", "numfirst", "ordinal"],
+        formatter={"season": numerals.parse},
+        disabled=is_season_episode_disabled,
+    )
+
     # Non-English convention where the number precedes the keyword:
     #   "1ª Temporada", "3 сезон", "5-й сезон", "2.Sezon" (season); "24 серия", "7.Bölüm" (episode).
     # An optional ordinal suffix (ª/º/°, Portuguese a/o, Russian -й/-я/…) may sit between the two,
@@ -674,6 +685,11 @@ class NumberFirstConflict(Rule):
                 None,
             )
             if not marker:
+                continue
+            # In "2nd Season 24", discard the competing "Season 24" match.
+            if "ordinal" in numfirst.tags:
+                for other in matches.conflicting(marker, lambda m: m.name == "seasonMarker"):
+                    drop(other)
                 continue
             trailing = matches.next(
                 marker,

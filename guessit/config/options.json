@@ -362,6 +362,7 @@
         "avsnitt",
         {"value": "rész", "numfirst": true}
       ],
+      "season_ordinal_suffixes": ["st", "nd", "rd", "th"],
       "ordinal_suffix": "(?:ª|º|°|a|o|-?(?:й|я|е|го|ая|ый|ое))?",
       "of_words": [
         "of",

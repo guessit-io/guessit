@@ -1,5 +1,21 @@
 # Multiple input strings having same expected results can be chained.
 # Use - marker to check inputs that should not match results.
+? Hayate no Gotoku 2nd Season 24 (Blu-Ray 1080p) [Chihiro]
+: title: Hayate no Gotoku
+  season: 2
+  episode: 24
+
+? '[gg]_Kimi_ni_Todoke_2nd_Season_-_00_[BF735BC4].mkv'
+: title: Kimi ni Todoke
+  season: 2
+  episode: 0
+
+? Show 2nd Season.mkv
+? Show Season 2
+: title: Show
+  season: 2
+  episode: null
+
 ? +2x5
 ? +2X5
 ? +02x05
