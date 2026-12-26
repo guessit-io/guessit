@@ -520,10 +520,10 @@ def episodes(
     rebulk.chain(
         tags=["weak-episode", "after-season"],
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
-    ).defaults(validator=None, tags=["weak-episode", "after-season"]).regex(r"(?P<episode>\d)").regex(
+    ).defaults(validator=None, tags=["weak-episode", "after-season"]).regex(r"(?P<episode>\d{1,2})").regex(
         r"v(?P<version>\d+)"
     ).repeater("?").regex(
-        r"(?P<episodeSeparator>-)(?P<episode>\d{1,2})(?:v(?P<version>\d+))?", abbreviations=None
+        r"(?P<episodeSeparator>-)(?P<episode>\d{1,3})(?:v(?P<version>\d+))?", abbreviations=None
     ).repeater("*")
 
     # e112, e113, 1e18, 3e19
@@ -854,6 +854,8 @@ class NumberAfterSeasonWord(Rule):
     Read the number that directly follows a season word and its number as the episode.
 
     In "Season 2 1-12", the season is not the start of a date, and "Season 2 105" is not season 1.
+    "Season 14.03.21", whose numbers share one separator, and "Season 2 5-12-2012" hold a date.
+    In "Season 1 2-12", the word took the range for seasons.
     """
 
     priority = BEFORE_CONFLICT_SOLVER
@@ -874,18 +876,34 @@ class NumberAfterSeasonWord(Rule):
             and ("SxxExx" not in match.tags or "numfirst" in match.tags)
         }.values()
 
+        own_seasons = [(word, *self._own_seasons(word, matches)) for word in words]
+
         def seasons_before(number: Match) -> list[int]:
             """The seasons of the season word right before the number."""
             return [
                 season.value
-                for word in words
-                if word.end <= number.start and not input_string[word.end : number.start].strip(self.seps)
-                for season in word.children.named("season")
+                for _, seasons, end in own_seasons
+                if end <= number.start and not input_string[end : number.start].strip(self.seps)
+                for season in seasons
             ]
 
-        to_remove: list[Match] = []
+        def is_date(date: Match) -> bool:
+            separators = re.findall(r"\D+", date.raw or "")
+            return bool(re.search(r"\d{4}", date.raw or "")) or len(set(separators)) == 1
+
+        to_remove: list[Match] = [
+            date
+            for date in matches.named("date")
+            if not is_date(date)
+            and any(season.start == date.start for word in words for season in word.children.named("season"))
+        ]
+        dates = [date for date in matches.named("date") if date not in to_remove]
+        for word, _, end in own_seasons:
+            to_remove.extend(child for child in word.children if child.start >= end)
+
         for initiator in {id(m.initiator): m.initiator for m in matches.tagged("after-season")}.values():
-            if len(initiator) == 1 or not seasons_before(initiator):
+            in_date = any(date.start < initiator.end and initiator.start < date.end for date in dates)
+            if (initiator.raw or "").isdigit() or in_date or not seasons_before(initiator):
                 to_remove.extend([initiator, *initiator.children])
                 continue
             for other in matches.range(initiator.start, initiator.end, lambda m: "weak-episode" in m.tags):
@@ -895,12 +913,31 @@ class NumberAfterSeasonWord(Rule):
             seasons = seasons_before(season.initiator)
             if seasons and season.value not in seasons:
                 to_remove.extend([season.initiator, *season.initiator.children])
-        for date in matches.named("date"):
-            if not re.search(r"\d{4}", date.raw or "") and any(
-                season.start == date.start for word in words for season in word.children.named("season")
-            ):
-                to_remove.append(date)
+                if self._has_marked_episode(matches, season):
+                    to_remove.extend(
+                        matches.range(season.initiator.start, season.initiator.end, lambda m: "weak-episode" in m.tags)
+                    )
         return to_remove
+
+    def _own_seasons(self, word: Match, matches: Matches) -> tuple[list[Match], int]:
+        """The seasons of the word and their end, without the range that a space splits from a single first one."""
+        seasons = sorted(word.children.named("season"), key=lambda m: m.start)
+        input_string = matches.input_string or ""
+        if len(seasons) == 3 and not self._has_marked_episode(matches, word):
+            space = input_string[seasons[0].end : seasons[1].start]
+            if input_string[seasons[1].end : seasons[2].start] == "-" and not space.strip(" ._"):
+                return seasons[:1], seasons[0].end
+        return seasons, word.end
+
+    @staticmethod
+    def _has_marked_episode(matches: Matches, match: Match) -> bool:
+        filepart = matches.markers.at_match(match, lambda marker: marker.name == "path", 0)
+        return bool(
+            filepart
+            and matches.range(
+                filepart.start, filepart.end, lambda m: m.name == "episode" and "weak-episode" not in m.tags, 0
+            )
+        )
 
 
 class RemoveOrdinalSeasonIfSxxExx(Rule):

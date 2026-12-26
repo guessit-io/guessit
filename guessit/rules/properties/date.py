@@ -81,25 +81,36 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
         validator=lambda match: seps_surround(match) and valid_week(match.value),
     )
 
-    def date_functional(string: str, context: dict[str, Any]) -> tuple[int, int, dict[str, Any]] | None:
+    def date_functional(string: str, context: dict[str, Any]) -> list[tuple[int, int, dict[str, Any]]]:
         """
-        Search for date in the string and retrieves match
+        Search for the date in the string.
 
-        :param string:
-        :return:
+        A date whose year has two digits comes with the one of four digits that starts inside it, if any:
+        "2 5-12" and "5-12-2012" in "Season 2 5-12-2012".
         """
 
-        ret = search_date(
-            string,
-            context.get("date_year_first"),
-            context.get("date_day_first"),
-            context.get("type") == "movie",
-            min_year=min_year,
-            max_year=max_year,
-        )
-        if ret:
-            return ret[0], ret[1], {"value": ret[2]}
-        return None
+        def search(start: int) -> tuple[int, int, dict[str, Any]] | None:
+            ret = search_date(
+                string[start:],
+                context.get("date_year_first"),
+                context.get("date_day_first"),
+                context.get("type") == "movie",
+                min_year=min_year,
+                max_year=max_year,
+            )
+            return (start + ret[0], start + ret[1], {"value": ret[2]}) if ret else None
+
+        found = search(0)
+        if not found:
+            return []
+        start, end, _ = found
+        first_number = re.match(r"\d{1,2}(?!\d)", string[start:end])
+        if not first_number or re.search(r"\d{4}", string[start:end]):
+            return [found]
+        inner = search(start + first_number.end())
+        if inner and inner[0] < end and re.search(r"\d{4}", string[inner[0] : inner[1]]):
+            return [found, inner]
+        return [found]
 
     rebulk.functional(
         date_functional,
