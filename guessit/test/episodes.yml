@@ -5936,6 +5936,64 @@
   container: mkv
   type: episode
 
+? Show.S01E01v2-03v2.mkv
+? Show.S01E01-03v2.mkv
+? Show.S01E01v2-03.mkv
+? Show.1x01v2-03v2.mkv
+? Show.1x01v2-03.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3]
+  version: 2
+  episode_title: null
+  type: episode
+
+? Show.S01E01v2-03v3.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3]
+  version: [2, 3]
+
+? Show.S01E01v2E02v2.mkv
+: title: Show
+  season: 1
+  episode: [1, 2]
+  version: 2
+
+? Show.S01E01v2-720p.mkv
+: title: Show
+  season: 1
+  episode: 1
+  version: 2
+  screen_size: 720p
+
+? Show - E01-03v2.mkv
+? Show - E01v2-03v2.mkv
+? Show - E01v2-03.mkv
+? Show - EP01v2-03.mkv
+? Show - EP01-03v2.mkv
+: title: Show
+  episode: [1, 2, 3]
+  version: 2
+  episode_title: null
+  type: episode
+
+? Show.105v2-08.mkv
+? Show.0105v2-08.mkv
+? Show.105-08v2.mkv
+? "[Group] Show - 105v2-08 [012073FE].mkv"
+: title: Show
+  season: 1
+  episode: [5, 8]
+  version: 2
+  type: episode
+
+? Show.105v2.mkv
+: title: Show
+  season: null
+  episode: 105
+  version: 2
+
 ? "[DB]_Bleach_262_[012073FE].avi"
 : release_group: DB
   title: Bleach

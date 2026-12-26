@@ -451,14 +451,14 @@
 : options: -t episode
   title: Show
   season: 1
-  episode: 1
+  episode: [1, 2, 3]
   version: 2
 
 ? Show - 01x02v2-03v2 [720p].mkv
 ? Show - 01x02v2-03 [720p].mkv
 : title: Show
   season: 1
-  episode: 2
+  episode: [2, 3]
   version: 2
 
 ? Show - 100x101v2-105 [720p].mkv

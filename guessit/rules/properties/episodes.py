@@ -230,6 +230,7 @@ def episodes(
 
     season_ep_marker_pattern = build_or_pattern(season_ep_markers, name="episodeMarker")
     season_ep_marker_re = re.compile(build_or_pattern(season_ep_markers), re.IGNORECASE)
+    optional_version = r"(?:v(?P<version>\d+))?"
     asymmetric_season_ep_marker = r"(?!@" + build_or_pattern(season_ep_markers) + r"\d)"
 
     rebulk = (
@@ -278,9 +279,12 @@ def episodes(
         + r"(?P<season>\d+)@?"
         + build_or_pattern(episode_markers + disc_markers, name="episodeMarker")
         + r"@?(?P<episode>\d+)"
+        + optional_version
     ).repeater("+").regex(
-        build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
-    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
+        build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator")
+        + r"(?P<episode>\d+)"
+        + optional_version
+    ).repeater("*")
 
     rebulk.chain(
         tags=["SxxExx"],
@@ -299,10 +303,17 @@ def episodes(
         validator={"__parent__": and_(seps_surround, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
-        r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
+        r"(?P<season>\d+)"
+        + asymmetric_season_ep_marker
+        + r"@?"
+        + season_ep_marker_pattern
+        + r"@?(?P<episode>\d+)"
+        + optional_version
     ).regex(
-        build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
-    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
+        build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator")
+        + r"(?P<episode>\d+)"
+        + optional_version
+    ).repeater("*")
 
     rebulk.chain(
         tags=["SxxExx"],
@@ -506,14 +517,14 @@ def episodes(
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
         r"(?P<season>\d{1,2})?(?P<episodeMarker>e)(?P<episode>\d{1,4})"
     ).regex(r"v(?P<version>\d+)").repeater("?").regex(
-        r"(?P<episodeSeparator>e|x|-)(?P<episode>\d{1,4})", abbreviations=None
+        r"(?P<episodeSeparator>e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 
     # ep 112, ep113, ep112, ep113
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
         r"ep-?(?P<episode>\d{1,4})"
     ).regex(r"v(?P<version>\d+)").repeater("?").regex(
-        r"(?P<episodeSeparator>ep|e|x|-)(?P<episode>\d{1,4})", abbreviations=None
+        r"(?P<episodeSeparator>ep|e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 
     # cap 112, cap 112_114
@@ -538,7 +549,7 @@ def episodes(
         validator=None,
         conflict_solver=season_episode_conflict_solver,
     ).regex(r"(?P<season>\d{1,2})(?P<episode>\d{2})").regex(r"v(?P<version>\d+)").repeater("?").regex(
-        r"(?P<episodeSeparator>x|-)(?P<episode>\d{2})", abbreviations=None
+        r"(?P<episodeSeparator>x|-)(?P<episode>\d{2})(?:(?<!x\d{2})v(?P<version>\d+))?", abbreviations=None
     ).repeater("*")
 
     rebulk.regex(r"v(?P<version>\d+)", disabled=lambda context: is_disabled(context, "version"))
@@ -778,7 +789,7 @@ class WeakConflictSolver(Rule):
     Rule to decide whether weak-episode or weak-duplicate matches should be kept.
 
     If an anime is detected:
-        - weak-duplicate matches should be removed
+        - weak-duplicate matches should be removed, unless no other episode is left
         - weak-episode matches should be tagged as anime
     Otherwise:
         - weak-episode matches are removed unless they're part of an episode range match.
@@ -828,13 +839,14 @@ class WeakConflictSolver(Rule):
                 filepart.start, filepart.end, predicate=(lambda m: m.initiator.name == "weak_duplicate")
             )
             if anime_detected:
-                if weak_matches:
+                other_episodes = matches.range(
+                    filepart.start,
+                    filepart.end,
+                    predicate=(lambda m: m.name == "episode" and m.initiator.name != "weak_duplicate"),
+                )
+                if weak_matches and other_episodes:
                     to_remove.extend(weak_dup_matches)
-                    for match in matches.range(
-                        filepart.start,
-                        filepart.end,
-                        predicate=(lambda m: m.name == "episode" and m.initiator.name != "weak_duplicate"),
-                    ):
+                    for match in other_episodes:
                         episode = copy.copy(match)
                         episode.tags = [*episode.tags, "anime"]
                         to_append.append(episode)
