@@ -460,6 +460,9 @@ class SceneReleaseGroup(Rule):
                 continue
 
             titles = matches.named("title", predicate=lambda m: m.start >= start and m.end <= end)  # noqa: B023
+            # In [Group][Title] prefer the leading anime group over trailing metadata.
+            if titles and "bracketed" in titles[0].tags and leading_anime_group(matches, filepart):
+                continue
 
             def keep_only_first_title(match: Match) -> bool:
                 """
