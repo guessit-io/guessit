@@ -789,7 +789,8 @@ class OrdinalSeasonConflict(Rule):
     The ordinal owns the word: in "2nd Season 24", 24 is the episode, and "2nd Season 105" is not
     season 1 either. It gives it up when the number after the word is itself followed by a marked
     episode ("The 4th Season 1 Episode 2"), and when it ends a list of ordinals, which is not
-    read ("1st & 2nd Season").
+    read ("1st & 2nd Season", "1st.2nd.3rd.Season"). A single ordinal before it, with no list
+    separator, belongs to the title ("August 1st 2nd Season").
     """
 
     priority = BEFORE_CONFLICT_SOLVER
@@ -798,10 +799,11 @@ class OrdinalSeasonConflict(Rule):
     def __init__(self, seps: str, suffixes: list[str], list_separators: list[str]) -> None:
         super().__init__()
         self.seps = seps
+        ordinal = r"\d" + build_or_pattern(suffixes)
         any_seps = "[" + re.escape(seps_no_fs) + "]*"
-        separator = build_or_pattern(list_separators, escape=True)
-        self.ordinal_before = re.compile(
-            r"\d" + build_or_pattern(suffixes) + any_seps + separator + any_seps + "$", re.IGNORECASE
+        list_separator = build_or_pattern([*list_separators, ","], escape=True)
+        self.list_before = re.compile(
+            ordinal + any_seps + "(?:" + list_separator + "|" + r"\d?" + ordinal + ")" + any_seps + "$", re.IGNORECASE
         )
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
@@ -815,7 +817,7 @@ class OrdinalSeasonConflict(Rule):
                 for other in matches.at_span(marker.span, lambda m: m.name == "seasonMarker")
                 if other.initiator is not parent
             ]
-            if self.ordinal_before.search(input_string[: parent.start]) or any(
+            if self.list_before.search(input_string[: parent.start]) or any(
                 self._is_followed_by_episode(matches, other, input_string) for other in word_first
             ):
                 dropped = [parent]
