@@ -1130,7 +1130,7 @@
   source: HDTV
   release_group: NOGRP
   screen_size: 720p
-  season: 2013
+  season: null
   title: FlexGet Series
   episode_title: Title Here
   video_codec: H.264
@@ -1770,7 +1770,7 @@
   title: Star Blazers 2202
   episode: 22
   year: 2022
-  season: 2022
+  season: null
   episode_title: whatever
   type: episode
 
@@ -1794,7 +1794,7 @@
 : release_group: Hatsuyuki
   title: Dragon Ball Kai
   year: 2014
-  season: 2014
+  season: null
   episode: 2
   episode_title: test
   type: episode
@@ -5057,7 +5057,7 @@
 ? Eyes.Of.Dawn.1991.E01.480p.MBCVOD.AAC.x264-NOGPR.mp4
 : title: Eyes Of Dawn
   year: 1991
-  season: 1991
+  season: null
   episode: 1
   screen_size: 480p
   streaming_service: MBC

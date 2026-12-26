@@ -292,7 +292,6 @@ together, as one alone gives nothing or can read the wrong number:
 | To get | Also include |
 | --- | --- |
 | `season`, `episode` | each other, when one marker holds both (`S02E05`, `2x05`) |
-| `season` | `year` and `episode`, when the year stands for it (`Show.2020.E05`) |
 | `year` | `season` and `episode`, when the season stands for it (`S2020E05`) |
 | `disc` | `season` and `episode` (`S01D02`) |
 | `absolute_episode` | `episode`, and `season` when one marker holds both |
