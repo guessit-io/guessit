@@ -120,7 +120,8 @@ Tests live in `guessit/test/`. The YAML files (`episodes.yml`, `movies.yml`, `va
 ## GitHub workflows
 
 - Third-party actions are pinned by full commit SHA, their version in a comment; Dependabot updates both. uv's version is
-  `SETUP_UV_VERSION`, the same in every workflow, and is bumped by hand. `test_workflows.py` checks both.
+  `SETUP_UV_VERSION`, the same in every workflow, and is bumped by hand, to a version whose checksum the pinned
+  `setup-uv` knows: it refuses any other. `test_workflows.py` checks the pins.
 - A release on `main` is three jobs of `ci.yml`: `release` (bump, tag, GitHub release), then `pypi` and
   `merge-to-develop`. When one fails, use "Re-run failed jobs", never "Re-run all jobs": the files would be rebuilt
   without the new version, and the release left to publish by hand from its tag.

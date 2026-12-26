@@ -63,6 +63,10 @@ docs = [
 release = [
     "python-semantic-release",
 ]
+# The build backend, for the files published on PyPI: uv.lock does not hold `build-system.requires`.
+build = [
+    "hatchling>=1.27",
+]
 # What the Docker image adds to the runtime dependencies, for `--yaml` and YAML configuration files.
 image = [
     "PyYAML",

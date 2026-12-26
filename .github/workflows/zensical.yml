@@ -10,26 +10,46 @@ concurrency:
   group: gh-pages-main
   cancel-in-progress: false
 permissions:
-  contents: write
-  actions: write
+  contents: read
 env:
-  SETUP_UV_VERSION: "0.14.0"
+  SETUP_UV_VERSION: "0.13.12"
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.13"
           enable-cache: true
 
-      - run: uv run --only-group docs zensical build --strict
+      - run: uv run --locked --only-group docs zensical build --strict
 
       # llms-full.txt: every docs page concatenated as Markdown, served at the site root.
-      - run: uv run --only-group docs python scripts/gen_llms_full.py
+      - run: uv run --locked --only-group docs python scripts/gen_llms_full.py
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: site
+          retention-days: 7
+
+  # Alone with the write rights: it runs neither zensical nor its dependencies.
+  deploy:
+    needs: [ build ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # pushes gh-pages
+      actions: write    # re-runs a failed publication of Pages
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: site
 
       # GitHub Pages would otherwise run Jekyll on the static site; disable it.
 

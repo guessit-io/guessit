@@ -5,7 +5,7 @@ on:
 permissions:
   contents: read
 env:
-  SETUP_UV_VERSION: "0.14.0"
+  SETUP_UV_VERSION: "0.13.12"
 jobs:
   ci:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
@@ -34,9 +34,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: ${{ matrix.python-version }}
           enable-cache: true
 
@@ -66,9 +67,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.10"
           enable-cache: true
 
@@ -98,9 +100,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
           enable-cache: true
 
@@ -126,9 +129,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
           enable-cache: true
 
@@ -149,13 +153,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
 
       - name: Run pre-commit
-        run: uv run pre-commit run --all-files --show-diff-on-failure
+        run: uv run --locked pre-commit run --all-files --show-diff-on-failure
 
   commitizen:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
@@ -168,9 +173,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
 
       - name: Check commit messages
@@ -190,7 +196,7 @@ jobs:
             RANGE="${{ github.event.before }}..${{ github.event.after }}"
           fi
           echo "Checking commit range: ${RANGE}"
-          uv run cz check --rev-range "${RANGE}"
+          uv run --locked cz check --rev-range "${RANGE}"
 
   docker:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
@@ -229,9 +235,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
           enable-cache: false
 
@@ -252,7 +259,10 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build
-        run: uv build
+        # With the build backend of uv.lock, whose hashes are checked.
+        run: |
+          uv export --locked --only-group build --no-emit-project --output-file "${RUNNER_TEMP}/build.txt"
+          uv build --build-constraints "${RUNNER_TEMP}/build.txt" --require-hashes
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -272,9 +282,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
           enable-cache: false
 
@@ -294,7 +305,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Binary
-        run: uv run pyinstaller --dist ./dist guessit.spec
+        run: uv run --locked pyinstaller --dist ./dist guessit.spec
 
       - name: Check binary
         run: ./dist/guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
@@ -317,9 +328,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
           enable-cache: false
 
@@ -339,7 +351,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Binary
-        run: uv run pyinstaller --dist ./dist guessit.spec
+        run: uv run --locked pyinstaller --dist ./dist guessit.spec
 
       - name: Check binary
         run: ./dist/guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
@@ -362,9 +374,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
           enable-cache: false
 
@@ -384,7 +397,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Binary
-        run: uv run pyinstaller --dist ./dist guessit.spec
+        run: uv run --locked pyinstaller --dist ./dist guessit.spec
 
       - name: Check binary
         run: ./dist/guessit "Treme.1x03.Right.Place,.Wrong.Time.HDTV.XviD-NoTV.avi"
@@ -413,9 +426,10 @@ jobs:
           fetch-depth: 0
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           python-version: "3.14"
           enable-cache: false
 
@@ -521,9 +535,10 @@ jobs:
           path: dist
 
       - name: Install uv
-        uses: astral-sh/setup-uv@fac544c07dec837d0ccb6301d7b5580bf5edae39 # v8.2.0
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           version: ${{ env.SETUP_UV_VERSION }}
+          require-checksums: true
           enable-cache: false
 
       - name: Upload to pypi
@@ -533,6 +548,7 @@ jobs:
         run: uv publish --trusted-publishing always dist/*.tar.gz dist/*.whl
 
   merge-to-develop:
+    if: ${{ !github.event.repository.fork }}
     needs: [ release ]
 
     runs-on: ubuntu-latest
@@ -547,12 +563,14 @@ jobs:
           ref: main
           fetch-depth: 0
 
+      - name: Git User config
+        run: |
+          git config --global user.email "action@github.com"
+          git config --global user.name "github-actions"
+
       - name: Merge main to develop
-        uses: robotology/gh-action-nightly-merge@81570ba03dd370f582bd3f52d47672d29191829f # v1.5.2
-        with:
-          stable_branch: 'main'
-          development_branch: 'develop'
-          allow_ff: true
-          user_name: github-actions
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git fetch origin develop
+          git checkout -B develop FETCH_HEAD
+          git merge --no-edit main
+          git push origin develop
