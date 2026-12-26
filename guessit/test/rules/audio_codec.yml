@@ -147,6 +147,10 @@
 ? Movie 2000 AC3 5.1x2.mkv
 ? Movie.2000.AC3.5.1x2.mkv
 ? Movie 2000 AC3 5.1chX2.mkv
+? Movie 2000 AC3 5.1×2.mkv
+? Movie_2000_AC3_5_1x2.mkv
+? Movie 2000 AC3 5.1x2-3.mkv
+? Movie 2000 AC3 5.1x2 3.mkv
 ? Movie (2000) (BDRip x265 AC3 5.1x2).mkv
 ? Movie 2000 DD5.1x2-GRP.mkv
 : title: Movie
@@ -178,6 +182,13 @@
   season: 1
   episode: 2
   audio_channels: "5.1"
+
+? Apollo.5.1x2.mkv
+: options:
+    expected_title: [Apollo 5]
+  title: Apollo 5
+  episode: 2
+  audio_channels: null
 
 ? Show.5.1x02.mkv
 : episode: 2

@@ -11,7 +11,8 @@ from rebulk import Rebulk, RemoveMatch, Rule
 from rebulk.remodule import re
 
 from ...config import load_config_patterns
-from ..common import dash
+from ...reutils import build_or_pattern
+from ..common import dash, seps
 from ..common.pattern import is_disabled
 from ..common.priorities import BEFORE_CONFLICT_SOLVER, MAIN, RANGE_EXPANSION, VALIDATION
 from ..common.validators import seps_after, seps_before
@@ -20,8 +21,6 @@ if TYPE_CHECKING:
     from rebulk.match import Match, Matches
 
 audio_properties = ["audio_codec", "audio_profile", "audio_channels"]
-
-_AUDIO_TRACKS_RE = re.compile(r"x[1-9](?![^\W_])", re.IGNORECASE)
 
 
 def audio_codec(config: dict[str, Any]) -> Rebulk:
@@ -68,7 +67,7 @@ def audio_codec(config: dict[str, Any]) -> Rebulk:
     load_config_patterns(rebulk, config.get("audio_channels"))
 
     rebulk.rules(
-        AudioTracksRule,
+        AudioTracksRule(config["audio_tracks_markers"]),
         DtsHDRule,
         DtsRule,
         AacRule,
@@ -91,18 +90,29 @@ class AudioTracksRule(Rule):
     priority = BEFORE_CONFLICT_SOLVER
     consequence = RemoveMatch
 
+    def __init__(self, tracks_markers: list[str]) -> None:
+        super().__init__()
+        self._tracks_re = re.compile(build_or_pattern(tracks_markers, escape=True) + r"[1-9](?![^\W_])", re.IGNORECASE)
+
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         input_string = matches.input_string or ""
         extended: list[tuple[Match, int]] = []
-        for channels in matches.named("audio_channels", lambda m: "." in (m.raw or "")):
-            tracks = _AUDIO_TRACKS_RE.match(input_string, channels.end)
-            if tracks and (seps_before(channels) or matches.ending(channels.start, _is_audio)):
+        for channels in matches.named("audio_channels"):
+            tracks = self._tracks_re.match(input_string, channels.end)
+            if not tracks or matches.at_match(channels, lambda m: "expected" in m.tags):
+                continue
+            after_audio = matches.previous(channels, _is_audio, 0)
+            if ("." in (channels.raw or "") and seps_before(channels)) or (
+                after_audio and not input_string[after_audio.end : channels.start].strip(seps)
+            ):
                 extended.append((channels, tracks.end()))
         return extended
 
     def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
         for channels, end in when_response:
-            for other in matches.range(channels.start, end, lambda m: m.name != "audio_channels"):
+            others = matches.range(channels.start, end, lambda m: m.name != "audio_channels")
+            initiators = {id(other.initiator) for other in others}
+            for other in [match for match in matches if id(match.initiator) in initiators]:
                 matches.remove(other)
             matches.remove(channels)
             channels.end = end

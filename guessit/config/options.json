@@ -69,6 +69,7 @@
         "PCM": "PCM",
         "LPCM": "LPCM"
       },
+      "audio_tracks_markers": ["x", "×"],
       "audio_channels": {
         "1.0": [
           "1ch",
