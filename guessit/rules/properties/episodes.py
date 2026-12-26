@@ -284,6 +284,9 @@ def episodes(
         + r"(?P<season>\d+)@?"
         + build_or_pattern(episode_markers + disc_markers, name="episodeMarker")
         + r"@?(?P<episode>\d+)"
+        + r"(?:v(?P<version>\d+)(?="
+        + build_or_pattern(season_markers)
+        + r"\d))?"
     ).repeater("+").regex(
         build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
     ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?").regex(
@@ -732,7 +735,7 @@ class NumberFirstConflict(Rule):
                     continue
                 leading = matches.previous(
                     other.initiator,
-                    lambda m: m.name in ("season", "episode") and "numfirst" in m.tags,
+                    lambda m: m.name in ("season", "episode") and any(tag in m.tags for tag in ("numfirst", "ordinal")),
                     index=0,
                 )
                 keyword_owns_number = bool(

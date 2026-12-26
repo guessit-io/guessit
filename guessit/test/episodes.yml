@@ -6133,3 +6133,14 @@
 ? Show 1st Season 2nd Season.mkv
 : title: Show
   season: [1, 2]
+
+? Show.S01E01v2S01E02v2.mkv
+: title: Show
+  season: 1
+  episode: [1, 2]
+  version: 2
+
+? Show 2nd Season 7 Bölüm.mkv
+: title: Show
+  season: 2
+  episode: 7
