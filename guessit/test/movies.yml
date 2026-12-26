@@ -2834,3 +2834,29 @@
 : title: Movie Title
   year: 2010
   type: movie
+
+? Deadpool 2.mkv
+: title: Deadpool 2
+  type: movie
+
+? "Movie Name 2 (2010) [1080p].mkv"
+: title: Movie Name 2
+  year: 2010
+  episode: null
+  type: movie
+
+? "[Group] Movie Title 2 (2010) [1080p].mkv"
+: title: Movie Title 2
+  year: 2010
+  episode: null
+  type: movie
+
+? "[Group] Movie Title 2 [12345678].mkv"
+: options: --type movie
+  title: Movie Title 2
+  release_group: Group
+  episode: null
+
+? "[Group] Movie Title 3.0 [1080p].mkv"
+: title: Movie Title 3.0
+  episode: null

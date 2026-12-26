@@ -6616,3 +6616,37 @@
   release_group: Group
   language: fr
   episode: 5
+
+? "Eve no Jikan 2 [88F4F7F0].mkv"
+: title: Eve no Jikan
+  episode: 2
+  type: episode
+
+? "[N LogN Fansubs] Angel Beats (9).mkv"
+: title: Angel Beats
+  release_group: N LogN Fansubs
+  episode: 9
+  type: episode
+
+? "Mary Bell (DVD) - 02 [h-b].mkv"
+: title: Mary Bell
+  source: DVD
+  release_group: h-b
+  episode: 2
+  type: episode
+
+? "Mary Bell (DVD) - 01v2 [h-b].mkv"
+: title: Mary Bell
+  source: DVD
+  release_group: h-b
+  episode: 1
+  version: 2
+  type: episode
+
+? "[Group] Title 5 [1080p].mkv"
+? "[Group] Title - 5 [1080p].mkv"
+: title: Title
+  alternative_title: null
+  release_group: Group
+  episode: 5
+  type: episode

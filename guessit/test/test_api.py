@@ -426,3 +426,10 @@ def test_lone_variant_rule_reads_requires_other_language_from_config() -> None:
     config = {"advanced_config": {"language_variant": {"VQ": {"requires_other_language": False}}}}
     assert guessit("Movie.VQ.2020.mkv", config).get("language_variant") == "VQ"
     api.reset()
+
+
+def test_digit_of_a_fansub_title_stays_when_the_folder_has_the_same_title() -> None:
+    result = guessit("Title 2/[Group] Title 2 [ABCDEF12].mkv")
+
+    assert (result["title"], result["release_group"]) == ("Title 2", "Group")
+    assert "episode" not in result

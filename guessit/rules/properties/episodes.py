@@ -19,7 +19,7 @@ from guessit.rules import match_processors
 
 from ...config import load_config_patterns
 from ...reutils import build_or_pattern
-from ..common import alt_dash, dash, seps, seps_no_fs
+from ..common import alt_dash, dash, seps, seps_no_fs, seps_no_groups
 from ..common.date import has_single_separator, valid_year
 from ..common.formatters import strip
 from ..common.keys import COUNT, EPISODE, SEASON, VERSION
@@ -29,6 +29,7 @@ from ..common.priorities import (
     MAIN,
     RANGE_EXPANSION,
     SEPARATOR_READING,
+    TITLE_EXTENSION,
     VALIDATION,
     WEAK_EPISODE_REMOVAL,
 )
@@ -623,6 +624,7 @@ def episodes(
         CountValidator,
         EpisodeSingleDigitValidator,
         RenameToDiscMatch(disc_markers),
+        FansubEpisodeNumber(seps_no_groups),
     )
 
     return rebulk
@@ -1576,6 +1578,9 @@ class RemoveWeak(Rule):
     """
     Remove weak-episode matches which appears after video, source, and audio matches.
 
+    A number with a leading zero behind a spaced dash stays, unless the part holds a year:
+    "Title (DVD) - 02 [Group]".
+
     Runs after :class:`RemoveWeakIfMovie` and :class:`RemoveWeakIfSxxExx`: the first weak episode of
     the part decides for all of them, so it must be one that these rules kept.
     """
@@ -1610,8 +1615,10 @@ class RemoveWeak(Rule):
                     ),
                     index=0,
                 )
-                if previous and not matches.holes(
-                    previous.end, weak.start, predicate=lambda m: (m.raw or "").strip(seps)
+                if (
+                    previous
+                    and not matches.holes(previous.end, weak.start, predicate=lambda m: (m.raw or "").strip(seps))
+                    and not self._is_dashed_number(matches, filepart, previous, weak)
                 ):
                     if (previous.raw or "").lower() in self.episode_words:
                         try:
@@ -1630,6 +1637,15 @@ class RemoveWeak(Rule):
         if to_remove or to_append:
             return to_remove, to_append
         return False
+
+    @staticmethod
+    def _is_dashed_number(matches: Matches, filepart: Match, previous: Match, weak: Match) -> bool:
+        separator = (matches.input_string or "")[previous.end : weak.start]
+        return (
+            (weak.raw or "").startswith("0")
+            and bool(re.search(r"[ ._]-[ ._]", separator))
+            and not matches.range(filepart.start, filepart.end, lambda m: m.name == "year", 0)
+        )
 
 
 class RemoveMisleadingLoneDigitEpisode(Rule):
@@ -1996,6 +2012,80 @@ class EpisodeSingleDigitValidator(Rule):
             if group and not matches.range(group.span[0], group.span[1], predicate=lambda match: match.name == "title"):
                 ret.append(episode)
         return ret
+
+
+class FansubEpisodeNumber(Rule):
+    """
+    Read the digit that ends the title of a fansub release as its episode.
+
+    "Title 2 [88F4F7F0]" and "[Group] Title (9)": the checksum or the leading group in brackets says
+    that the name is a fansub release. A number of several digits is already read as the episode.
+    """
+
+    priority = TITLE_EXTENSION
+    consequence = [RemoveMatch, AppendMatch]
+
+    properties = {"episode": [None]}
+
+    def __init__(self, seps: str) -> None:
+        super().__init__()
+        self.seps = seps
+
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return not is_disabled(context, "episode") and not (context and context.get("type") == "movie")
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        filepart = matches.markers.named("path", index=-1)
+        if not filepart or matches.range(
+            filepart.start,
+            filepart.end,
+            lambda m: m.name in ("season", "episode", "absolute_episode", "year", "date", "film", "bonus", "part"),
+        ):
+            return False
+        titles = matches.range(
+            filepart.start,
+            filepart.end,
+            lambda m: m.name in ("title", "alternative_title") and "expected" not in m.tags,
+        )
+        if not titles or not self._is_fansub(matches, filepart, titles[0]):
+            return False
+        title = titles[-1]
+        if matches.markers.at_match(title, lambda marker: marker.name == "group", 0):
+            return False
+
+        input_string = matches.input_string or ""
+        after = input_string[title.end : filepart.end].lstrip(self.seps)
+        if after and after[0] not in "([{":
+            return False
+        quoted = re.match(r"\((\d)\)", after)
+        if quoted:
+            return [], [self._episode(filepart.end - len(after) + 1, input_string)]
+
+        raw = (title.raw or "").rstrip(self.seps)
+        if not raw[-1:].isdigit():
+            return False
+        episode = self._episode(title.start + len(raw) - 1, input_string)
+        words = raw[:-1].rstrip(self.seps)
+        if not words:
+            return ([title], [episode]) if title is not titles[0] else False
+        if raw.strip(self.seps) in [(folder.raw or "").strip(self.seps) for folder in matches.markers.named("path")]:
+            return False
+        if words == raw[:-1] or re.search(r"\d\.$", raw[:-1]):
+            return False
+        name = copy.copy(title)
+        name.end = title.start + len(words)
+        return [title], [name, episode]
+
+    @staticmethod
+    def _is_fansub(matches: Matches, filepart: Match, title: Match) -> bool:
+        return bool(
+            matches.range(filepart.start, filepart.end, lambda m: m.name == "crc32", 0)
+            or matches.range(filepart.start, title.start, lambda m: m.name == "release_group" and "anime" in m.tags, 0)
+        )
+
+    @staticmethod
+    def _episode(start: int, input_string: str) -> Match:
+        return Match(start, start + 1, name="episode", value=int(input_string[start]), input_string=input_string)
 
 
 class RenameToDiscMatch(Rule):
