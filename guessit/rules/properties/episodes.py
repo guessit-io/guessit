@@ -860,7 +860,7 @@ class WeakConflictSolver(Rule):
     Rule to decide whether weak-episode or weak-duplicate matches should be kept.
 
     If an anime is detected:
-        - weak-duplicate matches should be removed, unless no other episode is left
+        - weak-duplicate matches should be removed, unless they give the only season and episode
         - weak-episode matches should be tagged as anime
     Otherwise:
         - weak-episode matches are removed unless they're part of an episode range match.
@@ -915,7 +915,7 @@ class WeakConflictSolver(Rule):
                     filepart.end,
                     predicate=(lambda m: m.name == "episode" and m.initiator.name != "weak_duplicate"),
                 )
-                if weak_matches and other_episodes:
+                if weak_matches and (other_episodes or not any(m.name == "season" for m in weak_dup_matches)):
                     to_remove.extend(weak_dup_matches)
                     for match in other_episodes:
                         episode = copy.copy(match)

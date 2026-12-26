@@ -2792,3 +2792,10 @@
 : season: null
   screen_size: 1080p
   type: movie
+
+? "[Group] Show 2019-20 [1080p].mkv"
+: release_group: Group
+  title: Show
+  year: 2019
+  episode: null
+  type: movie
