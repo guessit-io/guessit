@@ -516,6 +516,16 @@ def episodes(
         r"(?P<episodeSeparator>[x-])(?P<episode>\d{1,2})(?:(?<!x\d)(?<!x\d{2})v(?P<version>\d+))?", abbreviations=None
     ).repeater("*")
 
+    # 1-12, 5v2 behind a season word: NumberAfterSeasonWord removes the others.
+    rebulk.chain(
+        tags=["weak-episode", "after-season"],
+        disabled=lambda context: context.get("type") is not None or is_disabled(context, "episode"),
+    ).defaults(validator=None, tags=["weak-episode", "after-season"]).regex(r"(?P<episode>\d)").regex(
+        r"v(?P<version>\d+)"
+    ).repeater("?").regex(
+        r"(?P<episodeSeparator>-)(?P<episode>\d{1,2})(?:v(?P<version>\d+))?", abbreviations=None
+    ).repeater("*")
+
     # e112, e113, 1e18, 3e19
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
         r"(?P<season>\d{1,2})?(?P<episodeMarker>e)(?P<episode>\d{1,4})"
@@ -588,6 +598,7 @@ def episodes(
         NumberFirstConflict(seps),
         OrdinalSeasonConflict(seps, season_ordinal_suffixes, strong_discrete_separators + range_separators),
         RemoveWeakIfSeasonDisabled(season_ep_markers),
+        NumberAfterSeasonWord(seps),
         WeakConflictSolver,
         RemoveOrdinalSeasonIfSxxExx,
         RemoveInvalidSeason,
@@ -836,6 +847,56 @@ class OrdinalSeasonConflict(Rule):
             not input_string[season.end : marker.start].strip(self.seps)
             for marker in matches.named("episodeMarker", lambda m: m.start >= season.end)
         )
+
+
+class NumberAfterSeasonWord(Rule):
+    """
+    Read the number that directly follows a season word and its number as the episode.
+
+    In "Season 2 1-12", the season is not the start of a date, and "Season 2 105" is not season 1.
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    dependency = OrdinalSeasonConflict
+    consequence = RemoveMatch
+
+    def __init__(self, seps: str) -> None:
+        super().__init__()
+        self.seps = seps
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        input_string = matches.input_string or ""
+        words = {
+            match.initiator.span: match.initiator
+            for match in matches.named("season")
+            if match.initiator.children.named("seasonMarker")
+            and "see-pattern" not in match.tags
+            and ("SxxExx" not in match.tags or "numfirst" in match.tags)
+        }.values()
+
+        def seasons_before(number: Match) -> list[int]:
+            """The seasons of the season word right before the number."""
+            return [
+                season.value
+                for word in words
+                if word.end <= number.start and not input_string[word.end : number.start].strip(self.seps)
+                for season in word.children.named("season")
+            ]
+
+        to_remove: list[Match] = []
+        for initiator in {id(m.initiator): m.initiator for m in matches.tagged("after-season")}.values():
+            if len(initiator) == 1 or not seasons_before(initiator):
+                to_remove.extend([initiator, *initiator.children])
+        for season in matches.named("season", lambda m: m.initiator.name == "weak_duplicate"):
+            seasons = seasons_before(season.initiator)
+            if seasons and season.value not in seasons:
+                to_remove.extend([season.initiator, *season.initiator.children])
+        for date in matches.named("date"):
+            if not re.search(r"\d{4}", date.raw or "") and any(
+                season.start == date.start for word in words for season in word.children.named("season")
+            ):
+                to_remove.append(date)
+        return to_remove
 
 
 class RemoveOrdinalSeasonIfSxxExx(Rule):

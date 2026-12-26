@@ -6159,3 +6159,76 @@
 : title: The 4th
   season: 1
   episode: 2
+
+? Show Season 2 1-12.mkv
+? Show Season 2 01-12.mkv
+? Show Season 2 - 1-12.mkv
+? Show.Season.2.1-12.1080p.mkv
+? Show 2nd Season 1-12.mkv
+? Show Season 2/1-12.mkv
+? Show Season 2 [1-12].mkv
+: title: Show
+  season: 2
+  episode: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  date: null
+  episode_title: null
+  type: episode
+
+? Show Season 2 1-12v2.mkv
+: title: Show
+  season: 2
+  episode: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+  version: 2
+
+? Show Season 2 5v2.mkv
+? Show 2nd Season 5v2.mkv
+: title: Show
+  season: 2
+  episode: 5
+  version: 2
+  episode_title: null
+
+? Show Season 2 105.mkv
+? Show Season 2 - 105.mkv
+: title: Show
+  season: 2
+  episode: 105
+
+? Show Season 2/105.mkv
+: title: Show
+  season: 2
+  absolute_episode: 105
+  episode: null
+
+? Show Season 2 205.mkv
+: title: Show
+  season: 2
+  episode: 5
+
+? Show Season 1-3 105.mkv
+: title: Show
+  season: [1, 2, 3]
+  episode: 5
+
+? Show Season 2 5.1.mkv
+: title: Show
+  season: 2
+  episode: null
+  audio_channels: '5.1'
+
+? Show Season 2 1-5-2012.mkv
+: title: Show
+  season: 2
+  episode: null
+  date: 2012-05-01
+
+? Show Season 12.01.2012.mkv
+: title: Show
+  season: null
+  date: 2012-01-12
+
+? Show Season 2 5-GRP.mkv
+: title: Show
+  season: 2
+  episode: 5
+  release_group: GRP
