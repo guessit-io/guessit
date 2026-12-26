@@ -51,6 +51,7 @@ NAMES = [
     "Movie.2020.BRRip.x264-GRP.mkv",
     "Movie.2020.WEBCap.mkv",
     "Movie.2020.BRScr.mkv",
+    "Movie.2020.VQ.VFF.1080p.WEB.H264-GRP",
 ]
 
 
