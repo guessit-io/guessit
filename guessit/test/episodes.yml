@@ -6561,7 +6561,7 @@
 ? "[Group][Title][05][Real].mkv"
 : options: {expected_group: [Real]}
   title: Title
-  release_group: [Group, Real]
+  release_group: Real
   episode: 5
 
 ? "[Sub_Group][Title][05].mkv"
