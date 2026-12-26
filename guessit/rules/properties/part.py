@@ -7,16 +7,17 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from rebulk import Rebulk
+from rebulk import Rebulk, RemoveMatch, Rule
 from rebulk.remodule import re
 
 from ...reutils import build_or_pattern
 from ..common import dash
 from ..common.pattern import is_disabled
+from ..common.priorities import BEFORE_CONFLICT_SOLVER
 from ..common.validators import and_, int_coercable, seps_surround
 
 if TYPE_CHECKING:
-    from rebulk.match import Match
+    from rebulk.match import Match, Matches
 
     from ..common.numeral import Numerals
 
@@ -59,4 +60,28 @@ def part(config: dict[str, Any], numerals: Numerals) -> Rebulk:
         validator={"part": and_(validate_roman, lambda m: 0 < m.value < 100)},
     )
 
+    rebulk.rules(RemovePartPrefixLanguage)
+
     return rebulk
+
+
+class RemovePartPrefixLanguage(Rule):
+    """
+    Remove the language read from the prefix of a part ("Pt.1" is not Portuguese).
+
+    Runs while the audio channels still overlap the part: in "PT.5.1" the prefix is a language.
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        for number in matches.named("part"):
+            if not matches.at_match(
+                number, lambda match: match.name == "audio_channels" and "weak-audio_channels" not in match.tags
+            ):
+                to_remove.extend(
+                    matches.range(number.initiator.start, number.start, lambda match: match.name == "language")
+                )
+        return to_remove
