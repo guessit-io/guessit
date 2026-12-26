@@ -444,7 +444,7 @@ def episodes(
             disabled=lambda context: is_disabled(context, "season"),
         )
 
-    # In the chains of bare numbers, an "x" never links a number with a version: "1x02v2" is a season and its episode.
+    # In the chains of bare numbers, the number after an "x" holds no version: "1x02v2" is a season and its episode.
 
     # 12, 13
     rebulk.chain(
