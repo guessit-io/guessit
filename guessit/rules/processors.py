@@ -87,6 +87,41 @@ class EnlargeGroupMatches(CustomRule):
             matches.append(match)
 
 
+class RemoveJoinedQuantity(Rule):
+    """
+    Remove a decimal size or bit rate whose whole part ends another property.
+
+    Both also match without decimals, so "H.264.700MB" holds "264.700MB" and "700MB". The conflict
+    solver would keep the longest one, and lose the video codec with the real size.
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        for name in ("size", "audio_bit_rate"):
+            for quantity in matches.named(name):
+                whole, dot, _ = (quantity.raw or "").partition(".")
+                if dot and matches.ending(
+                    quantity.start + len(whole), lambda match: self._is_reliable(matches, match), 0
+                ):
+                    to_remove.append(quantity)
+        return to_remove
+
+    @staticmethod
+    def _is_reliable(matches: Matches, match: Match) -> bool:
+        if match.name == "audio_channels":
+            # The size is 1.4GB in "Rocky.5.1.4GB" and "DD5 1.4GB", and 51.2GB in "AC3.51.2GB":
+            # only trust channels written with a dot, right after their codec.
+            return "." in (match.raw or "") and bool(
+                matches.range(
+                    match.start - 2, match.start, lambda other: other.name in ("audio_codec", "audio_profile")
+                )
+            )
+        return match.name in ("year", "video_codec", "audio_codec")
+
+
 class EquivalentHoles(Rule):
     """
     Creates equivalent matches for holes that have same values than existing (case insensitive)
@@ -350,6 +385,7 @@ def processors(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
 
     return Rebulk().rules(
         RemoveOversizedCounters,
+        RemoveJoinedQuantity,
         EnlargeGroupMatches,
         EquivalentHoles,
         RemoveLessSpecificSeasonEpisode("season"),

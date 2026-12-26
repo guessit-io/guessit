@@ -6,3 +6,58 @@
 
 ? 4.3gb
 : size: 4.3GB
+
+? Movie.2020.1080p.BluRay.H.264.700MB-GRP.mkv
+: year: 2020
+  video_codec: H.264
+  size: 700MB
+
+? Movie.2020.1080p.BluRay.MPEG-2.700MB-GRP.mkv
+: video_codec: MPEG-2
+  size: 700MB
+
+? Movie.2020.1080p.BluRay.x264.DD5.1.700MB-GRP.mkv
+? Movie.2020.1080p.BluRay.x264.DD.5.1.700MB-GRP.mkv
+? Movie.2020.1080p.BluRay.x264.AC-3.5.1.700MB-GRP.mkv
+: video_codec: H.264
+  audio_codec: Dolby Digital
+  audio_channels: "5.1"
+  size: 700MB
+
+? Movie.2020.700MB.DVDRip.XviD-GRP.avi
+: title: Movie
+  year: 2020
+  size: 700MB
+
+? Movie.2020.1.4GB.DVDRip.XviD-GRP.avi
+: title: Movie
+  year: 2020
+  size: 1.4GB
+
+? Movie.2020.1080p.BluRay.H.264.1.4GB-GRP.mkv
+: video_codec: H.264
+  size: 1.4GB
+
+? Rocky.5.1.4GB.DVDRip.avi
+: title: Rocky 5
+  size: 1.4GB
+
+? Movie 2020 1080p BluRay DD5 1.4GB.mkv
+: size: 1.4GB
+
+? Movie.2020.1080p.BluRay.AC-3.51.2GB-GRP.mkv
+: audio_codec: Dolby Digital
+  size: 51.2GB
+
+? Movie.2020.1080p.BluRay.H.264.25Mbps-GRP.mkv
+: video_codec: H.264
+  video_bit_rate: 25Mbps
+  audio_bit_rate: null
+
+? Movie.2020.1080p.BluRay.AC-3.640Kbps.x264-GRP.mkv
+: audio_codec: Dolby Digital
+  audio_bit_rate: 640Kbps
+
+? Movie.2020.25Mbps.1080p.BluRay.x264-GRP.mkv
+: year: 2020
+  audio_bit_rate: 25Mbps
