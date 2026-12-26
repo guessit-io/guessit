@@ -174,10 +174,11 @@ def episodes(
                         current_match, lambda m: m.name == property_name + "Separator", 0
                     )
                     if separator:
-                        if separator.raw not in range_separators and separator.raw in weak_discrete_separators:
+                        sep = (separator.raw or "").lower()
+                        if sep not in range_separators and sep in weak_discrete_separators:
                             if not 0 < current_match.value - previous_match.value <= max_range_gap + 1:
                                 valid = False
-                        if separator.raw in strong_discrete_separators:
+                        if sep in strong_discrete_separators:
                             valid = True
                             break
                 previous_match = current_match
@@ -221,9 +222,10 @@ def episodes(
     season_ep_markers = config["season_ep_markers"]
     disc_markers = config["disc_markers"]
     episode_markers = config["episode_markers"]
-    range_separators = config["range_separators"]
+    # The patterns ignore case. Apply the same rule to the later literal comparisons.
+    range_separators = [sep.lower() for sep in config["range_separators"]]
     weak_discrete_separators = [sep for sep in seps_no_fs if sep not in range_separators]
-    strong_discrete_separators = config["discrete_separators"]
+    strong_discrete_separators = [sep.lower() for sep in config["discrete_separators"]]
     discrete_separators = strong_discrete_separators + weak_discrete_separators
     separators = [re.escape(separator) for separator in discrete_separators + range_separators]
     strong_separators = [re.escape(separator) for separator in strong_discrete_separators + range_separators]
@@ -957,7 +959,7 @@ class NumberAfterSeasonWord(Rule):
         marker = word.children.named("seasonMarker", index=0)
         if len(seasons) < 2 or not marker or (marker.raw or "").lower() in self.plural_words:
             return seasons, word.end
-        gap = (matches.input_string or "")[seasons[0].end : seasons[1].start]
+        gap = (matches.input_string or "")[seasons[0].end : seasons[1].start].lower()
         is_split = (
             gap not in self.range_separators
             and not gap.strip(self.seps)
@@ -1216,7 +1218,7 @@ class SeePatternRange(Rule):
                 continue
 
             next_match = matches.next(next_match, lambda m: m.name == "episode" and "see-pattern" in m.tags, 0)
-            if previous_match and next_match and separator.value in self.range_separators:
+            if previous_match and next_match and (separator.value or "").lower() in self.range_separators:
                 to_remove.append(next_match)
 
                 for episode_number in range(previous_match.value + 1, next_match.value + 1):
@@ -1274,7 +1276,7 @@ class AbstractSeparatorRange(Rule):
             next_match = matches.next(separator, lambda m: m.name == self.property_name, 0)
             initiator = separator.initiator
 
-            if previous_match and next_match and separator.value in self.range_separators:
+            if previous_match and next_match and (separator.value or "").lower() in self.range_separators:
                 to_remove.append(next_match)
                 for episode_number in self._values_between(previous_match, next_match):
                     match = copy.copy(next_match)
@@ -1290,7 +1292,7 @@ class AbstractSeparatorRange(Rule):
             if not previous_match and not self._can_start_range(next_match):
                 continue
             if previous_match:
-                gap = (matches.input_string or "")[previous_match.initiator.end : next_match.initiator.start]
+                gap = (matches.input_string or "")[previous_match.initiator.end : next_match.initiator.start].lower()
                 if gap not in self.range_separators:
                     gap = strip(gap)
                 if gap in self.range_separators:
@@ -1454,7 +1456,7 @@ class SeasonWordDashEpisode(AbstractSeasonSeparatorAsEpisode):
         return matches.named("seasonSeparator", lambda m: "SxxExx" not in m.tags)
 
     def applies(self, matches: Matches, separator: Match, next_season: Match) -> bool:
-        if separator.value not in self.range_separators:
+        if (separator.value or "").lower() not in self.range_separators:
             return False
         # A word separator ("to", "a") always needs surrounding separators to tokenize at
         # all ("Season 1 to 3"): it's never "tight", so it always reads as a genuine range.
