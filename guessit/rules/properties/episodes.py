@@ -186,7 +186,9 @@ def episodes(
         return is_consecutive("episode") and is_consecutive("season")
 
     def ends_with_three_digits(match: Match) -> bool:
-        """Validate a list of episodes whose last number has three digits."""
+        """Validate a list of episodes whose last number has three digits, unless one more number follows it."""
+        if re.match(r"-\d+(?![^\W_])", (match.input_string or "")[match.end :]):
+            return False
         return len(match.children.named("episode")[-1].raw or "") == 3
 
     def validate_roman(match: Match) -> bool:
@@ -513,14 +515,15 @@ def episodes(
     ).repeater("*")
 
     # 99-101: a range that goes from two to three digits. Both ends are glued to the dash: "Show 24 - 101" is not one.
+    # It stays weak, unlike 101-103: "10-100" next to a year or a marked episode belongs to a title.
     rebulk.chain(
-        tags=["weak-episode"],
+        tags=["weak-episode", "weak-range"],
         name="weak_episode",
         validator={"__parent__": and_(seps_surround, ordering_validator, ends_with_three_digits)},
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
-    ).defaults(validator=None, tags=["weak-episode"], name="weak_episode").regex(r"(?P<episode>\d{2})").regex(
-        r"v(?P<version>\d+)"
-    ).repeater("?").regex(
+    ).defaults(validator=None, tags=["weak-episode", "weak-range"], name="weak_episode").regex(
+        r"(?P<episode>\d{2})"
+    ).regex(r"v(?P<version>\d+)").repeater("?").regex(
         r"(?P<episodeSeparator>-)(?P<episode>\d{2,3})(?:v(?P<version>\d+))?", abbreviations=None
     ).repeater("+")
 
@@ -1156,13 +1159,23 @@ class WeakConflictSolver(Rule):
                     to_remove.extend(weak_matches)
                 else:
                     for match in episodes_in_range:
+                        if "weak-range" in match.tags:
+                            continue
                         episode = copy.copy(match)
                         episode.tags = []
                         to_append.append(episode)
                         to_remove.append(match)
 
-                if to_append:
+                if episodes_in_range:
                     to_remove.extend(weak_dup_matches)
+                    weak_range = next((m for m in episodes_in_range if "weak-range" in m.tags), None)
+                    if weak_range:
+                        # The number before such a range ends the title: "Mob Psycho 100 - 98-102".
+                        to_remove.extend(
+                            weak
+                            for weak in weak_matches
+                            if weak.start < weak_range.start and not weak.initiator.children.named("episodeSeparator")
+                        )
 
         if to_remove or to_append:
             return to_remove, to_append
@@ -1576,10 +1589,15 @@ class RemoveWeakIfMovie(Rule):
                     and not matches.at_match(next_match, predicate=lambda m: m.name == "year")
                 ):
                     to_ignore.add(next_match.initiator)
+                    to_ignore.update(
+                        weak.initiator for weak in matches.starting(next_match.start, lambda m: "weak-range" in m.tags)
+                    )
 
                 to_ignore.update(
                     matches.range(
-                        filepart.start, filepart.end, predicate=lambda m: len(m.children.named("episode")) > 1
+                        filepart.start,
+                        filepart.end,
+                        predicate=lambda m: "weak-range" not in m.tags and len(m.children.named("episode")) > 1,
                     )
                 )
 

@@ -6928,6 +6928,41 @@
   version: 2
   type: episode
 
+? Show (2010) - 99-101.mkv
+? "[Group] Show - 99-101 (2010) [720p].mkv"
+: title: Show
+  year: 2010
+  season: null
+  episode: [99, 100, 101]
+
+# Such a range in a title is none, next to a year or a marked episode.
+? Apollo.10-100.2019.1080p.mkv
+: title: Apollo 10-100
+  year: 2019
+  episode: null
+  type: movie
+
+? Show.S02E03.Unit.10-100.mkv
+: title: Show
+  season: 2
+  episode: 3
+  episode_title: Unit 10-100
+
+? Mob Psycho 100 - 98-102.mkv
+: title: Mob Psycho 100
+  season: null
+  episode: [98, 99, 100, 101, 102]
+
+? Show.104.99-101.mkv
+: title: Show 104
+  season: null
+  episode: [99, 100, 101]
+
+? Show-24-105-08.mkv
+: title: Show
+  season: 1
+  episode: [24, 5, 6, 7, 8]
+
 ? Show.99-101-103.mkv
 : title: Show
   season: null
