@@ -41,13 +41,14 @@ def test_third_party_actions_are_pinned_by_commit(path: Path) -> None:
     assert [action for action in third_party if not PINNED.fullmatch(action)] == []
 
 
-def test_every_workflow_installs_the_same_fixed_uv() -> None:
+def test_every_workflow_installs_the_same_fixed_and_checked_uv() -> None:
     versions = set()
     for path in GITHUB_DIR.glob("workflows/*.y*ml"):
         workflow = _load(path.name)
         for step in _steps(workflow):
             if step.get("uses", "").startswith("astral-sh/setup-uv@"):
                 assert step["with"]["version"] == "${{ env.SETUP_UV_VERSION }}"
+                assert step["with"]["require-checksums"] is True
                 versions.add(workflow["env"]["SETUP_UV_VERSION"])
     assert len(versions) == 1
     assert re.fullmatch(r"\d+\.\d+\.\d+", versions.pop())
@@ -62,6 +63,32 @@ def test_semantic_release_runs_from_the_lock() -> None:
     ]
     assert commands
     assert [c for c in commands if not c.startswith("uv run --locked --only-group release semantic-release ")] == []
+
+
+def test_the_published_files_are_built_with_the_locked_backend() -> None:
+    commands = [
+        line.strip()
+        for step in _load("ci.yml")["jobs"]["build"]["steps"]
+        for line in step.get("run", "").splitlines()
+        if line.strip().startswith("uv ") and "semantic-release" not in line
+    ]
+    assert commands == [
+        'uv export --locked --only-group build --no-emit-project --output-file "${RUNNER_TEMP}/build.txt"',
+        'uv build --build-constraints "${RUNNER_TEMP}/build.txt" --require-hashes',
+    ]
+
+
+@pytest.mark.parametrize("name", ["zensical.yml", "zensical-develop.yml", "zensical-preview.yml"])
+def test_the_documentation_is_built_without_write_permission(name: str) -> None:
+    workflow = _load(name)
+    assert workflow["permissions"] == {"contents": "read"}
+    jobs = workflow["jobs"]
+    assert "permissions" not in jobs["build"]
+    building = [job for job in jobs if re.search(r"\buvx?\b|python", _commands(jobs[job]))]
+    assert building == ["build"]
+    assert jobs["deploy"]["needs"] == ["build"]
+    assert jobs["deploy"]["permissions"] == {"contents": "write", "actions": "write"}
+    assert "touch site/.nojekyll" in _commands(jobs["deploy"])
 
 
 def test_write_permissions_are_only_where_needed() -> None:
@@ -100,20 +127,22 @@ def test_a_release_waits_for_every_check() -> None:
 
 
 def _release_step(name: str) -> dict[str, Any]:
+    jobs = _load("ci.yml")["jobs"]
     step: dict[str, Any] = next(
-        step for step in _load("ci.yml")["jobs"]["release"]["steps"] if step.get("name") == name
+        step for job in ("release", "merge-to-develop") for step in jobs[job]["steps"] if step.get("name") == name
     )
     return step
 
 
 @pytest.mark.skipif(not (shutil.which("bash") and shutil.which("git")), reason="needs bash and git")
 class TestReleaseSteps:
-    """The steps of the release job around semantic-release, in a clone of a repository without network."""
+    """The steps of a release that run git commands, in a clone of a repository without network."""
 
     TAG_LEFT_OUT = "Tag the release commit left without its tag"
     FIND = "Find the release of this commit"
     CREATE = "Create the GitHub release left out"
     UPLOAD = "Upload the files to the GitHub release"
+    MERGE = "Merge main to develop"
 
     @pytest.fixture
     def repository(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
@@ -289,3 +318,35 @@ class TestReleaseSteps:
         uploaded = "gh release upload v1.0.1 dist/guessit-1.0.1.tar.gz dist/guessit-linux --clobber"
         assert commands.read_text(encoding="utf-8").splitlines() == [uploaded]
         assert "continue-on-error" not in _release_step(self.UPLOAD)
+
+    def _push_develop(self, repository: Path, *messages: str) -> str:
+        """Push develop, main with these commits on top, and leave the clone on main."""
+        self._git(repository, "checkout", "--quiet", "-b", "develop")
+        for message in messages:
+            self._commit(repository, message=message)
+        self._git(repository, "push", "--quiet", "origin", "develop")
+        head = self._git(repository, "rev-parse", "HEAD")
+        self._git(repository, "checkout", "--quiet", "main")
+        self._git(repository, "branch", "--quiet", "-D", "develop")
+        return head
+
+    @pytest.mark.parametrize("ahead", [(), ("feat: next",)])
+    def test_main_is_merged_into_develop(self, repository: Path, ahead: tuple[str, ...]) -> None:
+        self._commit(repository)
+        develop = self._push_develop(repository, *ahead)
+        released = self._commit(repository, message="chore(release): release v1.0.1")
+        assert self._run_step(self.MERGE, repository)[0] == 0
+        origin = repository.parent / "origin"
+        parents = self._git(origin, "rev-list", "--parents", "--max-count=1", "develop").split()[1:]
+        assert parents == ([develop, released] if ahead else [develop])
+        assert self._git(origin, "merge-base", released, "develop") == released
+
+    def test_a_main_already_merged_changes_nothing(self, repository: Path) -> None:
+        self._commit(repository)
+        develop = self._push_develop(repository, "feat: next")
+        assert self._run_step(self.MERGE, repository)[0] == 0
+        assert self._git(repository.parent / "origin", "rev-parse", "develop") == develop
+
+    def test_main_is_merged_without_a_third_party_action(self) -> None:
+        steps = _load("ci.yml")["jobs"]["merge-to-develop"]["steps"]
+        assert [step["uses"].split("@")[0] for step in steps if "uses" in step] == ["actions/checkout"]
