@@ -2770,3 +2770,18 @@
   source: HDTV
   video_codec: H.264
   release_group: GRP
+
+? Movie.2020.FRENCH_264.mkv
+: title: Movie
+  year: 2020
+  language: french
+  season: null
+  episode: null
+  type: movie
+
+? Movie.2020.DD5.1x264-GRP.mkv
+? Movie.2020.AAC2.0x264.mkv
+: title: Movie
+  year: 2020
+  episode: null
+  type: movie

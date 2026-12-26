@@ -85,8 +85,10 @@ def _is_glued_to_word(matches: Matches, codec: Match) -> bool:
 
 class RemoveVideoCodecGluedToWord(Rule):
     """
-    Remove a video_codec that starts with the last letter of a word, as in ``Bleach_264``, so that it
-    does not take the number from the episode.
+    Remove a video_codec that starts with the last letter of a word of the title, as in ``Bleach_264``,
+    so that it does not take the number from the episode.
+
+    One glued to another property (``WEBx264``, ``FRENCH.264``) is left to :class:`ValidateVideoCodec`.
     """
 
     priority = BEFORE_CONFLICT_SOLVER
@@ -96,7 +98,19 @@ class RemoveVideoCodecGluedToWord(Rule):
         return not is_disabled(context, "video_codec")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        return matches.named("video_codec", lambda codec: _is_glued_to_word(matches, codec))
+        input_string = matches.input_string or ""
+
+        def is_property(match: Match) -> bool:
+            return match.name != "video_codec" and not match.private
+
+        return [
+            codec
+            for codec in matches.named("video_codec")
+            if re.match(r"[a-z]" + dash[1] + r"\d", codec.raw or "", re.IGNORECASE)
+            and input_string[: codec.start][-1:].isalpha()
+            and not matches.at_index(codec.start - 1, is_property)
+            and not matches.at_index(codec.start, is_property)
+        ]
 
 
 class ValidateVideoCodec(Rule):
