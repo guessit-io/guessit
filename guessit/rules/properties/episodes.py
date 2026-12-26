@@ -527,7 +527,7 @@ def episodes(
         r"v(?P<version>\d+)"
     ).repeater("?").regex(
         r"(?P<episodeSeparator>-)(?P<episode>\d{1,3})(?:v(?P<version>\d+))?", abbreviations=None
-    ).repeater("*")
+    ).repeater("?")
 
     # e112, e113, 1e18, 3e19
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
@@ -905,15 +905,20 @@ class NumberAfterSeasonWord(Rule):
                 if any(season.start == date.start for season in word.children.named("season"))
             )
 
-        dates = matches.named("date", lambda m: has_single_separator(m.raw or ""))
+        dates = [
+            date
+            for date in matches.named("date", lambda m: has_single_separator(m.raw or ""))
+            if not matches.range(date.start, date.end, self._is_other_property)
+        ]
         for number in numbers:
             if (
-                not self._is_range_or_version(number)
+                not self._is_range_or_version(matches, number)
                 or not seasons_before(number)
                 or any(self._overlap(date, number) for date in dates)
             ):
                 to_remove.extend([number, *number.children])
                 continue
+            to_remove.extend(self._end_of_another_property(matches, number))
             if self._is_folder_of_the_episode(matches, number):
                 to_remove.extend([number, *number.children])
                 to_append.append(
@@ -954,16 +959,35 @@ class NumberAfterSeasonWord(Rule):
             gap not in self.range_separators
             and not gap.strip(self.seps)
             and not any(separator in gap for separator in self.list_separators)
-            and any(n.start == seasons[1].start and self._is_range_or_version(n) for n in numbers)
+            and any(n.start == seasons[1].start and self._is_range_or_version(matches, n) for n in numbers)
             and not self._has_marked_episode(matches, word)
         )
         return (seasons[:1], seasons[0].end) if is_split else (seasons, word.end)
 
+    @classmethod
+    def _is_range_or_version(cls, matches: Matches, number: Match) -> bool:
+        """
+        Whether the match is more than a lone number, and not the start of a longer list such as "5-12-21".
+
+        A number that another property reads does not make the list longer: "1-12-1080p", "1-12-5.1ch".
+        """
+        if (number.raw or "").isdigit():
+            return False
+        if not re.match(r"-\d+(?![^\W_])", (number.input_string or "")[number.end :]):
+            return True
+        return bool(matches.starting(number.end + 1, cls._is_other_property))
+
     @staticmethod
-    def _is_range_or_version(number: Match) -> bool:
-        """Whether the match is more than a lone number, and not the start of a longer list such as "5-12-21"."""
-        following = (number.input_string or "")[number.end :]
-        return not (number.raw or "").isdigit() and not re.match(r"-\d+(?![^\W_])", following)
+    def _is_other_property(match: Match) -> bool:
+        return not match.private and match.name not in ("episode", "season", "version", "date", "year")
+
+    @classmethod
+    def _end_of_another_property(cls, matches: Matches, number: Match) -> list[Match]:
+        """The end of the range when another property reads it: "10" in "5v2-10-bit"."""
+        separator = number.children.named("episodeSeparator", index=0)
+        if not separator or not matches.range(separator.end, number.end, cls._is_other_property):
+            return []
+        return [child for child in number.children if child.start >= separator.start]
 
     @classmethod
     def _is_folder_of_the_episode(cls, matches: Matches, number: Match) -> bool:
@@ -990,7 +1014,12 @@ class NumberAfterSeasonWord(Rule):
             and matches.range(
                 filepart.start,
                 filepart.end,
-                lambda m: m.name == "episode" and "weak-episode" not in m.tags and not cls._overlap(m, match.initiator),
+                lambda m: (
+                    m.name == "episode"
+                    and "weak-episode" not in m.tags
+                    and not cls._overlap(m, match.initiator)
+                    and not matches.range(m.start, m.end, cls._is_other_property)
+                ),
                 0,
             )
         )
