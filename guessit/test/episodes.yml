@@ -6561,7 +6561,7 @@
 ? "[Group][Title][05][Real].mkv"
 : options: {expected_group: [Real]}
   title: Title
-  release_group: Real
+  release_group: [Group, Real]
   episode: 5
 
 ? "[Sub_Group][Title][05].mkv"
@@ -6605,3 +6605,14 @@
   release_group: null
   episode: 5
   episode_details: Special
+
+? "[Group][FRENCH KISS][05].mkv"
+: title: FRENCH KISS
+  release_group: Group
+  episode: 5
+
+? "[Group][FRENCH][Title][05].mkv"
+: title: Title
+  release_group: Group
+  language: fr
+  episode: 5

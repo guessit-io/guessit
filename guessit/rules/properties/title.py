@@ -814,6 +814,10 @@ class BracketedTitle(TitleBaseRule):
         super().__init__("title", ["title", "anime"], "alternative_title")
         self.bracket_tags = bracket_tags
 
+    @staticmethod
+    def is_ignored(match: Match) -> bool:
+        return match.name in ("language", "country", "episode_details")
+
     def holes_process(self, holes: list[Match], matches: Matches) -> list[Match]:
         """Keep the whole text, which is itself in a group: "[You Can (Not) Redo]"."""
         return holes
@@ -846,7 +850,7 @@ class BracketedTitle(TitleBaseRule):
         to_remove: list[Match] = found[1]
         if title_index > 0 and not is_disabled(context, "alternative_title"):
             to_append.append(self._named(texts[title_index - 1], "alternative_title", formatter=cleanup))
-        if release_group and not known_group:
+        if release_group:
             to_append.append(self._named(release_group, "release_group", tags=["anime"]))
 
         to_remove.extend(

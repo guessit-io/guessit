@@ -2829,3 +2829,8 @@
 ? "[Title][END][1080p].mkv"
 : title: Title
   release_group: null
+
+? "[Movie Title 2010][1080p][7FE2C873].mkv"
+: title: Movie Title
+  year: 2010
+  type: movie
