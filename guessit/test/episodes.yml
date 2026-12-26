@@ -5935,3 +5935,21 @@
   audio_codec: Opus
   container: mkv
   type: episode
+
+? "[DB]_Bleach_262_[012073FE].avi"
+: release_group: DB
+  title: Bleach
+  episode: 262
+  video_codec: null
+
+? "[DB]_Bleach_264_[012073FE].avi"
+: release_group: DB
+  title: Bleach
+  episode: 264
+  video_codec: null
+
+? Bleach.264.mkv
+: title: Bleach
+  season: 2
+  episode: 64
+  video_codec: null

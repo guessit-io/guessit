@@ -2757,3 +2757,16 @@
   screen_size: 1080p
   container: mkv
   type: movie
+
+? Movie_h_264.mkv
+? Movie.H.264.mkv
+: title: Movie
+  video_codec: H.264
+  type: movie
+
+? Movie.2020.HDTVh.264-GRP.mkv
+: title: Movie
+  year: 2020
+  source: HDTV
+  video_codec: H.264
+  release_group: GRP

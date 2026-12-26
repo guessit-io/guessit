@@ -13,7 +13,7 @@ from rebulk.remodule import re
 from ...config import load_config_patterns
 from ..common import dash
 from ..common.pattern import is_disabled
-from ..common.priorities import MAIN, VALIDATION
+from ..common.priorities import BEFORE_CONFLICT_SOLVER, MAIN, VALIDATION
 from ..common.validators import seps_after, seps_before, seps_surround
 
 if TYPE_CHECKING:
@@ -71,9 +71,32 @@ def video_codec(config: dict[str, Any]) -> Rebulk:
 
     load_config_patterns(rebulk, config.get("color_depth"))
 
-    rebulk.rules(ValidateVideoCodec, VideoProfileRule)
+    rebulk.rules(RemoveVideoCodecGluedToWord, ValidateVideoCodec, VideoProfileRule)
 
     return rebulk
+
+
+def _is_glued_to_word(matches: Matches, codec: Match) -> bool:
+    """Whether the codec directly follows something else than a separator or a match that may precede a codec."""
+    return not seps_before(codec) and not matches.at_index(
+        codec.start - 1, lambda match: "video-codec-prefix" in match.tags
+    )
+
+
+class RemoveVideoCodecGluedToWord(Rule):
+    """
+    Remove a video_codec that starts with the last letter of a word, as in ``Bleach_264``, so that it
+    does not take the number from the episode.
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return not is_disabled(context, "video_codec")
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        return matches.named("video_codec", lambda codec: _is_glued_to_word(matches, codec))
 
 
 class ValidateVideoCodec(Rule):
@@ -90,9 +113,7 @@ class ValidateVideoCodec(Rule):
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         ret: list[Match] = []
         for codec in matches.named("video_codec"):
-            if not seps_before(codec) and not matches.at_index(
-                codec.start - 1, lambda match: "video-codec-prefix" in match.tags
-            ):
+            if _is_glued_to_word(matches, codec):
                 ret.append(codec)
                 continue
             if not seps_after(codec) and not matches.at_index(
