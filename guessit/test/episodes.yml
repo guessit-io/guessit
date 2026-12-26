@@ -1139,6 +1139,7 @@
 
 # The word linking a number to its total, in the languages the markers already cover.
 ? Show.Name.Capitulo.5.de.12.HDTV.x264-GRUPO
+? Show.Name.Capítulo.5.de.12.HDTV.x264-GRUPO
 : title: Show Name
   episode: 5
   episode_count: 12
@@ -5612,6 +5613,8 @@
   episode: 7
 
 ? Sherlock Temporada 1 Capitulo 3
+? Sherlock Temporada 1 Capítulo 3
+? Sherlock Temporada 1 Capítulos 3
 : season: 1
   episode: 3
 
