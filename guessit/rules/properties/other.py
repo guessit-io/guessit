@@ -15,6 +15,7 @@ from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ...rules.common.formatters import raw_cleanup
 from ..common import dash, seps
+from ..common.keys import COUNTER_MAX_DIGITS
 from ..common.pattern import is_disabled, is_disabled_with
 from ..common.priorities import LATE_VALIDATION, POST_PROCESSING, VALIDATION
 from ..common.validators import and_, seps_after, seps_before, seps_surround
@@ -298,7 +299,7 @@ class ProperCountRule(Rule):
                 if not end or end < proper.end:
                     end = proper.end
                 proper_count = proper.children.named("proper_count", 0)
-                if proper_count:
+                if proper_count and len(proper_count) <= COUNTER_MAX_DIGITS:
                     value += int(proper_count.value)
                 elif "real" in proper.tags:
                     value += 2

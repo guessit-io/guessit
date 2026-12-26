@@ -2047,7 +2047,7 @@ class FansubEpisodeNumber(Rule):
 
     properties = {"episode": [None], "version": [None]}
 
-    number = r"(?P<episode>[0-9])(?:v(?P<version>[0-9]+))?"
+    number = r"(?P<episode>[0-9])(?:v(?P<version>[0-9]{1,3}))?"
     end_of_title_re = re.compile(r"[\s._-]*(?:(?P<words>.*[^\s._&+,-])[ ._]+(?:-[ ._]+)?)?" + number, re.IGNORECASE)
     in_parentheses_re = re.compile(r"\(" + number + r"\)", re.IGNORECASE)
     word_re = re.compile(r"[^\W\d_]+|\d+")

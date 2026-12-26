@@ -1,6 +1,8 @@
 #!/usr/bin/env python
 import json
 import os
+import sys
+from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
@@ -426,3 +428,48 @@ def test_lone_variant_rule_reads_requires_other_language_from_config() -> None:
     config = {"advanced_config": {"language_variant": {"VQ": {"requires_other_language": False}}}}
     assert guessit("Movie.VQ.2020.mkv", config).get("language_variant") == "VQ"
     api.reset()
+
+
+@pytest.fixture
+def lowest_int_digits_limit() -> Iterator[None]:
+    """The lowest limit Python accepts for the digits of an integer: the time to guess a longer name adds up."""
+    limit = sys.get_int_max_str_digits()
+    sys.set_int_max_str_digits(640)
+    yield
+    sys.set_int_max_str_digits(limit)
+
+
+@pytest.mark.usefixtures("lowest_int_digits_limit")
+@pytest.mark.parametrize("digits", [101, 641])
+@pytest.mark.parametrize("options", [{}, {"type": "episode"}], ids=["inferred", "episode"])
+@pytest.mark.parametrize(
+    ("name", "counter"),
+    [
+        ("Show.S01E{}.mkv", "episode"),
+        ("Show.S{}E01.mkv", "season"),
+        ("Show.1x{}.mkv", "episode"),
+        ("Show.Episode.{}.mkv", "episode"),
+        ("Show.S01E01v{}.mkv", "version"),
+        ("[Group] Show 5v{} [1080p].mkv", "version"),
+        ("Show 01 of {}.mkv", "episode_count"),
+        ("Show.CD{}.mkv", "cd"),
+        ("Show.x{}.mkv", "bonus"),
+    ],
+)
+def test_number_with_too_many_digits_is_not_a_counter(
+    name: str, counter: str, options: dict[str, str], digits: int
+) -> None:
+    guess = guessit(name.format("1" * digits), options)
+
+    assert guess["title"]
+    assert counter not in guess
+
+
+@pytest.mark.usefixtures("lowest_int_digits_limit")
+def test_repack_with_too_many_digits_counts_for_one() -> None:
+    assert guessit("Show.S01E01.REPACK" + "1" * 641 + ".mkv")["proper_count"] == 1
+    assert guessit("Show.S01E01.REPACK3.mkv")["proper_count"] == 3
+
+
+def test_counter_of_the_most_digits_is_read() -> None:
+    assert guessit("Show.S01E" + "1" * 100 + ".mkv")["episode"] == int("1" * 100)
