@@ -13,13 +13,15 @@ from rebulk.remodule import re
 from ...config import load_config_patterns
 from ..common import dash
 from ..common.pattern import is_disabled
-from ..common.priorities import MAIN, RANGE_EXPANSION, VALIDATION
+from ..common.priorities import BEFORE_CONFLICT_SOLVER, MAIN, RANGE_EXPANSION, VALIDATION
 from ..common.validators import seps_after, seps_before
 
 if TYPE_CHECKING:
     from rebulk.match import Match, Matches
 
 audio_properties = ["audio_codec", "audio_profile", "audio_channels"]
+
+_AUDIO_TRACKS_RE = re.compile(r"x[1-9](?![^\W_])", re.IGNORECASE)
 
 
 def audio_codec(config: dict[str, Any]) -> Rebulk:
@@ -66,10 +68,49 @@ def audio_codec(config: dict[str, Any]) -> Rebulk:
     load_config_patterns(rebulk, config.get("audio_channels"))
 
     rebulk.rules(
-        DtsHDRule, DtsRule, AacRule, DolbyDigitalRule, AudioValidatorRule, HqConflictRule, AudioChannelsValidatorRule
+        AudioTracksRule,
+        DtsHDRule,
+        DtsRule,
+        AacRule,
+        DolbyDigitalRule,
+        AudioValidatorRule,
+        HqConflictRule,
+        AudioChannelsValidatorRule,
     )
 
     return rebulk
+
+
+class AudioTracksRule(Rule):
+    """
+    Extend audio channels to the number of tracks that follows them ("5.1x2"), and remove what else reads it.
+
+    The number has one digit and no zero, unlike an episode: "Show.5.1x02".
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        input_string = matches.input_string or ""
+        extended: list[tuple[Match, int]] = []
+        for channels in matches.named("audio_channels", lambda m: "." in (m.raw or "")):
+            tracks = _AUDIO_TRACKS_RE.match(input_string, channels.end)
+            if tracks and (seps_before(channels) or matches.ending(channels.start, _is_audio)):
+                extended.append((channels, tracks.end()))
+        return extended
+
+    def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
+        for channels, end in when_response:
+            for other in matches.range(channels.start, end, lambda m: m.name != "audio_channels"):
+                matches.remove(other)
+            matches.remove(channels)
+            channels.end = end
+            matches.append(channels)
+
+
+def _is_audio(match: Match) -> bool:
+    return match.name in audio_properties
 
 
 class AudioValidatorRule(Rule):

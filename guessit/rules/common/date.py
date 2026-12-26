@@ -156,8 +156,9 @@ def search_date(
         if year_first and day_first is None:
             day_first = False
 
-        if day_first is None:
-            day_first = _guess_day_first_parameter(groups, min_year=min_year, max_year=max_year)
+        date_day_first = day_first
+        if date_day_first is None:
+            date_day_first = _guess_day_first_parameter(groups, min_year=min_year, max_year=max_year)
 
         # If day_first/year_first is undefined, parse is made using both possible values.
         yearfirst_opts = [False, True]
@@ -165,8 +166,8 @@ def search_date(
             yearfirst_opts = [year_first]
 
         dayfirst_opts = [True, False]
-        if day_first is not None:
-            dayfirst_opts = [day_first]
+        if date_day_first is not None:
+            dayfirst_opts = [date_day_first]
 
         kwargs_list = ({"dayfirst": d, "yearfirst": y} for d in dayfirst_opts for y in yearfirst_opts)
         for kwargs in kwargs_list:

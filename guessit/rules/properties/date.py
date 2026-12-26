@@ -21,6 +21,9 @@ if TYPE_CHECKING:
     from rebulk.match import Match, Matches
 
 
+_AUDIO_CHANNELS_RE = re.compile(r"(?<!\d)\d[. _][01](?!\d)")
+
+
 def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
     """
     Builder for rebulk object.
@@ -83,6 +86,23 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
     )
 
     def date_functional(string: str, context: dict[str, Any]) -> list[tuple[int, int, dict[str, Any]]]:
+        """
+        Search for the date in the string.
+
+        Audio channels take no number from a date that is complete without them: "5-12-2012 5.1".
+        """
+        found = search_dates(string, context)
+        for channels in _AUDIO_CHANNELS_RE.finditer(string):
+            if any(start < channels.end() and channels.start() < end for start, end, _ in found):
+                before = search_dates(string[: channels.start()], context)
+                if any(
+                    has_single_separator(string[start:end]) and not string[end : channels.start()].strip(seps)
+                    for start, end, _ in before
+                ):
+                    return before
+        return found
+
+    def search_dates(string: str, context: dict[str, Any]) -> list[tuple[int, int, dict[str, Any]]]:
         """
         Search for the date in the string.
 

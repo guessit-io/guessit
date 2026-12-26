@@ -385,8 +385,7 @@
       "title": "dune"
     },
     "Escaflowne (2000) (BDRip 1896x1048p x265 HEVC TrueHD, FLACx3, AC3 5.1x2+2.0x3)(Triple Audio)[sxales].mkv": {
-      "audio_codec": ["Dolby TrueHD", "Dolby Digital"],
-      "type": "episode"
+      "audio_codec": ["Dolby TrueHD", "Dolby Digital"]
     },
     "GTO (Great Teacher Onizuka) (Ep. 1-43) Sub 480p lakshay": {
       "title": "gto"
