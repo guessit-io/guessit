@@ -166,7 +166,8 @@ api.guessit('The 100 S01E01', options)  # reuses the cached configuration
 Several mechanisms expose what GuessIt can emit:
 
 - `properties(options=None)` — a dict mapping every property to the list of
-  values it can produce (empty list for free-form values).
+  values it can produce. A free-form property has `[None]`. `None` can also come with
+  known values, as for `screen_size`, which accepts others than those listed.
 - `schema(options=None)` — a mapping of each property to its type, cardinality
   and (for closed vocabularies) allowed values. Without options, it describes the
   default configuration and reads no configuration file; with options, even an empty
@@ -214,11 +215,12 @@ exported from the top-level `guessit` package and are also available as methods 
 `GuessItApi`. The `GUESSIT_SCHEMA` constant remains exported for backward
 compatibility but is deprecated in favour of `schema()`.
 
-### `suggested_expected(titles)`
+### `suggested_expected(titles, options=None)`
 
 Given an iterable of known titles, return the subset that GuessIt would
 mis-parse into extra properties — good candidates to feed back as
-`expected_title`:
+`expected_title`. The titles are parsed with `options`, the same as those of
+`guessit()`:
 
 ```python
 >>> from guessit import suggested_expected
@@ -253,10 +255,12 @@ can be repeated on the command line and are lists in the dict form.
   rather than season 2 / episode 13.
 - **`expected_title`** (`-T`) — titles that must be parsed verbatim, protecting
   titles that would otherwise be split into properties (see
-  [`suggested_expected`](#suggested_expectedtitles)).
+  [`suggested_expected`](#suggested_expectedtitles-optionsnone)).
 - **`expected_group`** (`-G`) — release-group names to always recognise.
-- **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — restrict the
-  recognised languages / countries (see [Languages](languages.md)).
+- **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — languages /
+  countries to recognise. They are added to the default ones; to replace those, use
+  `pristine` in a configuration file (see
+  [Languages](languages.md#allowed-languages-and-countries)).
 - **`includes`** / **`excludes`** — restrict detection to, or skip, the named
   properties (see [Including and excluding properties](#including-and-excluding-properties)).
 
@@ -325,4 +329,5 @@ An excluded property takes with it those that can only be read or deduced from i
 ### Configuration
 
 - **`config`** (`-c`), **`no_user_config`**, **`no_default_config`** — control
-  which configuration files are loaded. See [Configuration](configuration.md).
+  which configuration files are loaded. `config` also takes a configuration written as
+  a JSON string. See [Configuration](configuration.md).

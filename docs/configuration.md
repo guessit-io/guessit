@@ -36,7 +36,7 @@ It is also possible to disable those user configuration files with
 `--no-user-config` option.
 
 Additional configuration files can be included using the `-c`/`--config`
-option.
+option, which also takes a configuration written as a JSON string.
 
 As many configuration files can be involved, they are deeply merged to
 keep all values inside the effective configuration. The options passed
