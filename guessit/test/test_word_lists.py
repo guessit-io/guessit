@@ -419,6 +419,22 @@ def test_added_bracket_tag_is_never_the_title(tags: Any) -> None:
     assert _guess(name, {"title": {"bracket_tags": tags}})["title"] == "Title"
 
 
+@pytest.mark.parametrize("words", ["zorg", ["zorg"]])
+@pytest.mark.parametrize(
+    ("key", "name", "title"),
+    [
+        ("title_number_words", "[Group] Title Zorg 2 [1080p].mkv", "Title Zorg 2"),
+        ("whole_release_words", "[Group] Title Zorg 2 [1080p].mkv", "Title Zorg 2"),
+        ("whole_release_words", "[Group] Title 2 [Zorg 1080p].mkv", "Title 2"),
+    ],
+)
+def test_added_word_keeps_the_number_in_the_title(words: Any, key: str, name: str, title: str) -> None:
+    assert _guess(name, {})["episode"] == 2
+
+    guess = _guess(name, {"episodes": {key: words}})
+    assert (guess["title"], guess.get("episode")) == (title, None)
+
+
 def test_building_leaves_the_configurations_as_they_are() -> None:
     partial = {"other": {"art": {}}, "episodes": {}, "common_words": []}
     config = {**_default_config(), **partial}

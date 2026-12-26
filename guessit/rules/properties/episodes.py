@@ -19,7 +19,7 @@ from guessit.rules import match_processors
 
 from ...config import load_config_patterns
 from ...reutils import build_or_pattern
-from ..common import alt_dash, dash, seps, seps_no_fs
+from ..common import alt_dash, dash, seps, seps_no_fs, seps_no_groups
 from ..common.date import has_single_separator, valid_year
 from ..common.formatters import strip
 from ..common.keys import COUNT, EPISODE, SEASON, VERSION
@@ -29,6 +29,7 @@ from ..common.priorities import (
     MAIN,
     RANGE_EXPANSION,
     SEPARATOR_READING,
+    TITLE_EXTENSION,
     VALIDATION,
     WEAK_EPISODE_REMOVAL,
 )
@@ -618,11 +619,12 @@ def episodes(
         EpisodeDetailValidator,
         RemoveDetachedEpisodeNumber,
         VersionValidator,
-        RemoveWeak(episode_words),
+        RemoveWeak(episode_words, strong_discrete_separators + range_separators),
         RenameToAbsoluteEpisode,
         CountValidator,
         EpisodeSingleDigitValidator,
         RenameToDiscMatch(disc_markers),
+        FansubEpisodeNumber(seps_no_groups, config["title_number_words"], config["whole_release_words"]),
     )
 
     return rebulk
@@ -1576,6 +1578,9 @@ class RemoveWeak(Rule):
     """
     Remove weak-episode matches which appears after video, source, and audio matches.
 
+    A number with a leading zero behind a spaced dash stays, unless the part holds a year:
+    "Title (DVD) - 02 [Group]".
+
     Runs after :class:`RemoveWeakIfMovie` and :class:`RemoveWeakIfSxxExx`: the first weak episode of
     the part decides for all of them, so it must be one that these rules kept.
     """
@@ -1583,9 +1588,10 @@ class RemoveWeak(Rule):
     priority = WEAK_EPISODE_REMOVAL
     consequence = RemoveMatch, AppendMatch
 
-    def __init__(self, episode_words: list[str]) -> None:
+    def __init__(self, episode_words: list[str], list_separators: list[str]) -> None:
         super().__init__()
         self.episode_words = episode_words
+        self.list_separators = list_separators
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -1613,6 +1619,9 @@ class RemoveWeak(Rule):
                 if previous and not matches.holes(
                     previous.end, weak.start, predicate=lambda m: (m.raw or "").strip(seps)
                 ):
+                    if self._is_dashed_number(matches, filepart, previous, weak):
+                        to_remove.extend(self._out_of_list(matches, weaks))
+                        continue
                     if (previous.raw or "").lower() in self.episode_words:
                         try:
                             episode = copy.copy(weak)
@@ -1630,6 +1639,31 @@ class RemoveWeak(Rule):
         if to_remove or to_append:
             return to_remove, to_append
         return False
+
+    def _out_of_list(self, matches: Matches, weaks: list[Match]) -> list[Match]:
+        """The numbers that do not go on with the list of two-digit numbers that the first one starts."""
+        input_string = matches.input_string or ""
+        end = weaks[0].initiator.end
+        for index, weak in enumerate(weaks):
+            if weak.start < end:
+                continue
+            separator = input_string[end : weak.start].strip(seps_no_groups + "&,").lower()
+            if (separator and separator not in self.list_separators) or not re.match(
+                r"[0-9]{2}(?![0-9])", input_string[weak.start :]
+            ):
+                return weaks[index:]
+            end = weak.initiator.end
+        return []
+
+    @staticmethod
+    def _is_dashed_number(matches: Matches, filepart: Match, previous: Match, weak: Match) -> bool:
+        """Whether the number is one of two digits with a leading zero, behind a spaced dash."""
+        input_string = matches.input_string or ""
+        return (
+            bool(re.match(r"0[0-9](?![0-9])", input_string[weak.start :]))
+            and bool(re.search(r"[ ._]-[ ._]", input_string[previous.end : weak.start]))
+            and not matches.range(filepart.start, filepart.end, lambda m: m.name == "year", 0)
+        )
 
 
 class RemoveMisleadingLoneDigitEpisode(Rule):
@@ -1996,6 +2030,140 @@ class EpisodeSingleDigitValidator(Rule):
             if group and not matches.range(group.span[0], group.span[1], predicate=lambda match: match.name == "title"):
                 ret.append(episode)
         return ret
+
+
+class FansubEpisodeNumber(Rule):
+    """
+    Read the digit that ends the title of a fansub release as its episode.
+
+    "Title 2 [88F4F7F0]", "[Group] Title - 2v2" and "[Group] Title (9)": the checksum or the leading
+    group in brackets says that the name is a fansub release. A number of several digits is already
+    read as the episode. The digit stays in the title when it numbers something else ("Title Movie 2",
+    "Title 2 [Movie 1080p]", "Title 1 & 2", "Title 3.0") and when a folder has the same title.
+    """
+
+    priority = TITLE_EXTENSION
+    consequence = [RemoveMatch, AppendMatch]
+
+    properties = {"episode": [None], "version": [None]}
+
+    number = r"(?P<episode>[0-9])(?:v(?P<version>[0-9]+))?"
+    end_of_title_re = re.compile(r"[\s._-]*(?:(?P<words>.*[^\s._&+,-])[ ._]+(?:-[ ._]+)?)?" + number, re.IGNORECASE)
+    in_parentheses_re = re.compile(r"\(" + number + r"\)", re.IGNORECASE)
+    word_re = re.compile(r"[^\W\d_]+|\d+")
+
+    def __init__(self, seps: str, number_words: list[str], release_words: list[str]) -> None:
+        super().__init__()
+        self.seps = seps
+        self.number_words = number_words
+        self.release_words = release_words
+
+    def enabled(self, context: dict[str, Any] | None) -> bool:
+        return not is_disabled(context, "episode") and not (context and context.get("type") == "movie")
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        filepart = matches.markers.named("path", index=-1)
+        if not filepart or matches.range(filepart.start, filepart.end, self._is_numbered):
+            return False
+        titles = matches.range(filepart.start, filepart.end, self._is_title)
+        if not titles or not self._is_fansub(matches, filepart, titles[0]):
+            return False
+        title = titles[-1]
+        if matches.markers.at_match(title, lambda marker: marker.name == "group", 0):
+            return False
+
+        input_string = matches.input_string or ""
+        extension = matches.range(title.end, filepart.end, lambda m: m.name == "container" and "extension" in m.tags, 0)
+        end = extension.start if extension else filepart.end
+        after = input_string[title.end : end].lstrip(self.seps)
+        if after and after[0] not in "([{":
+            return False
+        tags = after
+        for checksum in matches.range(title.end, end, lambda m: m.name == "crc32"):
+            tags = tags.replace(checksum.raw or "", "")
+        if any(word in self.release_words for word in self._words(tags)):
+            return False
+
+        raw = (title.raw or "").rstrip(self.seps)
+        quoted = self.in_parentheses_re.match(after)
+        if quoted:
+            following = after[quoted.end() :].lstrip(self.seps)
+            if (following and following[0] not in "([{") or self._ends_with_number_word(raw):
+                return False
+            numbers = self._numbers(quoted, end - len(after), matches)
+            return matches.range(numbers[0].start, numbers[-1].end, lambda m: m.name == "release_group"), numbers
+
+        found = self.end_of_title_re.fullmatch(raw)
+        if not found or "expected" in title.tags:
+            return False
+        numbers = self._numbers(found, title.start, matches)
+        words = found.group("words")
+        if not words:
+            if title is titles[0] or self._ends_with_number_word(titles[-2].raw or ""):
+                return False
+            return [title], numbers
+        if (
+            re.search(r"[0-9]\.[0-9]", raw[found.end("words") - 1 :])
+            or self._ends_with_number_word(words)
+            or self._is_title_of_a_folder(matches, filepart, raw)
+        ):
+            return False
+        if title.name == "episode_title":
+            series = matches.named("title", index=0)
+            repeated = series and self._words(series.raw or "") == self._words(words)
+            return ([title], numbers) if repeated else False
+        name = copy.copy(title)
+        name.end = title.start + found.end("words")
+        return [title], [name, *numbers]
+
+    @staticmethod
+    def _is_numbered(match: Match) -> bool:
+        return match.name in (
+            "season", "episode", "absolute_episode", "year", "date", "film", "bonus", "part", "volume", "cd", "disc"
+        ) or (match.name == "other" and match.value == "Complete")  # fmt: skip
+
+    @staticmethod
+    def _is_title(match: Match) -> bool:
+        return match.name in ("title", "alternative_title", "episode_title")
+
+    @staticmethod
+    def _is_fansub(matches: Matches, filepart: Match, title: Match) -> bool:
+        def is_leading_group(match: Match) -> bool:
+            return match.name == "release_group" and ("anime" in match.tags or "expected" in match.tags)
+
+        return bool(
+            matches.range(filepart.start, filepart.end, lambda m: m.name == "crc32", 0)
+            or matches.range(filepart.start, title.start, is_leading_group, 0)
+        )
+
+    def _words(self, text: str) -> list[str]:
+        return [match.group().lower() for match in self.word_re.finditer(text)]
+
+    def _ends_with_number_word(self, text: str) -> bool:
+        words = self._words(text)
+        return bool(words) and words[-1] in [*self.number_words, *self.release_words]
+
+    def _is_title_of_a_folder(self, matches: Matches, filepart: Match, title: str) -> bool:
+        words = " ".join(self._words(title))
+        return any(
+            f" {words} " in f" {' '.join(self._words(folder.raw or ''))} "
+            for folder in matches.markers.named("path")
+            if folder.start < filepart.start
+        )
+
+    @staticmethod
+    def _numbers(found: re.Match[str], offset: int, matches: Matches) -> list[Match]:
+        return [
+            Match(
+                offset + found.start(name),
+                offset + found.end(name),
+                name=name,
+                value=int(found.group(name)),
+                input_string=matches.input_string,
+            )
+            for name in ("episode", "version")
+            if found.group(name)
+        ]
 
 
 class RenameToDiscMatch(Rule):
