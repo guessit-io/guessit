@@ -354,6 +354,15 @@ def test_json_output_input_string(capsys: CaptureFixture[str]) -> None:
     assert data["input_string"] == "test.avi"
 
 
+def test_output_input_string_of_a_configuration_file(capsys: CaptureFixture[str], tmp_path: Path) -> None:
+    config = tmp_path / "options.json"
+    config.write_text(json.dumps({"output_input_string": True}), encoding="utf-8")
+
+    main(["--json", "--config", str(config), "test.avi"])
+
+    assert json.loads(capsys.readouterr().out)["input_string"] == "test.avi"
+
+
 def test_json_no_output_input_string(capsys: CaptureFixture[str]) -> None:
     main(["--json", "test.avi"])
 
