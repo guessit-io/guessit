@@ -586,7 +586,7 @@ def episodes(
     rebulk.rules(
         RemoveGroupIdSeasonEpisode,
         NumberFirstConflict(seps),
-        OrdinalSeasonConflict(seps_no_fs, season_ordinal_suffixes, strong_discrete_separators + range_separators),
+        OrdinalSeasonConflict(seps, season_ordinal_suffixes, strong_discrete_separators + range_separators),
         RemoveWeakIfSeasonDisabled(season_ep_markers),
         WeakConflictSolver,
         RemoveOrdinalSeasonIfSxxExx,
@@ -798,7 +798,7 @@ class OrdinalSeasonConflict(Rule):
     def __init__(self, seps: str, suffixes: list[str], list_separators: list[str]) -> None:
         super().__init__()
         self.seps = seps
-        any_seps = "[" + re.escape(seps) + "]*"
+        any_seps = "[" + re.escape(seps_no_fs) + "]*"
         separator = build_or_pattern(list_separators, escape=True)
         self.ordinal_before = re.compile(
             r"\d" + build_or_pattern(suffixes) + any_seps + separator + any_seps + "$", re.IGNORECASE
