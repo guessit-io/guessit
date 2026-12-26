@@ -5953,3 +5953,51 @@
   season: 2
   episode: 64
   video_codec: null
+
+? Hayate no Gotoku 2nd Season 24 (Blu-Ray 1080p) [Chihiro]
+: title: Hayate no Gotoku
+  season: 2
+  episode: 24
+  source: Blu-ray
+  screen_size: 1080p
+  release_group: Chihiro
+
+? "[gg]_Kimi_ni_Todoke_2nd_Season_-_00_[BF735BC4].mkv"
+: release_group: gg
+  title: Kimi ni Todoke
+  season: 2
+  episode: 0
+
+? Show 2nd Season.mkv
+? Show.2nd.Season.mkv
+? SHOW 2ND SEASON.mkv
+: season: 2
+  episode: null
+  type: episode
+
+? Show 3rd Season 05 [1080p].mkv
+: title: Show
+  season: 3
+  episode: 5
+  episode_title: null
+
+? Show 2nd Season 01-03 [1080p].mkv
+? Show 2nd Season - 01-03 [1080p].mkv
+: title: Show
+  season: 2
+  episode: [1, 2, 3]
+
+? Show 2nd Season E24.mkv
+: title: Show
+  season: 2
+  episode: 24
+
+? Show 2nd Seasonal 05.mkv
+: title: Show 2nd Seasonal
+  season: null
+  episode: 5
+
+? Show Season 2 24.mkv
+: title: Show
+  season: 2
+  episode: 24

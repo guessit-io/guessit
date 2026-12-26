@@ -395,6 +395,7 @@ def test_pattern_of_an_empty_list_matches_nothing(name: str | None, text: str) -
     [
         ({"episodes": {"season_episode_words": "kapitel"}}, "Show.Kapitel.102.mkv", "season", 1),
         ({"other": {"opening_credits": "OPX"}}, "Show - OPX - 05.mkv", "other", "Opening Credits"),
+        ({"episodes": {"season_ordinal_suffixes": "nde"}}, "Show.2nde.Season.05.mkv", "season", 2),
     ],
 )
 def test_string_given_for_a_list_is_one_word(

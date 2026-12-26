@@ -207,6 +207,7 @@ def episodes(
     season_words, season_words_numfirst = _split_words(config["season_words"])
     episode_words, episode_words_numfirst = _split_words(config["episode_words"])
     ordinal_suffix = config["ordinal_suffix"]
+    season_ordinal_suffixes = config["season_ordinal_suffixes"]
     of_words = config["of_words"]
     all_words = config["all_words"]
     season_extras_words = config["season_extras_words"]
@@ -387,6 +388,16 @@ def episodes(
         tags=["SxxExx", "numfirst"],
         formatter={"season": numerals.parse},
         disabled=is_season_episode_disabled,
+    )
+    # "2nd Season": the suffix is what makes the number the season, whatever follows the keyword.
+    rebulk.regex(
+        r"(?P<season>\d{1,2})"
+        + build_or_pattern(season_ordinal_suffixes)
+        + r"@?@?"
+        + build_or_pattern(season_words, name="seasonMarker")
+        + r"(?![^\W\d_])",
+        tags=["numfirst", "ordinal"],
+        disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "season"),
     )
     rebulk.regex(
         r"(?P<episode>\d{1,3})"
@@ -646,6 +657,8 @@ class NumberFirstConflict(Rule):
     preceding keyword ("Temporada 1 Capitulo 25", "Show 2019 Сезон 1 Серия 5"
     -> the 1 is the season, the year is not a number-first marker). A
     number-first match also always wins over a weak guess on the same span.
+
+    An ordinal always owns its keyword: in "2nd Season 24", the 24 is not the season.
     """
 
     priority = BEFORE_CONFLICT_SOLVER
@@ -674,6 +687,11 @@ class NumberFirstConflict(Rule):
                 None,
             )
             if not marker:
+                continue
+            if "ordinal" in numfirst.tags:
+                for other in matches.at_span(marker.span, lambda m: m.name == "seasonMarker"):
+                    if other.initiator is not numfirst.initiator:
+                        drop(other)
                 continue
             trailing = matches.next(
                 marker,
