@@ -112,7 +112,9 @@ most likely to tweak are:
 > -   `other` — the values of `other`, the image keywords (`art`) and the markers of the
 >     opening and ending credits.
 > -   `language` — synonyms, prefixes and suffixes for spoken/subtitle language tags.
-> -   `title` — `articles` and `title_stop_words` used when isolating the title.
+> -   `title` — `articles` and `title_stop_words` used when isolating the title,
+>     `bracket_tags` the words that are never the title of a name whose parts are all in
+>     brackets (`[Title][END]`).
 > -   `streaming_service` — mapping of each service name to the tags that trigger it.
 > -   `video_codec` — the names of the video codecs, profiles, APIs and color depths.
 > -   `source` — the names of the sources, and the rip words that come with them.

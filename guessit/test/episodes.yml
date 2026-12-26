@@ -6555,7 +6555,7 @@
 
 ? "[Group][Title][05][x264-GRP].mkv"
 : title: Title
-  release_group: GRP
+  release_group: Group
   episode: 5
 
 ? "[Group][Title][05][Real].mkv"
@@ -6594,3 +6594,14 @@
 : title: You Can Not Redo
   release_group: Group
   episode: 5
+
+? "[Group][标题][CHS][05].mkv"
+: title: 标题
+  release_group: Group
+  episode: 5
+
+? "[Title][Special][05].mkv"
+: title: Title
+  release_group: null
+  episode: 5
+  episode_details: Special

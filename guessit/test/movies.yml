@@ -2824,3 +2824,8 @@
   language: fr
   release_group: GRP
   type: movie
+
+? "[Title][Disc 1][1080p].mkv"
+? "[Title][END][1080p].mkv"
+: title: Title
+  release_group: null

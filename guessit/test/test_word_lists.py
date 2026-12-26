@@ -411,6 +411,14 @@ def test_string_given_for_a_list_is_one_word(
     assert key not in GuessItApi().guessit("Show - P - L.mkv", options)
 
 
+@pytest.mark.parametrize("tags", ["zorg", ["zorg"]])
+def test_added_bracket_tag_is_never_the_title(tags: Any) -> None:
+    name = "[Title][ZORG 2][05].mkv"
+
+    assert _guess(name, {})["title"] == "ZORG 2"
+    assert _guess(name, {"title": {"bracket_tags": tags}})["title"] == "Title"
+
+
 def test_building_leaves_the_configurations_as_they_are() -> None:
     partial = {"other": {"art": {}}, "episodes": {}, "common_words": []}
     config = {**_default_config(), **partial}
