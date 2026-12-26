@@ -1359,7 +1359,7 @@ class RenameToAbsoluteEpisode(Rule):
         2x04-06  25-27
 
     Otherwise, the number of three digits or more that starts the name is renamed:
-        101-103 Show S02E05, but not 101-103 Show, whose range is the only one
+        101-103 Show S02E05 and 101-103 S02E05-E07, but not 101-103 Show, whose range is the only one
         Show Season 2/105, but not 128. Show S02E05, whose number goes back to the title
     """
 
@@ -1372,9 +1372,21 @@ class RenameToAbsoluteEpisode(Rule):
         }
         if len(initiators) == 2:
             first, second = sorted(initiators, key=lambda item: item.end)
-            if not matches.holes(first.end, second.start, predicate=lambda m: (m.raw or "").strip(seps)):
+            if not matches.holes(
+                first.end, second.start, predicate=lambda m: (m.raw or "").strip(seps)
+            ) and not self._starts_name_before_marker(matches, first, second):
                 return self._adjacent_ranges(matches, first, second)
         return self._leading_numbers(matches)
+
+    @staticmethod
+    def _starts_name_before_marker(matches: Matches, first: Match, second: Match) -> bool:
+        """Whether a range without a marker starts the name, before one that has a marker."""
+        return (
+            first.name == "weak_episode"
+            and second.name != "weak_episode"
+            and first.end <= second.start
+            and any(filepart.start == first.start for filepart in matches.markers.named("path"))
+        )
 
     @staticmethod
     def _adjacent_ranges(matches: Matches, first: Match, second: Match) -> tuple[list[Match], list[Match]] | None:

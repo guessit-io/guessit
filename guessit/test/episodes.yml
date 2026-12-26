@@ -7011,6 +7011,47 @@
   episode: [5, 6, 7]
   absolute_episode: [101, 102, 103]
 
+? 101-103 S02E05-E07.mkv
+? 101-103v2 S02E05-E07.mkv
+? 101-103 - S02E05-E07.mkv
+? 101-103 2x05-07.mkv
+: season: 2
+  episode: [5, 6, 7]
+  absolute_episode: [101, 102, 103]
+
+? 99-101 S02E05-E06.mkv
+: season: 2
+  episode: [5, 6]
+  absolute_episode: [99, 100, 101]
+
+? 99-101 S02E05-E08.mkv
+: season: 2
+  episode: [5, 6, 7, 8]
+  absolute_episode: [99, 100, 101]
+
+? 101-103 S02E05.mkv
+: season: 2
+  episode: 5
+  absolute_episode: [101, 102, 103]
+
+? 101-103 E05-E07.mkv
+? 101-103 EP05-EP07.mkv
+? 101-103 E05-07.mkv
+: season: null
+  episode: [5, 6, 7]
+  absolute_episode: [101, 102, 103]
+
+? S02E04-06 101-103.mkv
+: season: 2
+  episode: [4, 5, 6]
+  absolute_episode: [101, 102, 103]
+
+# Of two ranges without a marker side by side, the higher one is absolute.
+? 101-103 105-107 Show.mkv
+: title: Show
+  episode: [101, 102, 103]
+  absolute_episode: [105, 106, 107]
+
 ? 99-101.Show.S02E05.mkv
 : title: Show
   season: 2
