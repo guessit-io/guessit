@@ -519,7 +519,7 @@ def episodes(
     # 1-12, 5v2 behind a season word: NumberAfterSeasonWord removes the others.
     rebulk.chain(
         tags=["weak-episode", "after-season"],
-        disabled=lambda context: context.get("type") is not None or is_disabled(context, "episode"),
+        disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
     ).defaults(validator=None, tags=["weak-episode", "after-season"]).regex(r"(?P<episode>\d)").regex(
         r"v(?P<version>\d+)"
     ).repeater("?").regex(
@@ -887,6 +887,10 @@ class NumberAfterSeasonWord(Rule):
         for initiator in {id(m.initiator): m.initiator for m in matches.tagged("after-season")}.values():
             if len(initiator) == 1 or not seasons_before(initiator):
                 to_remove.extend([initiator, *initiator.children])
+                continue
+            for other in matches.range(initiator.start, initiator.end, lambda m: "weak-episode" in m.tags):
+                if other.initiator is not initiator:
+                    to_remove.extend([other.initiator, *other.initiator.children])
         for season in matches.named("season", lambda m: m.initiator.name == "weak_duplicate"):
             seasons = seasons_before(season.initiator)
             if seasons and season.value not in seasons:
@@ -1517,6 +1521,7 @@ class RemoveMisleadingLoneDigitEpisode(Rule):
     """
 
     priority = BEFORE_CONFLICT_SOLVER
+    dependency = NumberAfterSeasonWord
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
@@ -1550,7 +1555,7 @@ class RemoveMisleadingLoneDigitEpisode(Rule):
 
     @staticmethod
     def _is_lone_digit(episode: Match) -> bool:
-        return "weak-episode" in episode.tags and len(episode.raw or "") == 1
+        return "weak-episode" in episode.tags and "after-season" not in episode.tags and len(episode.raw or "") == 1
 
     @staticmethod
     def _numbers_something_else(matches: Matches, episode: Match, in_final_part: bool) -> bool:
