@@ -49,6 +49,18 @@ def valid_year(year: int, min_year: int, max_year: int) -> bool:
     return min_year <= year <= max_year
 
 
+def has_single_separator(date: str) -> bool:
+    """
+    Whether the same separator splits all the numbers of a date
+
+    >>> has_single_separator("5-12-2012")
+    True
+    >>> has_single_separator("2 5-12")
+    False
+    """
+    return len(set(re.findall(r"\D+", date))) <= 1
+
+
 def valid_week(week: int) -> bool:
     """Check if number is a valid week"""
     return 1 <= week < 53
