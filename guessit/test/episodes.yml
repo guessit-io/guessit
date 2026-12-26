@@ -6527,3 +6527,70 @@
   title: Title
   release_group: Group
   episode: 5
+
+? "[Group][Title ENG ITA][05].mkv"
+: title: Title
+  release_group: Group
+  episode: 5
+  language: [en, it]
+
+? "[Group][The Office US S01E05][1080p].mkv"
+: title: The Office
+  country: US
+  release_group: Group
+  season: 1
+  episode: 5
+
+? "[Group] - [Title] - [05].mkv"
+? "[Group]-[Title]-[05].mkv"
+: title: Title
+  release_group: Group
+  episode: 5
+
+? "[Group][标题][English Dub][05].mkv"
+: title: 标题
+  release_group: Group
+  episode: 5
+  language: en
+
+? "[Group][Title][05][x264-GRP].mkv"
+: title: Title
+  release_group: GRP
+  episode: 5
+
+? "[Group][Title][05][Real].mkv"
+: options: {expected_group: [Real]}
+  title: Title
+  release_group: Real
+  episode: 5
+
+? "[Sub_Group][Title][05].mkv"
+: title: Title
+  release_group: Sub_Group
+  episode: 5
+
+? "[Group][标题 第3季][Title][05].mkv"
+: title: Title
+  alternative_title: 标题
+  release_group: Group
+  season: 3
+
+? "[Title][BDRip][1080p][7FE2C873].mkv"
+: title: Title
+  type: episode
+
+? "[Group][Title, The][05].mkv"
+: title: The Title
+  release_group: Group
+  episode: 5
+
+? "[Group][Title - Sub][05].mkv"
+: title: Title
+  alternative_title: Sub
+  release_group: Group
+  episode: 5
+
+? "[Group][You Can (Not) Redo][05].mkv"
+: title: You Can Not Redo
+  release_group: Group
+  episode: 5

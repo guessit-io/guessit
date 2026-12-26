@@ -2818,3 +2818,9 @@
 ? "[1080p][x264].mkv"
 : title: null
   release_group: null
+
+? "[Movie.Title.FRENCH.1080p.x264-GRP].mkv"
+: title: Movie Title
+  language: fr
+  release_group: GRP
+  type: movie
