@@ -221,6 +221,7 @@ def episodes(
     strong_discrete_separators = config["discrete_separators"]
     discrete_separators = strong_discrete_separators + weak_discrete_separators
     separators = [re.escape(separator) for separator in discrete_separators + range_separators]
+    strong_separators = [re.escape(separator) for separator in strong_discrete_separators + range_separators]
     episode_max_range = config["episode_max_range"]
     season_max_range = config["season_max_range"]
     max_range_gap = config["max_range_gap"]
@@ -231,6 +232,10 @@ def episodes(
     season_ep_marker_pattern = build_or_pattern(season_ep_markers, name="episodeMarker")
     season_ep_marker_re = re.compile(build_or_pattern(season_ep_markers), re.IGNORECASE)
     optional_version = r"(?:v(?P<version>\d+))?"
+    # A number is no more episode when it is a channel count ("v2-2.0") or a season ("1x01v2-1x03").
+    number_after_version = (
+        r"(?P<episode>\d+)(?!\d|\.[01](?!\d)|" + build_or_pattern(season_ep_markers) + r"\d)" + optional_version
+    )
     asymmetric_season_ep_marker = r"(?!@" + build_or_pattern(season_ep_markers) + r"\d)"
 
     rebulk = (
@@ -279,11 +284,11 @@ def episodes(
         + r"(?P<season>\d+)@?"
         + build_or_pattern(episode_markers + disc_markers, name="episodeMarker")
         + r"@?(?P<episode>\d+)"
-        + optional_version
     ).repeater("+").regex(
-        build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator")
-        + r"(?P<episode>\d+)"
-        + optional_version
+        build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
+    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?").regex(
+        build_or_pattern([*episode_markers, *disc_markers, *strong_separators], name="episodeSeparator")
+        + number_after_version
     ).repeater("*")
 
     rebulk.chain(
@@ -303,16 +308,11 @@ def episodes(
         validator={"__parent__": and_(seps_surround, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
-        r"(?P<season>\d+)"
-        + asymmetric_season_ep_marker
-        + r"@?"
-        + season_ep_marker_pattern
-        + r"@?(?P<episode>\d+)"
-        + optional_version
+        r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
     ).regex(
-        build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator")
-        + r"(?P<episode>\d+)"
-        + optional_version
+        build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
+    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?").regex(
+        build_or_pattern([*season_ep_markers, *strong_separators], name="episodeSeparator") + number_after_version
     ).repeater("*")
 
     rebulk.chain(

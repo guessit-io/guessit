@@ -6060,6 +6060,33 @@
   season: 2
   episode: 24
 
+? Show.1x01v2-1x05v2.720p.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3, 4, 5]
+  version: 2
+
+? Show.S01E05v2.6.Feet.Under.mkv
+: title: Show
+  season: 1
+  episode: 5
+  version: 2
+  episode_title: 6 Feet Under
+
+? Show.S01E01v2-2.0.mkv
+: title: Show
+  season: 1
+  episode: 1
+  version: 2
+  audio_channels: '2.0'
+
+? Show.S01E01v2-03.1080p.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3]
+  version: 2
+  screen_size: 1080p
+
 ? Show.S01E02.1080p.WEBx264-GRP.mkv
 : title: Show
   season: 1
