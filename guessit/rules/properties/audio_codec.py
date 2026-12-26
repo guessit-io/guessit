@@ -111,8 +111,8 @@ class AudioTracksRule(Rule):
     def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
         for channels, end in when_response:
             others = matches.range(channels.start, end, lambda m: m.name != "audio_channels")
-            initiators = {id(other.initiator) for other in others}
-            for other in [match for match in matches if id(match.initiator) in initiators]:
+            read_from_tracks = {id(other.initiator) for other in others if other.initiator.start >= channels.start}
+            for other in [match for match in matches if match in others or id(match.initiator) in read_from_tracks]:
                 matches.remove(other)
             matches.remove(channels)
             channels.end = end
