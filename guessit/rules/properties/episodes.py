@@ -19,7 +19,7 @@ from guessit.rules import match_processors
 from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ..common import alt_dash, dash, seps, seps_no_fs
-from ..common.date import valid_year
+from ..common.date import has_single_separator, valid_year
 from ..common.formatters import strip
 from ..common.keys import COUNT, EPISODE, SEASON, VERSION
 from ..common.pattern import is_disabled
@@ -35,6 +35,8 @@ from ..common.validators import and_, int_coercable, seps_surround
 from .title import TitleFromPosition
 
 if TYPE_CHECKING:
+    from collections.abc import Iterable
+
     from rebulk.match import Matches
 
     from ..common.numeral import CjkNumerals, Numerals
@@ -598,7 +600,7 @@ def episodes(
         NumberFirstConflict(seps),
         OrdinalSeasonConflict(seps, season_ordinal_suffixes, strong_discrete_separators + range_separators),
         RemoveWeakIfSeasonDisabled(season_ep_markers),
-        NumberAfterSeasonWord(seps),
+        NumberAfterSeasonWord(seps, range_separators, strong_discrete_separators, config["season_words_plural"]),
         WeakConflictSolver,
         RemoveOrdinalSeasonIfSxxExx,
         RemoveInvalidSeason,
@@ -853,18 +855,23 @@ class NumberAfterSeasonWord(Rule):
     """
     Read the number that directly follows a season word and its number as the episode.
 
-    In "Season 2 1-12", the season is not the start of a date, and "Season 2 105" is not season 1.
-    "Season 14.03.21", whose numbers share one separator, and "Season 2 5-12-2012" hold a date.
-    In "Season 1 2-12", the word took the range for seasons.
+    In "Season 2 1-12", the season is not the start of a date, "Season 2 105" is not season 1, and the
+    range of "Season 1 2-12" is not one of seasons. A date whose numbers share one separator stays:
+    "Season 14.03.21", "Season 2 5-12-2012".
     """
 
     priority = BEFORE_CONFLICT_SOLVER
     dependency = OrdinalSeasonConflict
-    consequence = RemoveMatch
+    consequence = [RemoveMatch, AppendMatch]
 
-    def __init__(self, seps: str) -> None:
+    def __init__(
+        self, seps: str, range_separators: list[str], list_separators: list[str], plural_words: list[str]
+    ) -> None:
         super().__init__()
         self.seps = seps
+        self.range_separators = range_separators
+        self.list_separators = [*list_separators, ","]
+        self.plural_words = plural_words
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         input_string = matches.input_string or ""
@@ -875,67 +882,107 @@ class NumberAfterSeasonWord(Rule):
             and "see-pattern" not in match.tags
             and ("SxxExx" not in match.tags or "numfirst" in match.tags)
         }.values()
-
-        own_seasons = [(word, *self._own_seasons(word, matches)) for word in words]
+        numbers = {id(m.initiator): m.initiator for m in matches.tagged("after-season")}.values()
+        own_seasons = [self._own_seasons(matches, word, numbers) for word in words]
 
         def seasons_before(number: Match) -> list[int]:
             """The seasons of the season word right before the number."""
             return [
                 season.value
-                for _, seasons, end in own_seasons
+                for seasons, end in own_seasons
                 if end <= number.start and not input_string[end : number.start].strip(self.seps)
                 for season in seasons
             ]
 
-        def is_date(date: Match) -> bool:
-            separators = re.findall(r"\D+", date.raw or "")
-            return bool(re.search(r"\d{4}", date.raw or "")) or len(set(separators)) == 1
-
-        to_remove: list[Match] = [
-            date
-            for date in matches.named("date")
-            if not is_date(date)
-            and any(season.start == date.start for word in words for season in word.children.named("season"))
-        ]
-        dates = [date for date in matches.named("date") if date not in to_remove]
-        for word, _, end in own_seasons:
+        to_remove: list[Match] = []
+        to_append: list[Match] = []
+        for word, (_, end) in zip(words, own_seasons, strict=True):
             to_remove.extend(child for child in word.children if child.start >= end)
+            to_remove.extend(
+                date
+                for date in matches.named("date", lambda m: not has_single_separator(m.raw or ""))
+                if any(season.start == date.start for season in word.children.named("season"))
+            )
 
-        for initiator in {id(m.initiator): m.initiator for m in matches.tagged("after-season")}.values():
-            in_date = any(date.start < initiator.end and initiator.start < date.end for date in dates)
-            if (initiator.raw or "").isdigit() or in_date or not seasons_before(initiator):
-                to_remove.extend([initiator, *initiator.children])
+        dates = matches.named("date", lambda m: has_single_separator(m.raw or ""))
+        for number in numbers:
+            if (
+                not self._is_range_or_version(number)
+                or not seasons_before(number)
+                or any(self._overlap(date, number) for date in dates)
+            ):
+                to_remove.extend([number, *number.children])
                 continue
-            for other in matches.range(initiator.start, initiator.end, lambda m: "weak-episode" in m.tags):
-                if other.initiator is not initiator:
+            if self._is_folder_of_the_episode(matches, number):
+                to_remove.extend([number, *number.children])
+                to_append.append(
+                    Match(number.start, number.end, name="folder_range", private=True, input_string=input_string)
+                )
+            for other in matches.range(
+                number.start, number.end, lambda m: "weak-episode" in m.tags or m.name == "date"
+            ):
+                if other.initiator is not number:
                     to_remove.extend([other.initiator, *other.initiator.children])
+
         for season in matches.named("season", lambda m: m.initiator.name == "weak_duplicate"):
             seasons = seasons_before(season.initiator)
-            if seasons and season.value not in seasons:
+            if seasons and not min(seasons) <= season.value <= max(seasons):
                 to_remove.extend([season.initiator, *season.initiator.children])
                 if self._has_marked_episode(matches, season):
                     to_remove.extend(
                         matches.range(season.initiator.start, season.initiator.end, lambda m: "weak-episode" in m.tags)
                     )
-        return to_remove
+        return (to_remove, to_append) if to_remove or to_append else False
 
-    def _own_seasons(self, word: Match, matches: Matches) -> tuple[list[Match], int]:
-        """The seasons of the word and their end, without the range that a space splits from a single first one."""
+    def _own_seasons(self, matches: Matches, word: Match, numbers: Iterable[Match]) -> tuple[list[Match], int]:
+        """The seasons of the word and their end, without the range of episodes it took for seasons."""
         seasons = sorted(word.children.named("season"), key=lambda m: m.start)
-        input_string = matches.input_string or ""
-        if len(seasons) == 3 and not self._has_marked_episode(matches, word):
-            space = input_string[seasons[0].end : seasons[1].start]
-            if input_string[seasons[1].end : seasons[2].start] == "-" and not space.strip(" ._"):
-                return seasons[:1], seasons[0].end
-        return seasons, word.end
+        marker = word.children.named("seasonMarker", index=0)
+        if len(seasons) < 2 or not marker or (marker.raw or "").lower() in self.plural_words:
+            return seasons, word.end
+        gap = (matches.input_string or "")[seasons[0].end : seasons[1].start]
+        is_split = (
+            gap not in self.range_separators
+            and not gap.strip(self.seps)
+            and not any(separator in gap for separator in self.list_separators)
+            and any(n.start == seasons[1].start and self._is_range_or_version(n) for n in numbers)
+            and not self._has_marked_episode(matches, word)
+        )
+        return (seasons[:1], seasons[0].end) if is_split else (seasons, word.end)
 
     @staticmethod
-    def _has_marked_episode(matches: Matches, match: Match) -> bool:
+    def _is_range_or_version(number: Match) -> bool:
+        """Whether the match is more than a lone number, and not the start of a longer list such as "5-12-21"."""
+        following = (number.input_string or "")[number.end : number.end + 2]
+        return not (number.raw or "").isdigit() and not re.match(r"-\d", following)
+
+    @classmethod
+    def _is_folder_of_the_episode(cls, matches: Matches, number: Match) -> bool:
+        """Whether the number is in a folder whose file holds its own: "Season 2 1-12/Title 05.mkv"."""
+        name = matches.markers.named("path", index=-1)
+        if not name or number.end > name.start:
+            return False
+        others = matches.range(name.start, name.end, lambda m: m.name not in ("episode", "season") and not m.private)
+        return any(
+            not any(cls._overlap(episode, other) for other in others)
+            for episode in matches.range(name.start, name.end, lambda m: m.name == "episode")
+        )
+
+    @staticmethod
+    def _overlap(match: Match, other: Match) -> bool:
+        return match.start < other.end and other.start < match.end
+
+    @classmethod
+    def _has_marked_episode(cls, matches: Matches, match: Match) -> bool:
+        """Whether another number of the part is marked as an episode."""
         filepart = matches.markers.at_match(match, lambda marker: marker.name == "path", 0)
         return bool(
             filepart
             and matches.range(
-                filepart.start, filepart.end, lambda m: m.name == "episode" and "weak-episode" not in m.tags, 0
+                filepart.start,
+                filepart.end,
+                lambda m: m.name == "episode" and "weak-episode" not in m.tags and not cls._overlap(m, match.initiator),
+                0,
             )
         )
 
@@ -1425,7 +1472,9 @@ class RemoveWeakIfMovie(Rule):
         self.episode_words = episode_words
 
     def _is_numbered_on_purpose(self, matches: Matches, match: Match) -> bool:
-        """Whether the number carries an explicit marker ("Episodio 13", "S01E02")."""
+        """Whether the number carries an explicit marker ("Episodio 13", "S01E02") or follows a season word."""
+        if "after-season" in match.tags:
+            return True
         initiator = match.initiator
         if initiator is not None and (
             initiator.children.named("episodeMarker") or initiator.children.named("seasonMarker")

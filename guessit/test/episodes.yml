@@ -6283,3 +6283,88 @@
 : title: Show
   season: 2
   episode: [98, 99, 100, 101]
+
+? Show Season 2 1-3 2012.mkv
+? Show.Season.2.1-3.2012.1080p.mkv
+: title: Show
+  season: 2
+  episode: [1, 2, 3]
+  year: 2012
+  date: null
+
+? Show Season 1-3 205.mkv
+: title: Show
+  episode: 5
+
+? Show.21.03.14.1984.720p.mkv
+: title: Show
+  type: movie
+  date: 2014-03-21
+
+? Show Seasons 1 2-4.mkv
+? Show.Seasons.1.2-4.1080p.mkv
+: title: Show
+  season: [1, 2, 3, 4]
+  episode: null
+
+? Show Season 2 5-12-21.mkv
+: title: Show
+  season: 2
+  episode: null
+  date: 2021-12-05
+
+? Show Season 2 5-12-2012.mkv
+: options: {excludes: [date]}
+  title: Show
+  season: 2
+  episode: null
+
+? Show Season 1 - 2-4.mkv
+? Show Season 1 [2-4].mkv
+: title: Show
+  season: 1
+  episode: [2, 3, 4]
+
+? Show Season 1 2-4v2.mkv
+: title: Show
+  season: 1
+  episode: [2, 3, 4]
+  version: 2
+
+? Show Season 2 - 1-3 10-bit.mkv
+? Show 2nd Season 1-3 10-bit.mkv
+: title: Show
+  season: 2
+  episode: [1, 2, 3]
+  color_depth: 10-bit
+  date: null
+
+? Show 2012 Season 2 5v2.mkv
+: title: Show
+  year: 2012
+  season: 2
+  episode: 5
+  version: 2
+
+? Show Season 1 2-4 of 24.mkv
+: title: Show
+  season: 1
+  episode: [2, 3, 4]
+  episode_count: 24
+
+? Show Season 2 1-12/Show 05.mkv
+? Show Season 2 1-12/05.mkv
+? Show Season 2 1-12/Show E05.mkv
+? Show Season 2 1-12/Show S02E05.mkv
+? Show Season 2 01-12/Show - 05.mkv
+? Show Season 2 5v2/Show 05.mkv
+: title: Show
+  season: 2
+  episode: 5
+  version: null
+  episode_title: null
+
+? Show Season 2 1-3/Show.720p.mkv
+: title: Show
+  season: 2
+  episode: [1, 2, 3]

@@ -12,7 +12,7 @@ from rebulk import Rebulk, RemoveMatch, Rule
 
 from ...reutils import build_or_pattern
 from ..common import dash, seps
-from ..common.date import search_date, valid_week, valid_year
+from ..common.date import has_single_separator, search_date, valid_week, valid_year
 from ..common.pattern import is_disabled
 from ..common.priorities import LATE_VALIDATION, MAIN, VALIDATION
 from ..common.validators import and_, seps_surround
@@ -85,8 +85,8 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
         """
         Search for the date in the string.
 
-        A date whose year has two digits comes with the one of four digits that starts inside it, if any:
-        "2 5-12" and "5-12-2012" in "Season 2 5-12-2012".
+        A date whose separators differ comes with the one that starts at its second number, when a single
+        separator splits that one: "2 5-12" and "5-12-2012" in "Season 2 5-12-2012".
         """
 
         def search(start: int) -> tuple[int, int, dict[str, Any]] | None:
@@ -104,11 +104,11 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
         if not found:
             return []
         start, end, _ = found
-        first_number = re.match(r"\d{1,2}(?!\d)", string[start:end])
-        if not first_number or re.search(r"\d{4}", string[start:end]):
+        if has_single_separator(string[start:end]):
             return [found]
-        inner = search(start + first_number.end())
-        if inner and inner[0] < end and re.search(r"\d{4}", string[inner[0] : inner[1]]):
+        first_number = re.match(r"\d+", string[start:end])
+        inner = search(start + first_number.end()) if first_number else None
+        if inner and inner[0] < end and has_single_separator(string[inner[0] : inner[1]]):
             return [found, inner]
         return [found]
 
