@@ -113,9 +113,11 @@ class CountryFinder:
 
     def find(self, string: str) -> Iterator[tuple[int, int, dict[str, Any]]]:
         """Return all matches for country."""
-        for word_match in iter_words(string.strip().lower()):
-            word = word_match.value
-            if word.lower() in self.common_words:
+        # The positions are those of the given string, so it must not be stripped or lowercased as a whole:
+        # both can move the words.
+        for word_match in iter_words(string):
+            word = word_match.value.lower()
+            if word in self.common_words:
                 continue
 
             try:

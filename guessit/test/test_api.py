@@ -392,3 +392,9 @@ def test_only_a_range_of_a_plausible_length_is_expanded() -> None:
     options = {"advanced_config": {"episodes": {"max_expanded_range": 3}}}
     assert guessit("Show.EP01-EP04.mkv", options)["episode"] == [1, 2, 3, 4]
     assert guessit("Show.EP01-EP05.mkv", options)["episode"] == [1, 5]
+
+
+@pytest.mark.parametrize("name", ["Show.US.S01E01.mkv", "Show UK S01E01.mkv", "Us.2019.mkv"])
+@pytest.mark.parametrize("spaces", [" ", "  ", "     "])
+def test_country_after_leading_whitespace(name: str, spaces: str) -> None:
+    assert guessit(spaces + name) == guessit(name)

@@ -11,3 +11,10 @@
 ? This.Is.Us
 : options: --no-default-config
   title: This Is Us
+
+# The country is found at its place in the name, although "İ" is two characters in lowercase.
+? DİRİLİŞ.US.S01E01.mkv
+: title: DİRİLİŞ
+  country: US
+  season: 1
+  episode: 1
