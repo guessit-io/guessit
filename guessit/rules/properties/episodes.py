@@ -917,9 +917,10 @@ class AbstractSeparatorRange(Rule):
         return True
 
     def _number_before(self, matches: Matches, separator: Match) -> Match | None:
-        """The nearest number before the separator, whether or not a version stands between them."""
-        numbers = matches.named(self.property_name, lambda m: m.end <= separator.start)
-        return max(numbers, key=lambda m: m.end, default=None)
+        """The number right before the separator, or before the version that stands between them."""
+        version = matches.previous(separator, lambda m: m.name == "version", 0)
+        number: Match | None = matches.previous(version or separator, lambda m: m.name == self.property_name, 0)
+        return number
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []

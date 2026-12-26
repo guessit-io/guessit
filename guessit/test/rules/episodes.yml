@@ -440,6 +440,12 @@
   version: 2
   episode_title: null
 
+? Show S01E01 2001-05.mkv
+: title: Show
+  season: 1
+  episode: [1, 5]
+  year: 2001
+
 ? Show - 1x01v2-03v2 [720p].mkv
 : options: -t episode
   title: Show
