@@ -633,7 +633,7 @@ are exposed to help you tweaking guessit to better fit your needs.</p>
 <p>If no <code>advanced_config</code> is declared through all effective configuration
 files, the default one will be used even when <code>--no-default-config</code> is
 used. When one is declared, the sections <code>container</code>, <code>episodes</code>, <code>numerals</code>,
-<code>other</code>, <code>source</code>, <code>title</code>, <code>video_codec</code> and <code>year</code> are completed from the default
+<code>other</code>, <code>screen_size</code>, <code>source</code>, <code>title</code>, <code>video_codec</code> and <code>year</code> are completed from the default
 ones: a section or a key which is missing, or null, has its default value. A key
 given empty stays empty, and an empty section (<code>{}</code>) empties each of its lists and
 mappings.</p>
@@ -662,8 +662,8 @@ most likely to tweak are:</p>
 <li><code>video_codec</code> — the names of the video codecs, profiles, APIs and color depths.</li>
 <li><code>source</code> — the names of the sources, and the rip words that come with them.</li>
 <li><code>release_group</code> — <code>forbidden_names</code> and <code>ignored_seps</code> when isolating the group.</li>
-<li><code>screen_size</code> — <code>frame_rates</code>, the interlaced/progressive tags and the
-    <code>min_ar</code>/<code>max_ar</code> aspect-ratio bounds.</li>
+<li><code>screen_size</code> — <code>frame_rates</code>, the interlaced/progressive tags,
+    <code>bare_after_year</code> and the <code>min_ar</code>/<code>max_ar</code> aspect-ratio bounds.</li>
 <li><code>website</code> — <code>safe_tlds</code>, <code>safe_subdomains</code> and prefixes used to detect a website.</li>
 </ul>
 </blockquote>

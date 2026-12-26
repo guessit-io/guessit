@@ -1354,20 +1354,22 @@ local says it is title text rather than <code>S03E03</code>.</p>
 <code>7x20</code> season/episode. guessit picks one (<code>7x20</code>); the choice is anchored by a fixture but cannot be
 "correct" for every release. Add the missing <code>p</code> (<code>720p</code>) or an <code>Exx</code> marker to disambiguate.</p>
 <h3 id="693-a-bare-resolution-or-duration-number-read-as-seasonepisode">#693 — a bare resolution or duration number read as season/episode<a class="headerlink" href="#693-a-bare-resolution-or-duration-number-read-as-seasonepisode" title="Permanent link">&para;</a></h3>
-<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Gladiator.EXTENDED.2000.720.BrRip.264.YIFY   -&gt; season: 7   episode: 20    (wrong)
-</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>Gladiator.EXTENDED.2000.1080.BrRip.264.YIFY  -&gt; season: 10  episode: 80    (wrong)
-</span><span id="__span-10-3"><a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a>Aliens DVD Silver Box Set 131 Min            -&gt; season: 1   episode: 31    (wrong)
-</span><span id="__span-10-4"><a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a>  wanted -&gt; no season/episode (these are movies)
+<div class="language-text highlight"><pre><span></span><code><span id="__span-10-1"><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a>Aliens DVD Silver Box Set 131 Min            -&gt; season: 1   episode: 31    (wrong)
+</span><span id="__span-10-2"><a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>  wanted -&gt; no season/episode (this is a movie)
 </span></code></pre></div>
 <p>The same shape as #533: a bare <code>720</code> / <code>1080</code> (resolution without the <code>p</code>) or a stray duration
-(<code>131 Min</code>) is structurally a <code>season+episode</code> split (<code>7x20</code>, <code>10x80</code>, <code>1x31</code>). Nothing local marks
-them as a resolution or a runtime. The related <strong>frame-rate</strong> form <em>is</em> handled — <code>Gladiator 23.976
-FPS</code> correctly yields <code>frame_rate: 23.976fps</code> because the <code>FPS</code> suffix disambiguates it.</p>
+(<code>131 Min</code>) is structurally a <code>season+episode</code> split (<code>7x20</code>, <code>10x80</code>, <code>1x31</code>). Without an
+adjacent disambiguating tag, nothing local marks them as a resolution or a runtime (for example,
+<code>Gladiator.2000.FRENCH.720.BrRip.264.YIFY</code> still yields <code>season: 7</code>, <code>episode: 20</code>). The related
+<strong>frame-rate</strong> form <em>is</em> handled — <code>Gladiator 23.976 FPS</code> correctly yields <code>frame_rate: 23.976fps</code>
+because the <code>FPS</code> suffix disambiguates it.</p>
 <p>A <strong>video codec</strong> sitting in the same tag block does disambiguate it, and is handled since #933:
-<code>Les.Profs.2013.FRENCH.AC3.1080.x264-Ox</code> yields <code>screen_size: 1080p</code> + <code>video_codec: H.264</code>. The
-cases above have no such neighbour — <code>BrRip.264</code> is a stray number, not an <code>x264</code> codec token. A
+<code>Les.Profs.2013.FRENCH.AC3.1080.x264-Ox</code> yields <code>screen_size: 1080p</code> + <code>video_codec: H.264</code>. A
 codec quoted in its own group stays neutral, so an absolute episode number survives it
-(<code>[Group] One Piece - 1080 [x264].mkv</code> -&gt; <code>episode: 1080</code>).</p>
+(<code>[Group] One Piece - 1080 [x264].mkv</code> -&gt; <code>episode: 1080</code>). A <strong>release year</strong> directly before a
+known height (<code>480</code>, <code>576</code>, <code>720</code>, <code>1080</code>, <code>2160</code>) also disambiguates it since #1116, so
+<code>Gladiator.EXTENDED.2000.720.BrRip.264.YIFY</code> and <code>Gladiator.EXTENDED.2000.1080.BrRip.264.YIFY</code>
+now yield <code>screen_size: 720p</code> / <code>1080p</code> and <code>type: movie</code>.</p>
 <h3 id="637-a-one-letter-title-followed-by-a-number">#637 — a one-letter title followed by a number<a class="headerlink" href="#637-a-one-letter-title-followed-by-a-number" title="Permanent link">&para;</a></h3>
 <div class="language-text highlight"><pre><span></span><code><span id="__span-11-1"><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a>E.60.2020.02.16.Remembering.Coach.Alto.720p.ESPN.WEB-DL.AAC2.0.H.264-KiMCHi.mkv
 </span><span id="__span-11-2"><a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>  title: &quot;E&quot;   episode: 60                                 (wrong)
