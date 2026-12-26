@@ -294,3 +294,15 @@
   year: 2020
   screen_size: 1920x000
   aspect_ratio: null
+
+? Movie.2001.360.mkv
+: options:
+    advanced_config:
+      screen_size:
+        bare_after_year: ["360"]
+  title: Movie
+  year: 2001
+  screen_size: 360p
+  season: null
+  episode: null
+  type: movie

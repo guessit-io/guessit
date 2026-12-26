@@ -101,7 +101,7 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     rebulk.rebulk(source(_section(config, "source")))
     rebulk.rebulk(video_codec(_section(config, "video_codec")))
     rebulk.rebulk(audio_codec(_config("audio_codec")))
-    rebulk.rebulk(screen_size(_config("screen_size")))
+    rebulk.rebulk(screen_size(_section(config, "screen_size")))
     rebulk.rebulk(website(_config("website")))
     rebulk.rebulk(date(_config("date"), year_config))
     rebulk.rebulk(title(_section(config, "title"), episodes_config, ambiguous_title_words))

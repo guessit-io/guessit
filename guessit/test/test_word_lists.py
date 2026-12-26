@@ -301,7 +301,7 @@ def test_number_words_of_an_instance_are_its_own() -> None:
 
 KEYS = [
     (name, key)
-    for name in ("container", "episodes", "numerals", "other", "source", "title", "video_codec", "year")
+    for name in ("container", "episodes", "numerals", "other", "screen_size", "source", "title", "video_codec", "year")
     for key in _default_config()[name]
 ]
 

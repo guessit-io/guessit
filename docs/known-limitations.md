@@ -172,22 +172,24 @@ A trailing `720` is simultaneously a plausible `720p` resolution, an absolute ep
 ### #693 — a bare resolution or duration number read as season/episode
 
 ```text
-Gladiator.EXTENDED.2000.720.BrRip.264.YIFY   -> season: 7   episode: 20    (wrong)
-Gladiator.EXTENDED.2000.1080.BrRip.264.YIFY  -> season: 10  episode: 80    (wrong)
 Aliens DVD Silver Box Set 131 Min            -> season: 1   episode: 31    (wrong)
-  wanted -> no season/episode (these are movies)
+  wanted -> no season/episode (this is a movie)
 ```
 
 The same shape as #533: a bare `720` / `1080` (resolution without the `p`) or a stray duration
-(`131 Min`) is structurally a `season+episode` split (`7x20`, `10x80`, `1x31`). Nothing local marks
-them as a resolution or a runtime. The related **frame-rate** form *is* handled — `Gladiator 23.976
-FPS` correctly yields `frame_rate: 23.976fps` because the `FPS` suffix disambiguates it.
+(`131 Min`) is structurally a `season+episode` split (`7x20`, `10x80`, `1x31`). Without an
+adjacent disambiguating tag, nothing local marks them as a resolution or a runtime (for example,
+`Gladiator.2000.FRENCH.720.BrRip.264.YIFY` still yields `season: 7`, `episode: 20`). The related
+**frame-rate** form *is* handled — `Gladiator 23.976 FPS` correctly yields `frame_rate: 23.976fps`
+because the `FPS` suffix disambiguates it.
 
 A **video codec** sitting in the same tag block does disambiguate it, and is handled since #933:
-`Les.Profs.2013.FRENCH.AC3.1080.x264-Ox` yields `screen_size: 1080p` + `video_codec: H.264`. The
-cases above have no such neighbour — `BrRip.264` is a stray number, not an `x264` codec token. A
+`Les.Profs.2013.FRENCH.AC3.1080.x264-Ox` yields `screen_size: 1080p` + `video_codec: H.264`. A
 codec quoted in its own group stays neutral, so an absolute episode number survives it
-(`[Group] One Piece - 1080 [x264].mkv` -> `episode: 1080`).
+(`[Group] One Piece - 1080 [x264].mkv` -> `episode: 1080`). A **release year** directly before a
+known height (`480`, `576`, `720`, `1080`, `2160`) also disambiguates it since #1116, so
+`Gladiator.EXTENDED.2000.720.BrRip.264.YIFY` and `Gladiator.EXTENDED.2000.1080.BrRip.264.YIFY`
+now yield `screen_size: 720p` / `1080p` and `type: movie`.
 
 ### #637 — a one-letter title followed by a number
 
