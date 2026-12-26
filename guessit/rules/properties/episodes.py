@@ -207,6 +207,7 @@ def episodes(
     season_words, season_words_numfirst = _split_words(config["season_words"])
     episode_words, episode_words_numfirst = _split_words(config["episode_words"])
     ordinal_suffix = config["ordinal_suffix"]
+    season_ordinal_suffixes = config["season_ordinal_suffixes"]
     of_words = config["of_words"]
     all_words = config["all_words"]
     season_extras_words = config["season_extras_words"]
@@ -220,6 +221,7 @@ def episodes(
     strong_discrete_separators = config["discrete_separators"]
     discrete_separators = strong_discrete_separators + weak_discrete_separators
     separators = [re.escape(separator) for separator in discrete_separators + range_separators]
+    strong_separators = [re.escape(separator) for separator in strong_discrete_separators + range_separators]
     episode_max_range = config["episode_max_range"]
     season_max_range = config["season_max_range"]
     max_range_gap = config["max_range_gap"]
@@ -229,6 +231,11 @@ def episodes(
 
     season_ep_marker_pattern = build_or_pattern(season_ep_markers, name="episodeMarker")
     season_ep_marker_re = re.compile(build_or_pattern(season_ep_markers), re.IGNORECASE)
+    optional_version = r"(?:v(?P<version>\d+))?"
+    # A number is no more episode when it is a channel count ("v2-2.0") or a season ("1x01v2-1x03").
+    number_after_version = (
+        r"(?P<episode>\d+)(?!\d|\.[01](?!\d)|" + build_or_pattern(season_ep_markers) + r"\d)" + optional_version
+    )
     asymmetric_season_ep_marker = r"(?!@" + build_or_pattern(season_ep_markers) + r"\d)"
 
     rebulk = (
@@ -277,9 +284,15 @@ def episodes(
         + r"(?P<season>\d+)@?"
         + build_or_pattern(episode_markers + disc_markers, name="episodeMarker")
         + r"@?(?P<episode>\d+)"
+        + r"(?:v(?P<version>\d+)(?="
+        + build_or_pattern(season_markers)
+        + r"\d))?"
     ).repeater("+").regex(
         build_or_pattern([*episode_markers, *disc_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
-    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
+    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?").regex(
+        build_or_pattern([*episode_markers, *disc_markers, *strong_separators], name="episodeSeparator")
+        + number_after_version
+    ).repeater("*")
 
     rebulk.chain(
         tags=["SxxExx"],
@@ -301,7 +314,9 @@ def episodes(
         r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
     ).regex(
         build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
-    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?")
+    ).repeater("*").regex(r"v(?P<version>\d+)").repeater("?").regex(
+        build_or_pattern([*season_ep_markers, *strong_separators], name="episodeSeparator") + number_after_version
+    ).repeater("*")
 
     rebulk.chain(
         tags=["SxxExx"],
@@ -387,6 +402,16 @@ def episodes(
         tags=["SxxExx", "numfirst"],
         formatter={"season": numerals.parse},
         disabled=is_season_episode_disabled,
+    )
+    # "2nd Season": the suffix is what makes the number the season, whatever follows the keyword.
+    rebulk.regex(
+        r"(?P<season>\d{1,2})"
+        + build_or_pattern(season_ordinal_suffixes)
+        + r"@?@?"
+        + build_or_pattern(season_words, name="seasonMarker")
+        + r"(?![^\W\d_])",
+        tags=["ordinal"],
+        disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "season"),
     )
     rebulk.regex(
         r"(?P<episode>\d{1,3})"
@@ -495,14 +520,14 @@ def episodes(
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
         r"(?P<season>\d{1,2})?(?P<episodeMarker>e)(?P<episode>\d{1,4})"
     ).regex(r"v(?P<version>\d+)").repeater("?").regex(
-        r"(?P<episodeSeparator>e|x|-)(?P<episode>\d{1,4})", abbreviations=None
+        r"(?P<episodeSeparator>e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 
     # ep 112, ep113, ep112, ep113
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
         r"ep-?(?P<episode>\d{1,4})"
     ).regex(r"v(?P<version>\d+)").repeater("?").regex(
-        r"(?P<episodeSeparator>ep|e|x|-)(?P<episode>\d{1,4})", abbreviations=None
+        r"(?P<episodeSeparator>ep|e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 
     # cap 112, cap 112_114
@@ -527,7 +552,7 @@ def episodes(
         validator=None,
         conflict_solver=season_episode_conflict_solver,
     ).regex(r"(?P<season>\d{1,2})(?P<episode>\d{2})").regex(r"v(?P<version>\d+)").repeater("?").regex(
-        r"(?P<episodeSeparator>x|-)(?P<episode>\d{2})", abbreviations=None
+        r"(?P<episodeSeparator>x|-)(?P<episode>\d{2})(?:(?<!x\d{2})v(?P<version>\d+))?", abbreviations=None
     ).repeater("*")
 
     rebulk.regex(r"v(?P<version>\d+)", disabled=lambda context: is_disabled(context, "version"))
@@ -561,8 +586,10 @@ def episodes(
     rebulk.rules(
         RemoveGroupIdSeasonEpisode,
         NumberFirstConflict(seps),
+        OrdinalSeasonConflict(seps, season_ordinal_suffixes, strong_discrete_separators + range_separators),
         RemoveWeakIfSeasonDisabled(season_ep_markers),
         WeakConflictSolver,
+        RemoveOrdinalSeasonIfSxxExx,
         RemoveInvalidSeason,
         RemoveInvalidEpisode,
         SeePatternRange([*range_separators, "_"]),
@@ -708,7 +735,7 @@ class NumberFirstConflict(Rule):
                     continue
                 leading = matches.previous(
                     other.initiator,
-                    lambda m: m.name in ("season", "episode") and "numfirst" in m.tags,
+                    lambda m: m.name in ("season", "episode") and any(tag in m.tags for tag in ("numfirst", "ordinal")),
                     index=0,
                 )
                 keyword_owns_number = bool(
@@ -755,12 +782,90 @@ class RemoveWeakIfSeasonDisabled(Rule):
         )
 
 
+class OrdinalSeasonConflict(Rule):
+    """
+    Arbitrate a season word between the ordinal before it and the number after it.
+
+    The ordinal owns the word: in "2nd Season 24", 24 is the episode, and "2nd Season 105" is not
+    season 1 either. It gives it up when the number after the word is itself followed by a marked
+    episode ("The 4th Season 1 Episode 2"), and when it ends a list of ordinals, which is not
+    read ("1st & 2nd Season", "1st.2nd.3rd.Season"). A single ordinal before it, with no list
+    separator, belongs to the title ("August 1st 2nd Season").
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def __init__(self, seps: str, suffixes: list[str], list_separators: list[str]) -> None:
+        super().__init__()
+        self.seps = seps
+        ordinal = r"\d" + build_or_pattern(suffixes)
+        any_seps = "[" + re.escape(seps_no_fs) + "]*"
+        list_separator = build_or_pattern([*list_separators, ","], escape=True)
+        self.list_before = re.compile(
+            ordinal + any_seps + "(?:" + list_separator + "|" + r"\d?" + ordinal + ")" + any_seps + "$", re.IGNORECASE
+        )
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        input_string = matches.input_string or ""
+        for ordinal in matches.tagged("ordinal", lambda m: m.name == "season"):
+            parent = ordinal.initiator
+            word_first = [
+                other.initiator
+                for marker in parent.children.named("seasonMarker")
+                for other in matches.at_span(marker.span, lambda m: m.name == "seasonMarker")
+                if other.initiator is not parent
+            ]
+            if self.list_before.search(input_string[: parent.start]) or any(
+                self._is_followed_by_episode(matches, other, input_string) for other in word_first
+            ):
+                dropped = [parent]
+            else:
+                other_seasons = matches.range(
+                    parent.end,
+                    predicate=lambda m: m.name == "season" and m.initiator.name == "weak_duplicate",
+                )
+                dropped = [*word_first, *(m.initiator for m in other_seasons if m.value != ordinal.value)]
+            for initiator in dropped:
+                to_remove.extend([initiator, *initiator.children])
+        return to_remove
+
+    def _is_followed_by_episode(self, matches: Matches, season: Match, input_string: str) -> bool:
+        return any(
+            not input_string[season.end : marker.start].strip(self.seps)
+            for marker in matches.named("episodeMarker", lambda m: m.start >= season.end)
+        )
+
+
+class RemoveOrdinalSeasonIfSxxExx(Rule):
+    """
+    Leave an ordinal season in the title when a season marker gives another one: "Show 2nd Season S03E05".
+    """
+
+    priority = VALIDATION
+    consequence = RemoveMatch
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        for filepart in matches.markers.named("path"):
+            seasons = matches.range(
+                filepart.start, filepart.end, lambda m: m.name == "season" and "SxxExx" in m.tags and not m.private
+            )
+            for ordinal in matches.range(
+                filepart.start, filepart.end, lambda m: m.name == "season" and "ordinal" in m.tags
+            ):
+                if seasons and ordinal.value not in [season.value for season in seasons]:
+                    to_remove.extend([ordinal.initiator, *ordinal.initiator.children])
+        return to_remove
+
+
 class WeakConflictSolver(Rule):
     """
     Rule to decide whether weak-episode or weak-duplicate matches should be kept.
 
     If an anime is detected:
-        - weak-duplicate matches should be removed
+        - weak-duplicate matches should be removed, unless they give the only season and episode
         - weak-episode matches should be tagged as anime
     Otherwise:
         - weak-episode matches are removed unless they're part of an episode range match.
@@ -810,13 +915,14 @@ class WeakConflictSolver(Rule):
                 filepart.start, filepart.end, predicate=(lambda m: m.initiator.name == "weak_duplicate")
             )
             if anime_detected:
-                if weak_matches:
+                other_episodes = matches.range(
+                    filepart.start,
+                    filepart.end,
+                    predicate=(lambda m: m.name == "episode" and m.initiator.name != "weak_duplicate"),
+                )
+                if weak_matches and (other_episodes or not any(m.name == "season" for m in weak_dup_matches)):
                     to_remove.extend(weak_dup_matches)
-                    for match in matches.range(
-                        filepart.start,
-                        filepart.end,
-                        predicate=(lambda m: m.name == "episode" and m.initiator.name != "weak_duplicate"),
-                    ):
+                    for match in other_episodes:
                         episode = copy.copy(match)
                         episode.tags = [*episode.tags, "anime"]
                         to_append.append(episode)

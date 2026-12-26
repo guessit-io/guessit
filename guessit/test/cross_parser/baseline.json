@@ -31,10 +31,6 @@
     "EvoBot.[Watakushi]_Akuma_no_Riddle_-_01v2_[720p][69A307A2].mkv": {
       "title": "evobot"
     },
-    "Hayate no Gotoku 2nd Season 24 (Blu-Ray 1080p) [Chihiro]": {
-      "episode": null,
-      "title": "hayate no gotoku 2nd"
-    },
     "Howl's_Moving_Castle_(2004)_[1080p,BluRay,flac,dts,x264]_-_THORA v2.mkv": {
       "audio_codec": ["FLAC", "DTS"]
     },
@@ -223,9 +219,6 @@
     "[Yuurisan-Subs]_Darker_than_Black_-_Gemini_of_the_Meteor_-_01v2_[65274FDE].patch.7z": {
       "title": "darker than black"
     },
-    "[gg]_Kimi_ni_Todoke_2nd_Season_-_00_[BF735BC4].mkv": {
-      "title": "kimi ni todoke 2nd season"
-    },
     "[tlacatlc6] Natsume Yuujinchou Shi Vol. 1v2 & Vol. 2 (BD 1280x720 x264 AAC)": {
       "title": "natsume yuujinchou shi vol 1v2 vol 2"
     },
@@ -343,12 +336,6 @@
     },
     "A Complete Unknown 2024 1080p MA WEB-DL DDP5 1 Atmos H 264-BYNDR mkv": {
       "audio_codec": ["Dolby Digital Plus", "Dolby Atmos"]
-    },
-    "Ace of the Diamond: 1st Season": {
-      "season": null
-    },
-    "Ace of the Diamond: 2nd Season": {
-      "season": null
     },
     "Adventure Time 10 th season": {
       "season": null
@@ -485,9 +472,6 @@
     },
     "Kill.2024.REPACK.1080p.AMZN.WEB-DL.DDP5.1.Atmos.H.264-XEBEC.mkv": {
       "audio_codec": ["Dolby Digital Plus", "Dolby Atmos"]
-    },
-    "Kyoukai no Rinne (TV) 3rd Season - 23 [1080p]": {
-      "season": null
     },
     "Lgds.of.Tmrow-02_17.F.avi": {
       "episode": [2, 17]
@@ -652,9 +636,6 @@
     "[BenjiD] Quan Zhi Gao Shou (The King’s Avatar) / Full-Time Master S01 (01 - 12) [1080p x265] [Soft sub] V2": {
       "episode": null
     },
-    "[DB]_Bleach_264_[012073FE].avi": {
-      "episode": null
-    },
     "[Erai-raws] 3D Kanojo - Real Girl 2nd Season - 01 ~ 12 [720p]": {
       "episode": 1
     },
@@ -663,9 +644,6 @@
     },
     "[Erai-raws] Evangelion 3.0 You Can (Not) Redo - Movie [1920x960][Multiple Subtitle].mkv": {
       "screen_size": "1920x960"
-    },
-    "[Erai-raws] Kingdom 3rd Season - 02 [1080p].mkv": {
-      "title": "kingdom 3rd season"
     },
     "[FFA] Koi to Producer: EVOL×LOVE - 01 - 12 [1080p][HEVC][AAC]": {
       "episode": 1

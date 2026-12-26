@@ -5935,3 +5935,227 @@
   audio_codec: Opus
   container: mkv
   type: episode
+
+? Show.S01E01v2-03v2.mkv
+? Show.S01E01-03v2.mkv
+? Show.S01E01v2-03.mkv
+? Show.1x01v2-03v2.mkv
+? Show.1x01v2-03.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3]
+  version: 2
+  episode_title: null
+  type: episode
+
+? Show.S01E01v2-03v3.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3]
+  version: [2, 3]
+
+? Show.S01E01v2E02v2.mkv
+: title: Show
+  season: 1
+  episode: [1, 2]
+  version: 2
+
+? Show.S01E01v2-720p.mkv
+: title: Show
+  season: 1
+  episode: 1
+  version: 2
+  screen_size: 720p
+
+? Show - E01-03v2.mkv
+? Show - E01v2-03v2.mkv
+? Show - E01v2-03.mkv
+? Show - EP01v2-03.mkv
+? Show - EP01-03v2.mkv
+: title: Show
+  episode: [1, 2, 3]
+  version: 2
+  episode_title: null
+  type: episode
+
+? Show.105v2-08.mkv
+? Show.0105v2-08.mkv
+? Show.105-08v2.mkv
+? "[Group] Show - 105v2-08 [012073FE].mkv"
+: title: Show
+  season: 1
+  episode: [5, 8]
+  version: 2
+  type: episode
+
+? Show.105v2.mkv
+: title: Show
+  season: null
+  episode: 105
+  version: 2
+
+? "[DB]_Bleach_262_[012073FE].avi"
+: release_group: DB
+  title: Bleach
+  episode: 262
+  video_codec: null
+
+? "[DB]_Bleach_264_[012073FE].avi"
+: release_group: DB
+  title: Bleach
+  episode: 264
+  video_codec: null
+
+? Bleach.264.mkv
+: title: Bleach
+  season: 2
+  episode: 64
+  video_codec: null
+
+? Hayate no Gotoku 2nd Season 24 (Blu-Ray 1080p) [Chihiro]
+: title: Hayate no Gotoku
+  season: 2
+  episode: 24
+  source: Blu-ray
+  screen_size: 1080p
+  release_group: Chihiro
+
+? "[gg]_Kimi_ni_Todoke_2nd_Season_-_00_[BF735BC4].mkv"
+: release_group: gg
+  title: Kimi ni Todoke
+  season: 2
+  episode: 0
+
+? Show 2nd Season.mkv
+? Show.2nd.Season.mkv
+? SHOW 2ND SEASON.mkv
+: season: 2
+  episode: null
+  type: episode
+
+? Show 3rd Season 05 [1080p].mkv
+: title: Show
+  season: 3
+  episode: 5
+  episode_title: null
+
+? Show 2nd Season 01-03 [1080p].mkv
+? Show 2nd Season - 01-03 [1080p].mkv
+: title: Show
+  season: 2
+  episode: [1, 2, 3]
+
+? Show 2nd Season E24.mkv
+: title: Show
+  season: 2
+  episode: 24
+
+? Show 2nd Seasonal 05.mkv
+: title: Show 2nd Seasonal
+  season: null
+  episode: 5
+
+? Show Season 2 24.mkv
+: title: Show
+  season: 2
+  episode: 24
+
+? Show.1x01v2-1x05v2.720p.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3, 4, 5]
+  version: 2
+
+? Show.S01E05v2.6.Feet.Under.mkv
+: title: Show
+  season: 1
+  episode: 5
+  version: 2
+  episode_title: 6 Feet Under
+
+? Show.S01E01v2-2.0.mkv
+: title: Show
+  season: 1
+  episode: 1
+  version: 2
+  audio_channels: '2.0'
+
+? Show.S01E01v2-03.1080p.mkv
+: title: Show
+  season: 1
+  episode: [1, 2, 3]
+  version: 2
+  screen_size: 1080p
+
+? Show.S01E02.1080p.WEBx264-GRP.mkv
+: title: Show
+  season: 1
+  episode: 2
+  source: Web
+
+? Show 2nd Season 105.mkv
+? "[Group] Show 2nd Season 105 [1080p].mkv"
+: title: Show
+  season: 2
+  episode: 105
+
+? Show 2nd Season 205.mkv
+: title: Show
+  season: 2
+  episode: 5
+
+? Show 2nd Season 1x05.mkv
+: title: Show 2nd Season
+  season: 1
+  episode: 5
+
+? Show 2nd Season S03E05.mkv
+: title: Show 2nd Season
+  season: 3
+  episode: 5
+
+? Show 2nd Season S02E05.mkv
+: title: Show
+  season: 2
+  episode: 5
+
+? Show.S02E05.The.3rd.Season.mkv
+: title: Show
+  season: 2
+  episode: 5
+  episode_title: The 3rd Season
+
+? The 4th Season 1 Episode 2.mkv
+: title: The 4th
+  season: 1
+  episode: 2
+
+? Show 1st Season 2nd Season.mkv
+: title: Show
+  season: [1, 2]
+
+? Show.S01E01v2S01E02v2.mkv
+: title: Show
+  season: 1
+  episode: [1, 2]
+  version: 2
+
+? Show 2nd Season 7 Bölüm.mkv
+: title: Show
+  season: 2
+  episode: 7
+
+? August 1st/2nd Season/August 1st 05.mkv
+: title: August 1st
+  season: 2
+  episode: 5
+
+? August 1st 2nd Season 05.mkv
+: title: August 1st
+  season: 2
+  episode: 5
+
+? The 4th Season 1/Episode 2.mkv
+: title: The 4th
+  season: 1
+  episode: 2

@@ -363,6 +363,7 @@
         {"value": "rész", "numfirst": true}
       ],
       "ordinal_suffix": "(?:ª|º|°|a|o|-?(?:й|я|е|го|ая|ый|ое))?",
+      "season_ordinal_suffixes": ["st", "nd", "rd", "th"],
       "of_words": [
         "of",
         "sur",
