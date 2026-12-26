@@ -12,6 +12,7 @@ from rebulk.remodule import re
 from ...options import ConfigurationException
 from ...reutils import build_or_pattern
 from . import seps_no_fs
+from .counter import parse_counter
 
 digital_numeral = r"\d{1,4}"
 
@@ -111,7 +112,7 @@ class Numerals:
         """
         digits = _clean_re.match(value)
         if digits:
-            return int(digits.group(1))
+            return parse_counter(digits.group(1))
         # As the case is ignored, a Turkish "İ" or dotless "i" can match the "i" of the pattern.
         dotted = value.replace("İ", "I").replace("\u0131", "i")
         for word, number in self._words:

@@ -10,19 +10,44 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, CustomRule, Rebulk, RemoveMatch, Rule
+from rebulk.remodule import re
 
 from .common import seps_no_groups
 from .common.comparators import marker_sorted, marker_weight
+from .common.counter import COUNTER_MAX_DIGITS
 from .common.date import valid_year
 from .common.formatters import cleanup
 from .common.pattern import is_disabled
-from .common.priorities import CONFLICT_SOLVER, POST_PROCESSING, RESULT_FILTER
+from .common.priorities import BEFORE_CONFLICT_SOLVER, CONFLICT_SOLVER, POST_PROCESSING, RESULT_FILTER
 from .common.words import iter_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable
 
     from rebulk.match import Match, Matches
+
+
+class RemoveOversizedCounters(Rule):
+    """
+    Remove the matches of a pattern that reads a number of more than ``COUNTER_MAX_DIGITS`` digits.
+
+    Runs before the conflict solver, so that they do not take the place of the other matches.
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    oversized_re = re.compile(rf"\d{{{COUNTER_MAX_DIGITS + 1}}}")
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        oversized = {
+            match.initiator
+            for match in matches
+            if len(match) > COUNTER_MAX_DIGITS
+            and self.oversized_re.search(match.raw or "")
+            and not isinstance(match.value, str)
+        }
+        return [match for match in matches if match.initiator in oversized] if oversized else False
 
 
 class EnlargeGroupMatches(CustomRule):
@@ -324,6 +349,7 @@ def processors(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
     max_year: int = year_config["max"]
 
     return Rebulk().rules(
+        RemoveOversizedCounters,
         EnlargeGroupMatches,
         EquivalentHoles,
         RemoveLessSpecificSeasonEpisode("season"),

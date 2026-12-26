@@ -19,6 +19,7 @@ from __future__ import annotations
 from rebulk import Key
 from rebulk.remodule import re
 
+from .counter import parse_counter
 from .quantity import BitRate, Size
 
 
@@ -32,19 +33,19 @@ CRC32 = Key("crc32", str)
 UUID = Key("uuid", str)
 
 # integer counters
-BONUS = Key("bonus", int)
-CD = Key("cd", int)
-CD_COUNT = Key("cd_count", int)
+BONUS = Key("bonus", int, formatter=parse_counter)
+CD = Key("cd", int, formatter=parse_counter)
+CD_COUNT = Key("cd_count", int, formatter=parse_counter)
 FILM = Key("film", int)
 VOLUME = Key("volume", int, formatter=_format_volume)
 
 # episode core: declared once on the episodes builder; digit patterns inherit
-# ``int`` per name while roman/CJK patterns keep their own formatter override.
+# ``parse_counter`` per name while roman/CJK patterns keep their own formatter override.
 #: ``count`` is an internal match name, renamed to ``episode_count`` / ``season_count``.
-SEASON = Key("season", int)
-EPISODE = Key("episode", int)
-VERSION = Key("version", int)
-COUNT = Key("count", int)
+SEASON = Key("season", int, formatter=parse_counter)
+EPISODE = Key("episode", int, formatter=parse_counter)
+VERSION = Key("version", int, formatter=parse_counter)
+COUNT = Key("count", int, formatter=parse_counter)
 
 # quantities (custom scalar value types)
 SIZE = Key("size", Size, formatter=Size.fromstring)
