@@ -1114,13 +1114,23 @@ can be repeated on the command line and are lists in the dict form.</p>
 <li><strong><code>expected_title</code></strong> (<code>-T</code>) — titles that must be parsed verbatim, protecting
   titles that would otherwise be split into properties (see
   <a href="#suggested_expectedtitles-optionsnone"><code>suggested_expected</code></a>).</li>
-<li><strong><code>expected_group</code></strong> (<code>-G</code>) — release-group names to always recognise.</li>
-<li><strong><code>allowed_languages</code></strong> (<code>-L</code>) / <strong><code>allowed_countries</code></strong> (<code>-C</code>) — languages /
+<li>
+<p><strong><code>expected_group</code></strong> (<code>-G</code>) — release-group names to always recognise.</p>
+<p>In both <code>expected_title</code> and <code>expected_group</code>, a value starting with <code>re:</code> is
+not taken literally: the rest of it is a case-insensitive regular expression,
+in which a space or a <code>-</code> also matches the usual separators. This applies
+inside brackets too, so a range such as <code>[0-9]</code> cannot be used: write <code>\d</code>
+instead. To expect a value that itself starts with <code>re:</code>, write it as an
+expression, for example <code>re:re:zero</code> for the title <code>Re:Zero</code>. An invalid
+expression raises <code>ConfigurationException</code>. These expressions are run as
+given, so they must come from a trusted source.
+- <strong><code>allowed_languages</code></strong> (<code>-L</code>) / <strong><code>allowed_countries</code></strong> (<code>-C</code>) — languages /
   countries to recognise. They are added to the default ones; to replace those, use
   <code>pristine</code> in a configuration file (see
-  <a href="../languages/#allowed-languages-and-countries">Languages</a>).</li>
-<li><strong><code>includes</code></strong> / <strong><code>excludes</code></strong> — restrict detection to, or skip, the named
-  properties (see <a href="#including-and-excluding-properties">Including and excluding properties</a>).</li>
+  <a href="../languages/#allowed-languages-and-countries">Languages</a>).
+- <strong><code>includes</code></strong> / <strong><code>excludes</code></strong> — restrict detection to, or skip, the named
+  properties (see <a href="#including-and-excluding-properties">Including and excluding properties</a>).</p>
+</li>
 </ul>
 <h3 id="including-and-excluding-properties">Including and excluding properties<a class="headerlink" href="#including-and-excluding-properties" title="Permanent link">&para;</a></h3>
 <p>The result never holds a property that <code>excludes</code> names, nor, when <code>includes</code> is
