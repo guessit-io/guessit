@@ -211,7 +211,7 @@ Main properties
 
     Name of the streaming service.
 
-    -   `A&E`, `ABC`, `ABC Australia`, `Adult Swim`, `Al Jazeera English`, `AMC`, `America's Test Kitchen`, `Amazon Prime`, `Animal Planet`, `AnimeLab`, `AOL`, `AppleTV`, `ARD`, `BBC iPlayer`, `BravoTV`, `Canal+`, `Cartoon Network`, `CBC`, `CBS`, `Channel 4`, `CHRGD`, `Cinemax`, `CNBC`, `Comedy Central`, `Comedians in Cars Getting Coffee`, `Country Music Television`, `Crackle`, `Crunchy Roll`, `CSpan`, `CTV`, `CuriosityStream`, `CWSeed`, `Daisuki`, `DC Universe`, `Deadhouse Films`, `DramaFever`, `Digiturk Diledigin Yerde`, `Discovery`, `DIY Network`, `Disney`, `Doc Club`, `DPlay`, `E!`, `ePix`, `El Trece`, `ESPN`, `Esquire`, `Family`, `Family Jr`, `Food Network`, `Fox`, `Freeform`, `FYI Network`, `Global`, `GloboSat Play`, `Hallmark`, `HBO Go`, `HBO Max`, `HGTV`, `History`, `Hulu`, `Investigation Discovery`, `IFC`, `iTunes`, `ITV`, `Knowledge Network`, `Lifetime`, `Motor Trend OnDemand`, `MBC`, `MSNBC`, `MTV`, `National Geographic`, `NBA TV`, `NBC`, `Netflix`, `NFL`, `NFL Now`, `NHL GameCenter`, `Nickelodeon`, `Norsk Rikskringkasting`, `OnDemandKorea`, `PBS`, `PBS Kids`, `Playstation Network`, `Pluzz`, `RTE One`, `SBS (AU)`, `SeeSo`, `Shomi`, `Showtime`, `Spike`, `Spike TV`, `Sportsnet`, `Sprout`, `Stan`, `Starz`, `Sveriges Television`, `SwearNet`, `Syfy`, `TBS`, `TFou`, `The CW`, `TLC`, `TubiTV`, `TV3 Ireland`, `TV4 Sweeden`, `TVING`, `TV Land`, `UFC`, `UKTV`, `Univision`, `USA Network`, `Velocity`, `VH1`, `Viceland`, `Viki`, `Vimeo`, `VRV`, `W Network`, `WatchMe`, `WWE Network`, `Xbox Video`, `Yahoo`, `YouTube Red`, `ZDF`
+    -   `9Now`, `A&E`, `ABC`, `ABC Australia`, `Adult Swim`, `Al Jazeera English`, `Amazon Prime`, `AMC`, `America's Test Kitchen`, `Animal Planet`, `Anime Digital Network`, `AnimeLab`, `AOL`, `AppleTV`, `ARD`, `BBC iPlayer`, `Binge`, `Blackpills`, `BluTV`, `Boomerang`, `BravoTV`, `Canal+`, `Cartoon Network`, `CBC`, `CBS`, `Channel 4`, `Channel 5`, `CHRGD`, `Cinemax`, `CNBC`, `Comedians in Cars Getting Coffee`, `Comedy Central`, `Country Music Television`, `Crackle`, `Crave`, `Crunchy Roll`, `CSpan`, `CTV`, `CuriosityStream`, `CWSeed`, `Daisuki`, `DC Universe`, `Deadhouse Films`, `Digiturk Diledigin Yerde`, `Discovery`, `Discovery Plus`, `Disney`, `Disney+`, `DIY Network`, `Doc Club`, `DPlay`, `DramaFever`, `E!`, `El Trece`, `ePix`, `ESPN`, `Esquire`, `Facebook Watch`, `Family`, `Family Jr`, `Fandor`, `Food Network`, `Fox`, `Fox Premium`, `Foxtel`, `Freeform`, `FYI Network`, `GagaOOLala`, `Global`, `GloboSat Play`, `Hallmark`, `HBO Go`, `HBO Max`, `HGTV`, `History`, `hoichoi`, `Hulu`, `IFC`, `iflix`, `Investigation Discovery`, `iQIYI`, `iTunes`, `ITV`, `Knowledge Network`, `Lifetime`, `Max`, `MBC`, `Motor Trend OnDemand`, `MSNBC`, `MTV`, `MUBI`, `National Audiovisual Institute`, `National Film Board`, `National Geographic`, `NBA TV`, `NBC`, `Netflix`, `NFL`, `NFL Now`, `NHL GameCenter`, `Nickelodeon`, `Norsk Rikskringkasting`, `NowTV`, `OnDemandKorea`, `Oprah Winfrey Network`, `Opto`, `Paramount+`, `PBS`, `PBS Kids`, `Peacock`, `Playstation Network`, `Pluzz`, `PokerGO`, `Rakuten TV`, `RTE One`, `RUUTU`, `SBS`, `Science Channel`, `SeeSo`, `Shomi`, `Showtime`, `Sony`, `Spike`, `Spike TV`, `Sportsnet`, `Sprout`, `Stan`, `Starz`, `Sveriges Television`, `SwearNet`, `Syfy`, `TBS`, `TFou`, `The CW`, `The Roku Channel`, `TLC`, `TubiTV`, `TV Land`, `TV3 Ireland`, `TV4 Sweeden`, `TVING`, `TVNZ`, `UFC`, `UFC Fight Pass`, `UKTV`, `Univision`, `USA Network`, `Velocity`, `VH1`, `Viceland`, `Viki`, `Vimeo`, `VRV`, `W Network`, `WatchMe`, `WWE Network`, `Xbox Video`, `Yahoo`, `YouTube Red`, `ZDF`
 
 Episode properties
 ------------------
@@ -278,7 +278,7 @@ Video properties
 
     Source of the release
 
-    -   `Analog HDTV`, `Blu-ray`, `Camera`, `Digital Master`, `Digital TV`, `DVD`, `HD Camera`, `HD Telecine`, `HD Telesync`, `HD-DVD`, `HDTV`, `Pay-per-view`, `Satellite`, `Telecine`, `Telesync`, `TV`, `Ultra HD Blu-ray`, `Ultra HDTV`, `VHS`, `Video on Demand`, `Web`, `Workprint`
+    -   `Analog HDTV`, `Blu-ray`, `Camera`, `Digital Master`, `Digital TV`, `DVD`, `HD Camera`, `HD Telecine`, `HD Telesync`, `HD-DVD`, `HDTV`, `Laserdisc`, `Pay-per-view`, `Satellite`, `Telecine`, `Telesync`, `TV`, `Ultra HD Blu-ray`, `Ultra HDTV`, `VHS`, `Video on Demand`, `Web`, `Workprint`
 -   **screen\_size**
 
     Resolution of video.
@@ -306,7 +306,7 @@ Video properties
 
     Codec used for video.
 
-    -   `DivX`, `H.263`, `H.264`, `H.265`, `MPEG-2`, `RealVideo`, `VP7`, `VP8`, `VP9`,`Xvid`
+    -   `DivX`, `H.263`, `H.264`, `H.265`, `MPEG-2`, `RealVideo`, `VC-1`, `VP7`, `VP8`, `VP9`, `Xvid`
 -   **video\_profile**
 
     Codec profile used for video.
@@ -345,7 +345,7 @@ Audio properties
 
     Codec used for audio.
 
-    -   `AAC`, `Dolby Atmos`, `Dolby Digital`, `Dolby Digital Plus`, `Dolby TrueHD`, `DTS`, `FLAC`, `LPCM`, `MP2`, `MP3`, `Opus`, `PCM`, `Vorbis`
+    -   `AAC`, `Dolby Atmos`, `Dolby Digital`, `Dolby Digital Plus`, `Dolby TrueHD`, `DTS`, `DTS-HD`, `DTS:X`, `FLAC`, `LPCM`, `MP2`, `MP3`, `Opus`, `PCM`, `Vorbis`
 -   **audio\_profile**
 
     The codec profile used for audio.
@@ -456,7 +456,7 @@ Other properties
 
     Other property will appear under this property.
 
-    -   `2in1`, `3D`, `Audio Fixed`, `Banner`, `Bonus`, `BT.2020`, `Classic`, `Clear Art`, `Clear Logo`, `Colorized`, `Complete`, `Converted`, `Cover`, `Creditless`, `Disc Art`, `Documentary`, `Dolby Vision`, `Dual Audio`, `East Coast Feed`, `Ending Credits`, `Extras`, `Fan Subtitled`, `Fanart`, `Fast Subtitled`, `Full HD`, `Hardcoded Subtitles`, `HD`, `HDR10`, `HDR10+`, `High Frame Rate`, `Hybrid`, `Variable Frame Rate`, `High Quality`, `High Resolution`, `Internal`, `Landscape`, `Line Dubbed`, `Line Audio`, `Logo`, `Mic Dubbed`, `Micro HD`, `Mux`, `NTSC`, `Obfuscated`, `Open Matte`, `Opening Credits`, `Original Aspect Ratio`, `Original Video`, `PAL`, `Poster`, `Preair`, `Proof`, `Proper`, `PS Vita`, `Read NFO`, `Region 5`, `Region C`, `Reencoded`, `Remux`, `Repost`, `Retail`, `Rip`, `Sample`, `Screener`, `SECAM`, `Standard Dynamic Range`, `Straight to Video`, `Sync Fixed`, `Thumbnail`, `Trailer`, `Ultra HD`, `Upscaled`, `Virtual Reality`, `West Coast Feed`, `Widescreen`, `XXX`
+    -   `2in1`, `3D`, `Audio Fixed`, `Banner`, `Bonus`, `BT.2020`, `Classic`, `Clear Art`, `Clear Logo`, `Colorized`, `Complete`, `Converted`, `Cover`, `Creditless`, `Disc Art`, `Documentary`, `Dolby Vision`, `Dual Audio`, `East Coast Feed`, `Ending Credits`, `Extras`, `Fan Subtitled`, `Fanart`, `Fast Subtitled`, `Fix`, `Full HD`, `Half Over Under`, `Half Side By Side`, `Hardcoded Subtitles`, `HD`, `HDR10`, `HDR10+`, `High Frame Rate`, `High Quality`, `High Resolution`, `Hybrid`, `Internal`, `Landscape`, `Line Audio`, `Line Dubbed`, `Logo`, `Low Definition`, `Mic Dubbed`, `Micro HD`, `Mux`, `NTSC`, `Obfuscated`, `Open Matte`, `Opening Credits`, `Original Animated Video`, `Original Animation DVD`, `Original Aspect Ratio`, `Original Net Animation`, `Original Video`, `Over Under`, `PAL`, `Poster`, `Preair`, `Proof`, `Proper`, `PS Vita`, `Read NFO`, `Reencoded`, `Region 5`, `Region C`, `Remux`, `Repost`, `Retail`, `Rip`, `Sample`, `Screener`, `SECAM`, `Side By Side`, `Standard Dynamic Range`, `Straight to Video`, `Sync Fixed`, `Thumbnail`, `Trailer`, `Ultra HD`, `Upscaled`, `Variable Frame Rate`, `Virtual Reality`, `West Coast Feed`, `Widescreen`, `XXX`
 
 ---
 
@@ -626,7 +626,8 @@ api.guessit('The 100 S01E01', options)  # reuses the cached configuration
 Several mechanisms expose what GuessIt can emit:
 
 - `properties(options=None)` — a dict mapping every property to the list of
-  values it can produce (empty list for free-form values).
+  values it can produce. A free-form property has `[None]`. `None` can also come with
+  known values, as for `screen_size`, which accepts others than those listed.
 - `schema(options=None)` — a mapping of each property to its type, cardinality
   and (for closed vocabularies) allowed values. Without options, it describes the
   default configuration and reads no configuration file; with options, even an empty
@@ -674,11 +675,12 @@ exported from the top-level `guessit` package and are also available as methods 
 `GuessItApi`. The `GUESSIT_SCHEMA` constant remains exported for backward
 compatibility but is deprecated in favour of `schema()`.
 
-### `suggested_expected(titles)`
+### `suggested_expected(titles, options=None)`
 
 Given an iterable of known titles, return the subset that GuessIt would
 mis-parse into extra properties — good candidates to feed back as
-`expected_title`:
+`expected_title`. The titles are parsed with `options`, the same as those of
+`guessit()`:
 
 ```python
 >>> from guessit import suggested_expected
@@ -713,10 +715,12 @@ can be repeated on the command line and are lists in the dict form.
   rather than season 2 / episode 13.
 - **`expected_title`** (`-T`) — titles that must be parsed verbatim, protecting
   titles that would otherwise be split into properties (see
-  [`suggested_expected`](#suggested_expectedtitles)).
+  [`suggested_expected`](#suggested_expectedtitles-optionsnone)).
 - **`expected_group`** (`-G`) — release-group names to always recognise.
-- **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — restrict the
-  recognised languages / countries (see [Languages](languages.md)).
+- **`allowed_languages`** (`-L`) / **`allowed_countries`** (`-C`) — languages /
+  countries to recognise. They are added to the default ones; to replace those, use
+  `pristine` in a configuration file (see
+  [Languages](languages.md#allowed-languages-and-countries)).
 - **`includes`** / **`excludes`** — restrict detection to, or skip, the named
   properties (see [Including and excluding properties](#including-and-excluding-properties)).
 
@@ -785,7 +789,8 @@ An excluded property takes with it those that can only be read or deduced from i
 ### Configuration
 
 - **`config`** (`-c`), **`no_user_config`**, **`no_default_config`** — control
-  which configuration files are loaded. See [Configuration](configuration.md).
+  which configuration files are loaded. `config` also takes a configuration written as
+  a JSON string. See [Configuration](configuration.md).
 
 ---
 
@@ -854,7 +859,7 @@ It is also possible to disable those user configuration files with
 `--no-user-config` option.
 
 Additional configuration files can be included using the `-c`/`--config`
-option.
+option, which also takes a configuration written as a JSON string.
 
 As many configuration files can be involved, they are deeply merged to
 keep all values inside the effective configuration. The options passed
@@ -1127,11 +1132,44 @@ the [configuration docs](configuration.md).
 The `language` and `subtitle_language` properties detect the audio and subtitle
 language from tags such as `VOSTFR`, `MULTi`, `ITA`, `ENG`, … and resolve them
 through [babelfish](https://github.com/Diaoul/babelfish), which covers
-essentially every ISO 639 language. Use the `allowed_languages` option to
-restrict the recognised set.
+essentially every ISO 639 language. Only the languages of the `allowed_languages`
+option are recognised (see [below](#allowed-languages-and-countries)).
 
 On the command line, `--json` gives a language or a country by its name (`French`,
 `FRANCE`), and `--yaml` by its code (`fr`, `FR`).
+
+## Allowed languages and countries
+
+The `allowed_languages` and `allowed_countries` options hold the languages and the
+countries that GuessIt recognises, by code or by English name. The
+[default configuration](https://github.com/guessit-io/guessit/blob/main/guessit/config/options.json)
+has the most common ones. The values you give are added to the defaults:
+
+```python
+>>> from guessit import guessit
+>>> 'language' in guessit('Movie.2020.Finnish.1080p.mkv')
+False
+>>> guessit('Movie.2020.Finnish.1080p.mkv', {'allowed_languages': ['fi']})['language']
+<Language [fi]>
+>>> guessit('Movie.2020.French.1080p.mkv', {'allowed_languages': ['fi']})['language']
+<Language [fr]>
+
+```
+
+To recognise only yours, drop the defaults with `pristine` in a
+[configuration file](configuration.md#merging-and-overriding-values):
+
+```json
+{
+  "pristine": ["allowed_languages", "allowed_countries"],
+  "allowed_languages": ["en", "fr", "mul", "und"],
+  "allowed_countries": ["us"]
+}
+```
+
+Keep `mul` and `und` in the list: `mul` stands for several languages (`MULTi`), and
+`und` for subtitles whose language the name does not tell (`SUBBED`). Without them,
+these tags are not detected.
 
 ---
 

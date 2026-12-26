@@ -439,10 +439,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#suggested_expectedtitles" class="md-nav__link">
+  <a href="#suggested_expectedtitles-optionsnone" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>suggested_expected(titles)</code>
+        <code>suggested_expected(titles, options=None)</code>
       </span>
     </span>
   </a>
@@ -787,10 +787,10 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#suggested_expectedtitles" class="md-nav__link">
+  <a href="#suggested_expectedtitles-optionsnone" class="md-nav__link">
     <span class="md-ellipsis">
       <span class="md-typeset">
-        <code>suggested_expected(titles)</code>
+        <code>suggested_expected(titles, options=None)</code>
       </span>
     </span>
   </a>
@@ -1042,7 +1042,8 @@ with the loaded configuration.</p>
 <p>Several mechanisms expose what GuessIt can emit:</p>
 <ul>
 <li><code>properties(options=None)</code> — a dict mapping every property to the list of
-  values it can produce (empty list for free-form values).</li>
+  values it can produce. A free-form property has <code>[None]</code>. <code>None</code> can also come with
+  known values, as for <code>screen_size</code>, which accepts others than those listed.</li>
 <li><code>schema(options=None)</code> — a mapping of each property to its type, cardinality
   and (for closed vocabularies) allowed values. Without options, it describes the
   default configuration and reads no configuration file; with options, even an empty
@@ -1081,10 +1082,11 @@ unless guessit only ever gives a single value for it, as for <code>type</code> o
 exported from the top-level <code>guessit</code> package and are also available as methods on
 <code>GuessItApi</code>. The <code>GUESSIT_SCHEMA</code> constant remains exported for backward
 compatibility but is deprecated in favour of <code>schema()</code>.</p>
-<h3 id="suggested_expectedtitles"><code>suggested_expected(titles)</code><a class="headerlink" href="#suggested_expectedtitles" title="Permanent link">&para;</a></h3>
+<h3 id="suggested_expectedtitles-optionsnone"><code>suggested_expected(titles, options=None)</code><a class="headerlink" href="#suggested_expectedtitles-optionsnone" title="Permanent link">&para;</a></h3>
 <p>Given an iterable of known titles, return the subset that GuessIt would
 mis-parse into extra properties — good candidates to feed back as
-<code>expected_title</code>:</p>
+<code>expected_title</code>. The titles are parsed with <code>options</code>, the same as those of
+<code>guessit()</code>:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-8-1"><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">suggested_expected</span>
 </span><span id="__span-8-2"><a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">suggested_expected</span><span class="p">([</span><span class="s1">&#39;OSS 117&#39;</span><span class="p">,</span> <span class="s1">&#39;The 100&#39;</span><span class="p">,</span> <span class="s1">&#39;Normal Movie Title&#39;</span><span class="p">])</span>
 </span><span id="__span-8-3"><a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="p">[</span><span class="s1">&#39;The 100&#39;</span><span class="p">]</span>
@@ -1110,10 +1112,12 @@ can be repeated on the command line and are lists in the dict form.</p>
   rather than season 2 / episode 13.</li>
 <li><strong><code>expected_title</code></strong> (<code>-T</code>) — titles that must be parsed verbatim, protecting
   titles that would otherwise be split into properties (see
-  <a href="#suggested_expectedtitles"><code>suggested_expected</code></a>).</li>
+  <a href="#suggested_expectedtitles-optionsnone"><code>suggested_expected</code></a>).</li>
 <li><strong><code>expected_group</code></strong> (<code>-G</code>) — release-group names to always recognise.</li>
-<li><strong><code>allowed_languages</code></strong> (<code>-L</code>) / <strong><code>allowed_countries</code></strong> (<code>-C</code>) — restrict the
-  recognised languages / countries (see <a href="../languages/">Languages</a>).</li>
+<li><strong><code>allowed_languages</code></strong> (<code>-L</code>) / <strong><code>allowed_countries</code></strong> (<code>-C</code>) — languages /
+  countries to recognise. They are added to the default ones; to replace those, use
+  <code>pristine</code> in a configuration file (see
+  <a href="../languages/#allowed-languages-and-countries">Languages</a>).</li>
 <li><strong><code>includes</code></strong> / <strong><code>excludes</code></strong> — restrict detection to, or skip, the named
   properties (see <a href="#including-and-excluding-properties">Including and excluding properties</a>).</li>
 </ul>
@@ -1231,7 +1235,8 @@ what you do not want rather than including what you want.</p>
 <h3 id="configuration">Configuration<a class="headerlink" href="#configuration" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>config</code></strong> (<code>-c</code>), <strong><code>no_user_config</code></strong>, <strong><code>no_default_config</code></strong> — control
-  which configuration files are loaded. See <a href="../configuration/">Configuration</a>.</li>
+  which configuration files are loaded. <code>config</code> also takes a configuration written as
+  a JSON string. See <a href="../configuration/">Configuration</a>.</li>
 </ul>
 
 
