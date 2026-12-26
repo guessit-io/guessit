@@ -287,3 +287,15 @@
       screen_size:
         progressive: ["400"]
   screen_size: 720p
+
+? Movie.2001.360.mkv
+: options:
+    advanced_config:
+      screen_size:
+        bare_after_year: ["360"]
+  title: Movie
+  year: 2001
+  screen_size: 360p
+  season: null
+  episode: null
+  type: movie

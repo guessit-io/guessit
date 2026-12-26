@@ -33,6 +33,7 @@ def screen_size(config: dict[str, Any]) -> Rebulk:
     """
     interlaced = frozenset(config["interlaced"])
     progressive = frozenset(config["progressive"])
+    bare_after_year = frozenset(config["bare_after_year"])
     frame_rates = frozenset(config["frame_rates"])
     min_ar = config["min_ar"]
     max_ar = config["max_ar"]
@@ -78,7 +79,9 @@ def screen_size(config: dict[str, Any]) -> Rebulk:
     )
 
     rebulk.rules(
-        PostProcessScreenSize(interlaced, progressive, min_ar, max_ar), ScreenSizeOnlyOne, ResolveScreenSizeConflicts
+        PostProcessScreenSize(interlaced, progressive, min_ar, max_ar),
+        ScreenSizeOnlyOne,
+        ResolveScreenSizeConflicts(bare_after_year),
     )
 
     return rebulk
@@ -181,6 +184,10 @@ class ResolveScreenSizeConflicts(Rule):
     priority = MAIN
     consequence = RemoveMatch
 
+    def __init__(self, bare_after_year: frozenset[str]) -> None:
+        super().__init__()
+        self.bare_after_year = bare_after_year
+
     @staticmethod
     def _same_group(matches: Matches, first: Match, second: Match) -> bool:
         """Whether both matches sit in the same bracketed group (or both outside of any)."""
@@ -189,6 +196,26 @@ class ResolveScreenSizeConflicts(Rule):
             return matches.markers.at_match(match, lambda marker: marker.name == "group", 0)
 
         return group_of(first) == group_of(second)
+
+    def _is_bare_after_year(
+        self,
+        matches: Matches,
+        filepart: Match,
+        previous: Match,
+        screensize: Match,
+        screensizes: list[Match],
+        context: dict[str, Any] | None,
+    ) -> bool:
+        """Whether ``screensize`` is a configured bare height directly after a year."""
+        if previous.start < filepart.start or len(screensizes) != 1:
+            return False
+        if context and context.get("episode_prefer_number"):
+            return False
+        height = screensize.children.named("height", 0)
+        if height is None or height.value not in self.bare_after_year:
+            return False
+        separator = (matches.input_string or "")[previous.end : screensize.start].lstrip(")]")
+        return len(separator) == 1
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -219,13 +246,22 @@ class ResolveScreenSizeConflicts(Rule):
                     has_neighbor = True
 
             previous = matches.previous(
-                screensize, index=0, predicate=(lambda m: m.name in ("date", "source", "other", "streaming_service"))
+                screensize,
+                index=0,
+                predicate=(lambda m: m.name in ("date", "source", "other", "streaming_service", "year")),
             )
             if previous and not matches.holes(
                 previous.end, screensize.start, predicate=lambda h: h.value and h.value.strip(seps)
             ):
-                to_remove.extend(conflicts)
-                has_neighbor = True
+                # Only the configured bare heights (480, 576, 720, 1080, 2160) separated from a
+                # year by a single separator resolve as a screen_size: " - " keeps anime/absolute
+                # episodes intact, as does episode_prefer_number or another screen_size in the part
+                # (#1116).
+                if previous.name != "year" or self._is_bare_after_year(
+                    matches, filepart, previous, screensize, screensizes, context
+                ):
+                    to_remove.extend(conflicts)
+                    has_neighbor = True
 
             if not has_neighbor:
                 to_remove.append(screensize)

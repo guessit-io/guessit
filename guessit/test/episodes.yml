@@ -6159,3 +6159,80 @@
 : title: The 4th
   season: 1
   episode: 2
+
+# Only the configured bare heights (480, 576, 720, 1080, 2160) separated from a year by a single
+# separator become a screen_size; other numbers, unlisted heights, a year-titled show, " - "
+# absolute episodes, episode_prefer_number, or a second resolution keep their episode (#1116).
+? Show.2020.0102.720p.mkv
+: title: Show
+  year: 2020
+  season: 1
+  episode: 2
+  screen_size: 720p
+  container: mkv
+  type: episode
+
+? Show.2019.360.mkv
+: title: Show
+  year: 2019
+  season: 3
+  episode: 60
+  screen_size: null
+  container: mkv
+  type: episode
+
+? Show.2020.540.mkv
+: title: Show
+  year: 2020
+  season: 5
+  episode: 40
+  screen_size: null
+  container: mkv
+  type: episode
+
+? 1923.720.mkv
+: title: '1923'
+  year: null
+  season: 7
+  episode: 20
+  screen_size: null
+  container: mkv
+  type: episode
+
+? Show.2020.1080.1080p.mkv
+: title: Show
+  year: 2020
+  season: 10
+  episode: 80
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
+? "[Group] One Piece (1999) - 1080.mkv"
+: release_group: Group
+  title: One Piece
+  year: 1999
+  episode: 1080
+  screen_size: null
+  container: mkv
+  type: episode
+
+? "[Group] Hunter x Hunter (2011) - 720 - Title.mkv"
+: release_group: Group
+  title: Hunter x Hunter
+  year: 2011
+  episode: 720
+  episode_title: Title
+  screen_size: null
+  container: mkv
+  type: episode
+
+? Show.2019.720.mkv
+: options:
+    episode_prefer_number: true
+  title: Show
+  year: 2019
+  episode: 720
+  screen_size: null
+  container: mkv
+  type: episode

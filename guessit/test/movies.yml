@@ -2801,3 +2801,76 @@
   year: 2019
   episode: null
   type: movie
+
+# A bare resolution (480, 576, 720, 1080, 2160) separated from a year by a single separator is a
+# screen_size, not a season/episode split (#1116).
+? Movie.2001.720.mkv
+? Movie 2001 720.mkv
+? Movie.2001-720.mkv
+? Movie (2001) 720.mkv
+? Movie.(2001)-720.mkv
+: title: Movie
+  year: 2001
+  screen_size: 720p
+  season: null
+  episode: null
+  container: mkv
+  type: movie
+
+? Movie.2001-480.BluRay.mkv
+: title: Movie
+  year: 2001
+  screen_size: 480p
+  source: Blu-ray
+  season: null
+  episode: null
+  container: mkv
+  type: movie
+
+? Movie.2001.576.mkv
+: title: Movie
+  year: 2001
+  screen_size: 576p
+  season: null
+  episode: null
+  container: mkv
+  type: movie
+
+? Movie.2001.1080.BluRay.mkv
+: title: Movie
+  year: 2001
+  screen_size: 1080p
+  source: Blu-ray
+  season: null
+  episode: null
+  container: mkv
+  type: movie
+
+? Movie.2001.2160.mkv
+: title: Movie
+  year: 2001
+  screen_size: 2160p
+  season: null
+  episode: null
+  container: mkv
+  type: movie
+
+? Gladiator.EXTENDED.2000.720.BrRip.264.YIFY
+: title: Gladiator
+  edition: Extended
+  year: 2000
+  screen_size: 720p
+  source: Blu-ray
+  season: null
+  episode: null
+  type: movie
+
+? Gladiator.EXTENDED.2000.1080.BrRip.264.YIFY
+: title: Gladiator
+  edition: Extended
+  year: 2000
+  screen_size: 1080p
+  source: Blu-ray
+  season: null
+  episode: null
+  type: movie
