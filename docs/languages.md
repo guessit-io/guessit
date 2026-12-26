@@ -68,7 +68,11 @@ To recognise only yours, drop the defaults with `pristine` in a
 ```json
 {
   "pristine": ["allowed_languages", "allowed_countries"],
-  "allowed_languages": ["en", "fr"],
+  "allowed_languages": ["en", "fr", "mul", "und"],
   "allowed_countries": ["us"]
 }
 ```
+
+Keep `mul` and `und` in the list: `mul` stands for several languages (`MULTi`), and
+`und` for subtitles whose language the name does not tell (`SUBBED`). Without them,
+these tags are not detected.
