@@ -548,6 +548,7 @@ jobs:
         run: uv publish --trusted-publishing always dist/*.tar.gz dist/*.whl
 
   merge-to-develop:
+    if: ${{ !github.event.repository.fork }}
     needs: [ release ]
 
     runs-on: ubuntu-latest

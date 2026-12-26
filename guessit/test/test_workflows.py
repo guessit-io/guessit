@@ -363,6 +363,9 @@ class TestReleaseSteps:
         assert self._run_step(self.MERGE, repository)[0] == 0
         assert self._git(repository.parent / "origin", "rev-parse", "develop") == develop
 
+    def test_main_is_not_merged_in_a_fork(self) -> None:
+        assert _load("ci.yml")["jobs"]["merge-to-develop"]["if"] == "${{ !github.event.repository.fork }}"
+
     def test_main_is_merged_without_a_third_party_action(self) -> None:
         steps = _load("ci.yml")["jobs"]["merge-to-develop"]["steps"]
         assert [step["uses"].split("@")[0] for step in steps if "uses" in step] == ["actions/checkout"]
