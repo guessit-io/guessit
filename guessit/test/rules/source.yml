@@ -276,11 +276,17 @@
 : source: Ultra HDTV
   -other: Rip
 
-? +UHDRip
 ? +UHDTV Rip
 ? -UHDTV
 : source: Ultra HDTV
   other: Rip
+
+? +UHDRip
+? +UHD-Rip
+? +UHD Rip
+? +Movie.2020.UHD-Rip.mkv
+: source: null
+  other: [Ultra HD, Rip]
 
 ? UHD Bluray
 ? UHD 2160p Bluray

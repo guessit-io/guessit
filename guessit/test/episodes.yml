@@ -3431,8 +3431,8 @@
   audio_channels: '5.1'
   screen_size: 2160p
   streaming_service: Netflix
-  source: Ultra HDTV
-  other: Rip
+  source: null
+  other: [Ultra HD, Rip]
   video_codec: H.265
   release_group: TVS
   type: episode
