@@ -6092,3 +6092,44 @@
   season: 1
   episode: 2
   source: Web
+
+? Show 2nd Season 105.mkv
+? "[Group] Show 2nd Season 105 [1080p].mkv"
+: title: Show
+  season: 2
+  episode: 105
+
+? Show 2nd Season 205.mkv
+: title: Show
+  season: 2
+  episode: 5
+
+? Show 2nd Season 1x05.mkv
+: title: Show 2nd Season
+  season: 1
+  episode: 5
+
+? Show 2nd Season S03E05.mkv
+: title: Show 2nd Season
+  season: 3
+  episode: 5
+
+? Show 2nd Season S02E05.mkv
+: title: Show
+  season: 2
+  episode: 5
+
+? Show.S02E05.The.3rd.Season.mkv
+: title: Show
+  season: 2
+  episode: 5
+  episode_title: The 3rd Season
+
+? The 4th Season 1 Episode 2.mkv
+: title: The 4th
+  season: 1
+  episode: 2
+
+? Show 1st Season 2nd Season.mkv
+: title: Show
+  season: [1, 2]

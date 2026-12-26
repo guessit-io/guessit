@@ -407,7 +407,7 @@ def episodes(
         + r"@?@?"
         + build_or_pattern(season_words, name="seasonMarker")
         + r"(?![^\W\d_])",
-        tags=["numfirst", "ordinal"],
+        tags=["ordinal"],
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "season"),
     )
     rebulk.regex(
@@ -583,8 +583,10 @@ def episodes(
     rebulk.rules(
         RemoveGroupIdSeasonEpisode,
         NumberFirstConflict(seps),
+        OrdinalSeasonConflict(seps, season_ordinal_suffixes, strong_discrete_separators + range_separators),
         RemoveWeakIfSeasonDisabled(season_ep_markers),
         WeakConflictSolver,
+        RemoveOrdinalSeasonIfSxxExx,
         RemoveInvalidSeason,
         RemoveInvalidEpisode,
         SeePatternRange([*range_separators, "_"]),
@@ -668,8 +670,6 @@ class NumberFirstConflict(Rule):
     preceding keyword ("Temporada 1 Capitulo 25", "Show 2019 Сезон 1 Серия 5"
     -> the 1 is the season, the year is not a number-first marker). A
     number-first match also always wins over a weak guess on the same span.
-
-    An ordinal always owns its keyword: in "2nd Season 24", the 24 is not the season.
     """
 
     priority = BEFORE_CONFLICT_SOLVER
@@ -698,11 +698,6 @@ class NumberFirstConflict(Rule):
                 None,
             )
             if not marker:
-                continue
-            if "ordinal" in numfirst.tags:
-                for other in matches.at_span(marker.span, lambda m: m.name == "seasonMarker"):
-                    if other.initiator is not numfirst.initiator:
-                        drop(other)
                 continue
             trailing = matches.next(
                 marker,
@@ -782,6 +777,82 @@ class RemoveWeakIfSeasonDisabled(Rule):
                 for separator in m.initiator.children.named("episodeSeparator")
             ),
         )
+
+
+class OrdinalSeasonConflict(Rule):
+    """
+    Arbitrate a season word between the ordinal before it and the number after it.
+
+    The ordinal owns the word: in "2nd Season 24", 24 is the episode, and "2nd Season 105" is not
+    season 1 either. It gives it up when the number after the word is itself followed by a marked
+    episode ("The 4th Season 1 Episode 2"), and when it ends a list of ordinals, which is not
+    read ("1st & 2nd Season").
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def __init__(self, seps: str, suffixes: list[str], list_separators: list[str]) -> None:
+        super().__init__()
+        self.seps = seps
+        any_seps = "[" + re.escape(seps) + "]*"
+        separator = "(?:" + build_or_pattern(list_separators, escape=True) + ")?"
+        self.ordinal_before = re.compile(
+            r"\d" + build_or_pattern(suffixes) + any_seps + separator + any_seps + "$", re.IGNORECASE
+        )
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        input_string = matches.input_string or ""
+        for ordinal in matches.tagged("ordinal", lambda m: m.name == "season"):
+            parent = ordinal.initiator
+            word_first = [
+                other.initiator
+                for marker in parent.children.named("seasonMarker")
+                for other in matches.at_span(marker.span, lambda m: m.name == "seasonMarker")
+                if other.initiator is not parent
+            ]
+            if self.ordinal_before.search(input_string[: parent.start]) or any(
+                self._is_followed_by_episode(matches, other, input_string) for other in word_first
+            ):
+                dropped = [parent]
+            else:
+                other_seasons = matches.range(
+                    parent.end,
+                    predicate=lambda m: m.name == "season" and m.initiator.name == "weak_duplicate",
+                )
+                dropped = [*word_first, *(m.initiator for m in other_seasons if m.value != ordinal.value)]
+            for initiator in dropped:
+                to_remove.extend([initiator, *initiator.children])
+        return to_remove
+
+    def _is_followed_by_episode(self, matches: Matches, season: Match, input_string: str) -> bool:
+        return any(
+            not input_string[season.end : marker.start].strip(self.seps)
+            for marker in matches.named("episodeMarker", lambda m: m.start >= season.end)
+        )
+
+
+class RemoveOrdinalSeasonIfSxxExx(Rule):
+    """
+    Leave an ordinal season in the title when a season marker gives another one: "Show 2nd Season S03E05".
+    """
+
+    priority = VALIDATION
+    consequence = RemoveMatch
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        for filepart in matches.markers.named("path"):
+            seasons = matches.range(
+                filepart.start, filepart.end, lambda m: m.name == "season" and "SxxExx" in m.tags and not m.private
+            )
+            for ordinal in matches.range(
+                filepart.start, filepart.end, lambda m: m.name == "season" and "ordinal" in m.tags
+            ):
+                if seasons and ordinal.value not in [season.value for season in seasons]:
+                    to_remove.extend([ordinal.initiator, *ordinal.initiator.children])
+        return to_remove
 
 
 class WeakConflictSolver(Rule):
