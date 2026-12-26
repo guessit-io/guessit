@@ -142,6 +142,19 @@ def test_exception() -> None:
     assert "Please report at https://github.com/guessit-io/guessit/issues" in str(excinfo.value)
 
 
+@pytest.mark.parametrize("option", ["expected_title", "expected_group"])
+@pytest.mark.parametrize("value", ["re:ze(ro", "re:a{99999999999}"])
+def test_invalid_expected_regex(option: str, value: str) -> None:
+    with pytest.raises(ConfigurationException) as excinfo:
+        guessit("x s01e01.mkv", {option: [value]})
+    assert option in str(excinfo.value)
+    assert value in str(excinfo.value)
+
+
+def test_expected_title_starting_with_regex_prefix() -> None:
+    assert guessit("Re:Zero.S01E01.mkv", {"expected_title": ["re:re:zero"]})["title"] == "Re:Zero"
+
+
 def test_suggested_expected() -> None:
     with open(os.path.join(__location__, "suggested.json"), encoding="utf-8") as f:
         content = json.load(f)
