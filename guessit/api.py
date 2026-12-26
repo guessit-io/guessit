@@ -251,6 +251,7 @@ class GuessItApi:
 
     def _clear_state(self) -> None:
         self.rebulk: Rebulk | None = None
+        self._rules_builder: Callable[..., Rebulk] | None = None
         self.config: dict[str, Any] | None = None
         self.load_config_options: Any = None
         self.advanced_config: Any = None
@@ -324,11 +325,6 @@ class GuessItApi:
         force: bool = False,
         sanitize_options: bool = True,
     ) -> _Configured:
-        # A cached rule set was built by whichever builder was in use then, so an explicit builder bypasses the cache.
-        use_cache = rules_builder is None
-        if not rules_builder:
-            rules_builder = rebulk_builder
-
         if sanitize_options:
             options = parse_options(options, True)
             options = self._fix_encoding(options)
@@ -340,6 +336,14 @@ class GuessItApi:
             key = None
 
         with self._lock:
+            # A builder given to configure stays in use until reset() or another builder replaces it.
+            builder_changed = rules_builder is not None and rules_builder is not self._rules_builder
+            effective_builder = rules_builder if rules_builder is not None else self._rules_builder
+            if effective_builder is None:
+                effective_builder = rebulk_builder
+            # A cached rule set was built by whichever builder was in use then, so an explicit builder bypasses it.
+            use_cache = rules_builder is None
+
             config_reloaded = (
                 self.config is None
                 or self.load_config_options is None
@@ -350,7 +354,11 @@ class GuessItApi:
             )
             # merge_options deep-copies its first argument, so building the effective options is costly:
             # keep them per option set, along with the rule set they were built for.
-            cached = self._configured.pop(key, None) if key is not None and not config_reloaded else None
+            cached = (
+                self._configured.pop(key, None)
+                if key is not None and not config_reloaded and not builder_changed
+                else None
+            )
             configured = cached if use_cache else None
             if configured is None:
                 # The options may hold iterators, so they are read here only.
@@ -364,9 +372,9 @@ class GuessItApi:
                 _check_type(effective_options)
                 advanced_config = merge_options(config.get("advanced_config"), normalized.get("advanced_config"))
                 rebulk, built_for = self.rebulk, self.advanced_config
-                if force or not rebulk or not built_for or built_for != advanced_config:
+                if force or builder_changed or not rebulk or not built_for or built_for != advanced_config:
                     built_for = deepcopy(advanced_config)
-                    rebulk = rules_builder(advanced_config)
+                    rebulk = effective_builder(advanced_config)
                 _check_property_names(effective_options, rebulk)
                 configured = _Configured(config, built_for, rebulk, effective_options)
 
@@ -374,7 +382,10 @@ class GuessItApi:
             # be built, leave it as it was, and are refused again at the next call.
             if config_reloaded:
                 self.load_config_options = options
+            if config_reloaded or builder_changed:
                 self._configured.clear()
+            if builder_changed:
+                self._rules_builder = rules_builder
             if key is not None:
                 self._configured[key] = configured
                 self._evict()

@@ -2,12 +2,16 @@
 import json
 import os
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pytest_mock import MockerFixture
+from rebulk import Rebulk
 
 from .. import api
 from ..api import GuessitException, default_api, guessit, properties, suggested_expected
+from ..options import ConfigurationException
+from ..rules import rebulk_builder
 
 __location__ = os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__)))
 
@@ -184,6 +188,57 @@ def test_should_not_rebuild_rebulk_on_same_advanced_config(mocker: MockerFixture
 
     assert rebulk_builder_spy.call_count == 0
     rebulk_builder_spy.reset_mock()
+
+
+def _mood_builder(config: dict[str, Any]) -> Rebulk:
+    mood = Rebulk().string("Pilot", name="mood", value="Hopeful")
+    return rebulk_builder(config).rebulk(mood)
+
+
+def test_configure_with_a_rules_builder_after_a_first_call_uses_it() -> None:
+    custom_api = api.GuessItApi()
+    builds: list[dict[str, Any]] = []
+
+    def builder(config: dict[str, Any]) -> Rebulk:
+        builds.append(config)
+        return _mood_builder(config)
+
+    options = {"no_user_config": True}
+    custom_api.guessit("Show.Pilot.mkv", options)
+    custom_api.configure(options, rules_builder=builder)
+    assert len(builds) == 1
+    assert custom_api.guessit("Show.Pilot.mkv", {**options, "show_property": "mood"})["mood"] == "Hopeful"
+
+    advanced = {**options, "advanced_config": {"language": {"subtitle_prefixes": ["tr"]}}}
+    custom_api.guessit("Show.Pilot.mkv", advanced)
+    assert len(builds) == 2
+    assert custom_api.guessit("Show.Pilot.mkv", {**advanced, "show_property": "mood"})["mood"] == "Hopeful"
+    assert len(builds) == 2
+
+
+def test_reset_clears_a_rules_builder_given_to_configure() -> None:
+    custom_api = api.GuessItApi()
+    options = {"no_user_config": True}
+    custom_api.configure(options, rules_builder=_mood_builder)
+    assert custom_api.guessit("Show.Pilot.mkv", {**options, "show_property": "mood"})["mood"] == "Hopeful"
+
+    custom_api.reset()
+    with pytest.raises(ConfigurationException, match="unknown property: 'mood'"):
+        custom_api.guessit("Show.Pilot.mkv", {**options, "show_property": "mood"})
+
+
+def test_same_rules_builder_given_twice_builds_rules_once() -> None:
+    custom_api = api.GuessItApi()
+    builds: list[dict[str, Any]] = []
+
+    def builder(config: dict[str, Any]) -> Rebulk:
+        builds.append(config)
+        return _mood_builder(config)
+
+    options = {"no_user_config": True}
+    custom_api.configure(options, rules_builder=builder)
+    custom_api.configure(options, rules_builder=builder)
+    assert len(builds) == 1
 
 
 def test_split_words_backward_compatible() -> None:
