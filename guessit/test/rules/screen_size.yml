@@ -287,3 +287,10 @@
       screen_size:
         progressive: ["400"]
   screen_size: 720p
+
+? Movie.2020.1920x000.mkv
+? Movie.2020.1920 x 000.mkv
+: title: Movie
+  year: 2020
+  screen_size: 1920x000
+  aspect_ratio: null

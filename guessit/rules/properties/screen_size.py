@@ -130,6 +130,11 @@ class PostProcessScreenSize(Rule):
                 continue
 
             width = values["width"]
+            if not int(height):
+                # No aspect ratio can be computed from a height of zero ("1920x000").
+                match.value = f"{width}x{height}"
+                continue
+
             calculated_ar = float(width) / float(height)
 
             aspect_ratio = Match(
