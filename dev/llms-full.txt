@@ -495,8 +495,9 @@ Useful flags:
 Run `guessit --help` for the complete list.
 
 `--json` prints one document per line, one for each name. `--yaml` prints a mapping
-of each name to its guess, or one document per name with `--show-property`. Logs,
-warnings and errors go to stderr.
+of each name to its guess, or one document per name with `--show-property`. A property
+list, a schema and guesses printed by the same `--yaml` command are separate documents,
+each after a `---` line. Logs, warnings and errors go to stderr.
 
 A language or a country is written as its name in JSON (`French`, `FRANCE`), and as
 its code in YAML (`fr`, `FR`). `--show-property` without a format gives the code of a

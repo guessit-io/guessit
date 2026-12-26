@@ -929,8 +929,9 @@ a CLI-style string).</p>
 </ul>
 <p>Run <code>guessit --help</code> for the complete list.</p>
 <p><code>--json</code> prints one document per line, one for each name. <code>--yaml</code> prints a mapping
-of each name to its guess, or one document per name with <code>--show-property</code>. Logs,
-warnings and errors go to stderr.</p>
+of each name to its guess, or one document per name with <code>--show-property</code>. A property
+list, a schema and guesses printed by the same <code>--yaml</code> command are separate documents,
+each after a <code>---</code> line. Logs, warnings and errors go to stderr.</p>
 <p>A language or a country is written as its name in JSON (<code>French</code>, <code>FRANCE</code>), and as
 its code in YAML (<code>fr</code>, <code>FR</code>). <code>--show-property</code> without a format gives the code of a
 single language: use it with <code>--json</code> or <code>--yaml</code> to read several. A name leaves out what
