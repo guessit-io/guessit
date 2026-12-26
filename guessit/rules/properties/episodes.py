@@ -20,6 +20,7 @@ from guessit.rules import match_processors
 from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ..common import alt_dash, dash, seps, seps_no_fs, seps_no_groups
+from ..common.counter import COUNTER_MAX_DIGITS
 from ..common.date import has_single_separator, valid_year
 from ..common.formatters import strip
 from ..common.keys import COUNT, EPISODE, SEASON, VERSION
@@ -2047,7 +2048,7 @@ class FansubEpisodeNumber(Rule):
 
     properties = {"episode": [None], "version": [None]}
 
-    number = r"(?P<episode>[0-9])(?:v(?P<version>[0-9]{1,3}))?"
+    number = rf"(?P<episode>[0-9])(?:v(?P<version>[0-9]{{1,{COUNTER_MAX_DIGITS}}}))?"
     end_of_title_re = re.compile(r"[\s._-]*(?:(?P<words>.*[^\s._&+,-])[ ._]+(?:-[ ._]+)?)?" + number, re.IGNORECASE)
     in_parentheses_re = re.compile(r"\(" + number + r"\)", re.IGNORECASE)
     word_re = re.compile(r"[^\W\d_]+|\d+")

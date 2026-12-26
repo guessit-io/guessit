@@ -15,7 +15,7 @@ from ...config import load_config_patterns
 from ...reutils import build_or_pattern
 from ...rules.common.formatters import raw_cleanup
 from ..common import dash, seps
-from ..common.keys import COUNTER_MAX_DIGITS
+from ..common.counter import COUNTER_MAX_DIGITS, parse_counter
 from ..common.pattern import is_disabled, is_disabled_with
 from ..common.priorities import LATE_VALIDATION, POST_PROCESSING, VALIDATION
 from ..common.validators import and_, seps_after, seps_before, seps_surround
@@ -110,7 +110,7 @@ def _has_vr_context(matches: Matches, filepart: Match) -> bool:
 #: The leading version ``v`` is excluded so ``ED2v2`` yields number ``2``, version ``2``.
 #: ``[^\W\d_]`` (a letter) avoids a ``-`` range, which the ``dash`` abbreviation
 #: would otherwise rewrite into a broken nested character set.
-_CREDITS_NUMBER = r"(?P<credits_number>\d+(?:(?![vV]\d)[^\W\d_])?)?"
+_CREDITS_NUMBER = rf"(?P<credits_number>\d{{1,{COUNTER_MAX_DIGITS}}}(?:(?![vV]\d)[^\W\d_])?)?"
 #: Optional version suffix glued to an opening/ending token, e.g. ``v2`` in ``ED2v2``.
 _CREDITS_VERSION = r"(?:-?[vV](?P<version>\d+))?"
 _CREDITS_SUFFIX = _CREDITS_NUMBER + _CREDITS_VERSION
@@ -151,7 +151,7 @@ def opening_ending_credits(rebulk: Rebulk, config: dict[str, Any]) -> None:
             formatter={
                 "other": lambda _match, value=value: value,
                 "credits_number": _format_credits_number,
-                "version": int,
+                "version": parse_counter,
             },
             properties={"other": [value, *more_values], "credits_number": [None], "version": [None]},
             disabled=_is_other_disabled,

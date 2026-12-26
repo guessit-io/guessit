@@ -433,6 +433,8 @@ def test_lone_variant_rule_reads_requires_other_language_from_config() -> None:
 @pytest.fixture
 def lowest_int_digits_limit() -> Iterator[None]:
     """The lowest limit Python accepts for the digits of an integer: the time to guess a longer name adds up."""
+    if not hasattr(sys, "set_int_max_str_digits"):
+        pytest.skip("this version of Python has no limit")
     limit = sys.get_int_max_str_digits()
     sys.set_int_max_str_digits(640)
     yield
@@ -453,6 +455,11 @@ def lowest_int_digits_limit() -> Iterator[None]:
         ("[Group] Show 5v{} [1080p].mkv", "version"),
         ("Show 01 of {}.mkv", "episode_count"),
         ("Show.CD{}.mkv", "cd"),
+        ("[Group] Show OP{} [1080p].mkv", "credits_number"),
+        ("[Group] Show NCED1v{} [1080p].mkv", "version"),
+        ("Show.{}GB.mkv", "size"),
+        ("Show.{}kbps.mkv", "audio_bit_rate"),
+        ("[{}] Show - 05 [1080p].mkv", "release_group"),
         ("Show.x{}.mkv", "bonus"),
     ],
 )
@@ -472,4 +479,13 @@ def test_repack_with_too_many_digits_counts_for_one() -> None:
 
 
 def test_counter_of_the_most_digits_is_read() -> None:
-    assert guessit("Show.S01E" + "1" * 100 + ".mkv")["episode"] == int("1" * 100)
+    number = "1" * 100
+
+    assert guessit(f"Show.S01E{number}.mkv")["episode"] == int(number)
+    assert guessit(f"[Group] Show 5v{number} [1080p].mkv")["version"] == int(number)
+
+
+@pytest.mark.usefixtures("lowest_int_digits_limit")
+@pytest.mark.parametrize("name", ["Show.Season.1.{}.mkv", "Show.Seasons.1-{}.mkv", "Show.Season.1.to.{}.mkv"])
+def test_season_before_a_number_with_too_many_digits_is_read(name: str) -> None:
+    assert guessit(name.format("1" * 641))["season"] == 1

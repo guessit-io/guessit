@@ -19,19 +19,8 @@ from __future__ import annotations
 from rebulk import Key
 from rebulk.remodule import re
 
+from .counter import parse_counter
 from .quantity import BitRate, Size
-
-#: The most digits of a counter. ``int()`` refuses a longer number from a limit that can be as low as 640 digits.
-COUNTER_MAX_DIGITS = 100
-
-
-def parse_counter(value: str) -> int:
-    """
-    Convert the digits of a counter, cut one digit after the most it can have.
-
-    The match of a cut number is removed by :class:`~guessit.rules.processors.RemoveOversizedCounters`.
-    """
-    return int(value[: COUNTER_MAX_DIGITS + 1])
 
 
 def _format_volume(value: str) -> int:

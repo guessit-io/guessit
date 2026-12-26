@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, TypeVar
 from rebulk.validators import chars_after, chars_before, chars_surround
 
 from . import seps
+from .counter import COUNTER_MAX_DIGITS
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -42,6 +43,8 @@ def int_coercable(string: str) -> bool:
     :return:
     :rtype:
     """
+    if len(string) > COUNTER_MAX_DIGITS and string.isdecimal():
+        return True
     try:
         int(string)
         return True
