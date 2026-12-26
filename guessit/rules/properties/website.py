@@ -37,7 +37,7 @@ def website(config: dict[str, Any]) -> Rebulk:
 
     data_files = files("guessit.data")
     tld_file = data_files.joinpath("tlds-alpha-by-domain.txt").read_text(encoding="utf-8")
-    tlds = [tld.strip() for tld in tld_file.split("\n") if "--" not in tld][1:]  # All registered domain extension
+    tlds = [tld.strip() for tld in tld_file.splitlines()[1:] if tld.strip() and "--" not in tld]
 
     safe_tlds = config["safe_tlds"]  # For sure a website extension
     safe_subdomains = config["safe_subdomains"]  # For sure a website subdomain
