@@ -20,7 +20,7 @@ from ..common.expected import build_expected_function
 from ..common.formatters import cleanup, reorder_title
 from ..common.pattern import is_disabled
 from ..common.priorities import MAIN, POST_PROCESSING, TITLE_EXTENSION, TITLE_FALLBACK, VALIDATION
-from ..common.validators import seps_surround
+from ..common.validators import has_value, seps_surround
 from .film import FilmTitleRule
 from .language import (
     NON_SPECIFIC_LANGUAGES,
@@ -711,7 +711,7 @@ class PropertyAtTitlePositionAsTitle(Rule):
             )
             if not anchor:
                 continue
-            lead = matches.range(filepart.start, filepart.end, lambda m: not m.private and m.value, 0)
+            lead = matches.range(filepart.start, filepart.end, lambda m: not m.private and has_value(m), 0)
             if not lead or lead.name not in ("other", "country"):
                 continue
             # Only an alphabetic token reads as a real title; a technical "other" such as "3D"

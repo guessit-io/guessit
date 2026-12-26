@@ -29,6 +29,11 @@ def between_1_and_99(match: Match) -> bool:
     return bool(0 < match.value < 100)
 
 
+def has_value(match: Match) -> bool:
+    """Check that the match has a value. The undetermined language is one, though it is falsy."""
+    return bool(match.value) or match.name in ("language", "subtitle_language")
+
+
 def int_coercable(string: str) -> bool:
     """
     Check if string can be coerced to int

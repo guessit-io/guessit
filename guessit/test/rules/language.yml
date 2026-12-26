@@ -82,3 +82,23 @@
 # anchor: a real (non-common-word) language is unaffected by the filter
 ? Show.S01E01.German.1080p.WEB-DL.mkv
 : language: German
+
+# --- #1080: an undetermined language is a language, whatever the word it is written with ---
+? Movie.2020.Undetermined.1080p.mkv
+? Movie.2020.und.1080p.mkv
+: title: Movie
+  language: und
+
+? Movie.2020.Undetermined.Subs.1080p.mkv
+: title: Movie
+  subtitle_language: und
+
+? Movie.2020.French.Undetermined.1080p.mkv
+: title: Movie
+  language: French
+
+# it still separates the title from what follows, though babelfish.Language("und") is falsy
+? Friends.und.INTEGRALE.MULTi.1080p.BluRay-GRP
+: title: Friends
+  language: und
+  -episode_title: MULTi

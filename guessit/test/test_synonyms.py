@@ -56,6 +56,15 @@ def test_each_instance_uses_its_own_synonyms(name: str, codes: tuple[str, str], 
             assert str(api.guessit(_NAME, options)[name]) == value
 
 
+@pytest.mark.parametrize("word", ["und", "Undetermined", "Zorglub"])
+def test_undetermined_language_is_a_language(word: str) -> None:
+    name = _NAME.replace("Zorglub", word)
+    language = GuessItApi().guessit(name, _synonyms("language", "und"))["language"]
+
+    assert isinstance(language, babelfish.Language)
+    assert language == babelfish.Language("und")
+
+
 @pytest.mark.parametrize("name", ["language", "country"])
 def test_invalid_synonyms_only_break_their_own_calls(name: str) -> None:
     api = GuessItApi()
