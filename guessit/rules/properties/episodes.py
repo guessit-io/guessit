@@ -2076,7 +2076,12 @@ class FansubEpisodeNumber(Rule):
         extension = matches.range(title.end, filepart.end, lambda m: m.name == "container" and "extension" in m.tags, 0)
         end = extension.start if extension else filepart.end
         after = input_string[title.end : end].lstrip(self.seps)
-        if (after and after[0] not in "([{") or any(word in self.release_words for word in self._words(after)):
+        if after and after[0] not in "([{":
+            return False
+        tags = after
+        for checksum in matches.range(title.end, end, lambda m: m.name == "crc32"):
+            tags = tags.replace(checksum.raw or "", "")
+        if any(word in self.release_words for word in self._words(tags)):
             return False
 
         raw = (title.raw or "").rstrip(self.seps)
