@@ -96,3 +96,9 @@
 
 ? VP9
 : video_codec: VP9
+
+? AV1
+? av1
+? -xav1
+? -av1x
+: video_codec: AV1
