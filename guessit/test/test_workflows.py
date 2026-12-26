@@ -89,6 +89,10 @@ def test_the_documentation_is_built_without_write_permission(name: str) -> None:
     assert jobs["deploy"]["needs"] == ["build"]
     assert jobs["deploy"]["permissions"] == {"contents": "write", "actions": "write"}
     assert "touch site/.nojekyll" in _commands(jobs["deploy"])
+    upload = next(
+        step for step in jobs["build"]["steps"] if step.get("uses", "").startswith("actions/upload-artifact@")
+    )
+    assert upload["with"]["retention-days"] == 7
 
 
 def test_the_workflows_never_resolve_the_lock_again() -> None:

@@ -35,7 +35,7 @@ jobs:
         with:
           name: site
           path: site
-          retention-days: 1
+          retention-days: 7
 
   # Alone with the write rights: it runs neither zensical nor its dependencies.
   deploy:
