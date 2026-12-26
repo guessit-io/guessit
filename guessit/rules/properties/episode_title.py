@@ -15,7 +15,7 @@ from ..common import seps, title_seps
 from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
 from ..common.priorities import LATE_VALIDATION, MAIN, POST_PROCESSING, VALIDATION
-from ..common.validators import or_
+from ..common.validators import has_value, or_
 from ..properties.title import TitleBaseRule, TitleFromPosition
 from ..properties.type import TypeProcessor
 
@@ -211,7 +211,7 @@ class ReclaimCameraEpisodeTitle(Rule):
             if not filepart:
                 continue
             # Must directly follow an episode/season marker (only separators in between).
-            before = matches.range(filepart.start, source.start, lambda m: not m.private and m.value, -1)
+            before = matches.range(filepart.start, source.start, lambda m: not m.private and has_value(m), -1)
             if not before or before.name not in ("episode", "season", "episode_count", "season_count"):
                 continue
             if any(ch not in seps for ch in input_string[before.end : source.start]):
@@ -220,7 +220,7 @@ class ReclaimCameraEpisodeTitle(Rule):
             after = matches.range(
                 source.end,
                 filepart.end,
-                lambda m: not m.private and m.value and m.name != "container",
+                lambda m: not m.private and has_value(m) and m.name != "container",
                 0,
             )
             if after:
@@ -254,7 +254,7 @@ class EpisodeTitleFromPosition(TitleBaseRule):
         # A release tag (REPACK -> Proper, INTERNAL, ...) can sit between the episode marker and
         # the episode title (upstream #775: "...S00E01.REPACK.Episode.Title..."). Such a tag is the
         # hole's immediate predecessor, so the adjacency check above misses the marker; look past it.
-        for previous in reversed(matches.range(0, hole.start, lambda m: not m.private and bool(m.value))):
+        for previous in reversed(matches.range(0, hole.start, lambda m: not m.private and has_value(m))):
             if previous.name in ("other", "proper_count"):
                 continue
             return previous.named(*self.previous_names)

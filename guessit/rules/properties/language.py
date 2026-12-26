@@ -16,7 +16,7 @@ from rebulk.remodule import re
 from ..common import seps
 from ..common.pattern import is_disabled
 from ..common.priorities import LATE_VALIDATION, MAIN
-from ..common.validators import seps_surround
+from ..common.validators import has_value, seps_surround
 from ..common.words import iter_words
 
 if TYPE_CHECKING:
@@ -86,7 +86,11 @@ def language(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
         ).find(string)
 
     rebulk.functional(
-        find_languages, properties={"language": [None]}, disabled=lambda context: not context.get("allowed_languages")
+        find_languages,
+        # The undetermined language is falsy, and Rebulk formats the raw text of a match whose value is falsy.
+        formatter=lambda _: UNDETERMINED,
+        properties={"language": [None]},
+        disabled=lambda context: not context.get("allowed_languages"),
     )
     rebulk.rules(
         SubtitleExtensionRule,
@@ -216,11 +220,7 @@ def to_rebulk_match(language_match: _LanguageMatch) -> tuple[int, int, dict[str,
     end = word.end
     name = language_match.property_name
     if language_match.lang == UNDETERMINED:
-        return (
-            start,
-            end,
-            {"name": name, "value": word.value.lower(), "formatter": babelfish.Language, "tags": ["weak-language"]},
-        )
+        return start, end, {"name": name, "value": UNDETERMINED, "tags": ["weak-language"]}
 
     return start, end, {"name": name, "value": language_match.lang}
 
@@ -575,7 +575,7 @@ class RemoveInvalidLanguages(Rule):
             # subtitle tag, not a stray common word — keep it even when blacklisted (#668). A
             # Title-Case token ("Dr.No.srt", "Garfield.It.srt") is the last word of the title, so
             # the casing check leaves it for the title.
-            following = matches.next(match, predicate=lambda m: not m.private and bool(m.value), index=0)
+            following = matches.next(match, predicate=lambda m: not m.private and has_value(m), index=0)
             if (
                 match.raw is not None
                 and match.raw.islower()
@@ -611,7 +611,7 @@ class RemoveUndeterminedLanguages(Rule):
         for match in matches.range(
             0, len(matches.input_string or ""), predicate=lambda m: m.name in ("language", "subtitle_language")
         ):
-            if match.value == "und":
+            if match.value == UNDETERMINED:
                 previous = matches.previous(match, index=0)
                 next_ = matches.next(match, index=0)
                 if (previous and previous.name == "language") or (next_ and next_.name == "language"):
