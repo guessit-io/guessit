@@ -527,7 +527,7 @@ def episodes(
         r"v(?P<version>\d+)"
     ).repeater("?").regex(
         r"(?P<episodeSeparator>-)(?P<episode>\d{1,3})(?:v(?P<version>\d+))?", abbreviations=None
-    ).repeater("?")
+    ).repeater("*")
 
     # e112, e113, 1e18, 3e19
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
@@ -979,15 +979,19 @@ class NumberAfterSeasonWord(Rule):
 
     @staticmethod
     def _is_other_property(match: Match) -> bool:
-        return not match.private and match.name not in ("episode", "season", "version", "date", "year")
+        return (
+            not match.private
+            and match.name not in ("episode", "season", "version", "date", "year")
+            and not any(tag.startswith("weak-") for tag in match.tags)
+        )
 
     @classmethod
     def _end_of_another_property(cls, matches: Matches, number: Match) -> list[Match]:
-        """The end of the range when another property reads it: "10" in "5v2-10-bit"."""
-        separator = number.children.named("episodeSeparator", index=0)
-        if not separator or not matches.range(separator.end, number.end, cls._is_other_property):
-            return []
-        return [child for child in number.children if child.start >= separator.start]
+        """The end of the range from the number another property reads: "10" in "5v2-10-bit"."""
+        for separator in sorted(number.children.named("episodeSeparator"), key=lambda m: m.start):
+            if matches.starting(separator.end, cls._is_other_property):
+                return [child for child in number.children if child.start >= separator.start]
+        return []
 
     @classmethod
     def _is_folder_of_the_episode(cls, matches: Matches, number: Match) -> bool:
