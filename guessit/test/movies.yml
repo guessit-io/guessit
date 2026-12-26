@@ -2809,3 +2809,12 @@
 ? Movie 1-2.mkv
 : title: Movie 1-2
   type: movie
+
+? "[Group][Title (2010)][1080p].mkv"
+: title: Title
+  year: 2010
+  release_group: Group
+
+? "[1080p][x264].mkv"
+: title: null
+  release_group: null

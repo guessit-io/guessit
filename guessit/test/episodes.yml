@@ -6459,3 +6459,71 @@
   season: 1
   episode: [1, 2, 3]
   version: 2
+
+? "[FuktLogik][Sayonara_Zetsubou_Sensei][01][DVDRip][x264_AC3].mkv"
+: title: Sayonara Zetsubou Sensei
+  release_group: FuktLogik
+  episode: 1
+  source: DVD
+
+? "[52wy][SlamDunk][001][Jpn_Chs_Cht][x264_aac][DVDRip][7FE2C873].mkv"
+: title: SlamDunk
+  release_group: 52wy
+  episode: 1
+  language: ja
+
+? "[Mobile Suit Gundam Seed Destiny HD REMASTER][07][Big5][720p][AVC_AAC][encoded by SEED].mp4"
+: title: Mobile Suit Gundam Seed Destiny
+  edition: Remastered
+  episode: 7
+  release_group: encoded by SEED
+
+? "[Keroro].148.[Xvid.mp3].[FE68D5F1].avi"
+: title: Keroro
+  release_group: null
+  episode: 148
+
+? "[異域字幕組][漆黑的子彈][Black Bullet][11][1280x720][繁体].mp4"
+: title: Black Bullet
+  alternative_title: 漆黑的子彈
+  release_group: 異域字幕組
+  episode: 11
+
+? "[Group][Title S01E05][1080p].mkv"
+: title: Title
+  release_group: Group
+  season: 1
+  episode: 5
+
+? "[www.site.com][Title][05].mkv"
+: title: Title
+  website: www.site.com
+  release_group: null
+  episode: 5
+
+? "[Show][French][05].mkv"
+: title: Show
+  language: fr
+  episode: 5
+
+? "Show/[Group][Title][05][1080p].mkv"
+: title: Show
+  release_group: Group
+  episode: 5
+
+? "[Group] Title [05][1080p].mkv"
+: title: Title
+  release_group: Group
+  episode: 5
+
+? "[Title][Group][05][1080p].mkv"
+: options: {expected_group: [Group]}
+  title: Title
+  release_group: Group
+  episode: 5
+
+? "[Group][Title][05][1080p].mkv"
+: options: {expected_group: [Group]}
+  title: Title
+  release_group: Group
+  episode: 5

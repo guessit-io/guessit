@@ -84,6 +84,7 @@ def title(
         PreferTitleWithYear,
         ExtendLoneArticleTitle(articles, markers),
         PropertyAtTitlePositionAsTitle,
+        BracketedTitle,
         KeepTrailingStopWordTitle(title_stop_words),
         SplitOriginalScriptTitle,
     )
@@ -101,6 +102,11 @@ def title(
     )
 
     return rebulk
+
+
+_TEXT_NAMES = frozenset(
+    ("release_group", "episode_title", "alternative_title", "language", "country", "episode_details")
+)
 
 
 class TitleBaseRule(Rule):
@@ -788,6 +794,106 @@ class PropertyAtTitlePositionAsTitle(Rule):
                     input_string=input_string,
                 )
             )
+
+
+class BracketedTitle(Rule):
+    """
+    Find the title of a name whose parts are all in square brackets, when nothing else gives one.
+
+    Only the brackets at the start of the name that hold words count, up to the first one that starts
+    with a property. A single one is the title: ``[Title][05]``. Otherwise the first one is the
+    release group and the second one the title: ``[Group][Title][05]``. When the second one is not in
+    Latin script, a later one that is gives the title, and the one before it the alternative title.
+    """
+
+    priority = TITLE_FALLBACK
+    dependency = PropertyAtTitlePositionAsTitle
+    consequence = [RemoveMatch, AppendMatch]
+
+    properties = {"title": [None], "alternative_title": [None], "release_group": [None]}
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        if matches.named("title"):
+            return False
+        filepart = matches.markers.named("path", index=-1)
+        if not filepart:
+            return False
+        texts = self._leading_texts(matches, filepart)
+        if not texts:
+            return False
+
+        known_group = matches.named("release_group", lambda m: not self._is_text(m))
+        release_group = texts.pop(0) if len(texts) > 1 and not known_group else None
+        title_index = 0
+        if not self._is_latin(texts[0]):
+            title_index = next((i for i, text in enumerate(texts) if self._is_latin(text)), 0)
+
+        to_append = [self._named(texts[title_index], "title")]
+        if title_index > 0:
+            to_append.append(self._named(texts[title_index - 1], "alternative_title"))
+        if release_group:
+            to_append.append(self._named(release_group, "release_group"))
+
+        to_remove = [
+            match
+            for match in matches.range(filepart.start, filepart.end)
+            if self._is_text(match)
+            and (
+                (match.name == "release_group" and release_group)
+                or any(match.start < text.end and text.start < match.end for text in to_append)
+            )
+        ]
+        return to_remove, to_append
+
+    @staticmethod
+    def _leading_texts(matches: Matches, filepart: Match) -> list[Match]:
+        """The text at the start of each bracketed group, until a group starts with a property."""
+        input_string = matches.input_string or ""
+        texts: list[Match] = []
+        position = filepart.start
+        for group in sorted(
+            matches.markers.range(filepart.start, filepart.end, lambda m: m.name == "group"), key=lambda m: m.start
+        ):
+            if group.start < position:
+                continue
+            if input_string[group.start] != "[" or input_string[position : group.start].strip(" ._"):
+                break
+            position = group.end
+            inner = matches.range(group.start, group.end, lambda m: not m.private and has_value(m))
+            prop = next((match for match in inner if not BracketedTitle._is_text(match)), None)
+            text = Match(group.start + 1, max(prop.initiator.start, group.start + 1) if prop else group.end - 1)
+            text.input_string = input_string
+            if not any(char.isalpha() for char in text.raw or ""):
+                if texts or not prop or prop.name not in ("website", "release_group"):
+                    break
+                continue
+            languages = [match for match in inner if match.name in ("language", "country")]
+            if not prop and languages and not TitleBaseRule._hole_has_title_text(text, languages):
+                continue
+            texts.append(text)
+            if prop:
+                break
+        return texts
+
+    @staticmethod
+    def _is_text(match: Match) -> bool:
+        """Whether the match was found in free text, or is one that the rules of the title ignore."""
+        return match.name in _TEXT_NAMES and "expected" not in match.tags
+
+    @staticmethod
+    def _is_latin(text: Match) -> bool:
+        return not NON_LATIN_SCRIPT_RE.search(text.raw or "")
+
+    @staticmethod
+    def _named(text: Match, name: str) -> Match:
+        return Match(
+            text.start,
+            text.end,
+            name=name,
+            tags=["title"] if name == "title" else ["anime"] if name == "release_group" else [],
+            value=cleanup(text.raw or ""),
+            input_string=text.input_string,
+        )
 
 
 class KeepTrailingStopWordTitle(Rule):
