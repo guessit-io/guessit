@@ -306,7 +306,7 @@ Video properties
 
     Codec used for video.
 
-    -   `DivX`, `H.263`, `H.264`, `H.265`, `MPEG-2`, `RealVideo`, `VC-1`, `VP7`, `VP8`, `VP9`, `Xvid`
+    -   `AV1`, `DivX`, `H.263`, `H.264`, `H.265`, `MPEG-2`, `RealVideo`, `VC-1`, `VP7`, `VP8`, `VP9`, `Xvid`
 -   **video\_profile**
 
     Codec profile used for video.
