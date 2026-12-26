@@ -20,7 +20,9 @@ from rebulk import AppendMatch, Rebulk, RemoveMatch, Rule
 from rebulk.match import Match
 
 from ..common.pattern import is_disabled
+from ..common.priorities import RANGE_EXPANSION, TITLE_FALLBACK, VALIDATION
 from ..common.validators import seps_surround
+from .title import PropertyAtTitlePositionAsTitle
 
 if TYPE_CHECKING:
     from rebulk.match import Matches
@@ -66,7 +68,7 @@ class LanguageVariantLanguageRule(Rule):
     """Add the ``language`` facet of every ``language_variant`` match on the same span."""
 
     consequence = AppendMatch
-    priority = 64
+    priority = VALIDATION
 
     properties = {"language": [None]}
 
@@ -130,8 +132,9 @@ class TitleLanguageVariantRule(Rule):
     fate, otherwise ``Les.VFF.2020`` reports a variant on a title span.
     """
 
+    dependency = PropertyAtTitlePositionAsTitle
     consequence = RemoveMatch
-    priority = -64
+    priority = TITLE_FALLBACK
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         titles = [match for match in matches if match.name in ("title", "alternative_title", "episode_title")]
@@ -158,7 +161,7 @@ class SubtitleLanguageVariantRule(Rule):
     """
 
     consequence = RemoveMatch
-    priority = -64
+    priority = TITLE_FALLBACK
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         subtitle_languages = matches.named("subtitle_language")
@@ -182,7 +185,7 @@ class LoneAmbiguousVariant(Rule):
     """
 
     consequence = RemoveMatch
-    priority = 128
+    priority = RANGE_EXPANSION
 
     def __init__(self, config: dict[str, Any]) -> None:
         """Constructor."""

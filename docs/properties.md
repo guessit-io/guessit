@@ -251,10 +251,9 @@ output their code (`fr`, `FR`).
 -   **language\_variant**
 
     Variant(s) of the audio language, from release tags that tell regional or
-    original-version variants apart. Currently defined for French: `VFF`, `VFQ`,
-    `VFB`, `VFI`, `VOF`, `VOQ`, `VQ`, `VF2`.
+    original-version variants apart. Currently defined for French.
 
-    -   `[<str>]`
+    -   `VF2`, `VFB`, `VFF`, `VFI`, `VFQ`, `VOF`, `VOQ`, `VQ`
 -   **subtitle\_language**
 
     Language(s) of the subtitles.
