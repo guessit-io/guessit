@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 from collections import defaultdict
+from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
@@ -885,14 +886,14 @@ class NumberAfterSeasonWord(Rule):
         numbers = {id(m.initiator): m.initiator for m in matches.tagged("after-season")}.values()
         own_seasons = [self._own_seasons(matches, word, numbers) for word in words]
 
-        def seasons_before(number: Match) -> list[int]:
+        def seasons_before(number: Match) -> set[int]:
             """The seasons of the season word right before the number."""
-            return [
-                season.value
+            return {
+                value
                 for seasons, end in own_seasons
                 if end <= number.start and not input_string[end : number.start].strip(self.seps)
-                for season in seasons
-            ]
+                for value in self._season_values(seasons, input_string)
+            }
 
         to_remove: list[Match] = []
         to_append: list[Match] = []
@@ -926,13 +927,21 @@ class NumberAfterSeasonWord(Rule):
 
         for season in matches.named("season", lambda m: m.initiator.name == "weak_duplicate"):
             seasons = seasons_before(season.initiator)
-            if seasons and not min(seasons) <= season.value <= max(seasons):
+            if seasons and season.value not in seasons:
                 to_remove.extend([season.initiator, *season.initiator.children])
                 if self._has_marked_episode(matches, season):
                     to_remove.extend(
                         matches.range(season.initiator.start, season.initiator.end, lambda m: "weak-episode" in m.tags)
                     )
         return (to_remove, to_append) if to_remove or to_append else False
+
+    def _season_values(self, seasons: list[Match], input_string: str) -> set[int]:
+        """The seasons, with those between the two ends of a range."""
+        values = {season.value for season in seasons}
+        for first, last in pairwise(seasons):
+            if input_string[first.end : last.start].strip(" ._") in self.range_separators:
+                values.update(range(first.value, last.value))
+        return values
 
     def _own_seasons(self, matches: Matches, word: Match, numbers: Iterable[Match]) -> tuple[list[Match], int]:
         """The seasons of the word and their end, without the range of episodes it took for seasons."""
@@ -953,8 +962,8 @@ class NumberAfterSeasonWord(Rule):
     @staticmethod
     def _is_range_or_version(number: Match) -> bool:
         """Whether the match is more than a lone number, and not the start of a longer list such as "5-12-21"."""
-        following = (number.input_string or "")[number.end : number.end + 2]
-        return not (number.raw or "").isdigit() and not re.match(r"-\d", following)
+        following = (number.input_string or "")[number.end :]
+        return not (number.raw or "").isdigit() and not re.match(r"-\d+(?![^\W_])", following)
 
     @classmethod
     def _is_folder_of_the_episode(cls, matches: Matches, number: Match) -> bool:
