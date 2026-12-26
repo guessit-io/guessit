@@ -436,6 +436,24 @@ jobs:
           git config --global user.email "action@github.com"
           git config --global user.name "github-actions"
 
+      - name: Tag the release commit left without its tag
+        # Only when this job is re-run after a failure between the two pushes. The next step
+        # then finds the version already released, instead of making a second release commit.
+        # `main` is fetched, as the checkout of a re-run leaves origin/main on the pushed commit.
+        run: |
+          git fetch origin main
+          release="$(git log --format='%H %P %s' "${GITHUB_SHA}..FETCH_HEAD" \
+            | sed -nE "s/^([0-9a-f]+) ${GITHUB_SHA} chore\(release\): release (v[0-9]+\.[0-9]+\.[0-9]+)$/\1 \2/p")"
+          read -r commit tag <<< "${release}"
+          if [ -z "${tag}" ] || git rev-parse --verify --quiet "refs/tags/${tag}"; then
+            echo "No release commit to tag."
+            exit 0
+          fi
+          # The notes of the release are dated from its tag.
+          GIT_COMMITTER_DATE="$(git show --no-patch --format=%cI "${commit}")" \
+            git tag --annotate --message "${tag}" "${tag}" "${commit}"
+          git push origin "refs/tags/${tag}"
+
       - name: Bump version
         id: version
         run: uv run --locked --only-group release semantic-release version
@@ -461,9 +479,26 @@ jobs:
         env:
           TAG: ${{ steps.version.outputs.tag }}
 
-      - name: Publish release
+      - name: Create the GitHub release left out
+        # Only when this job is re-run after a failure past the tag. An existing release is left
+        # alone, as its notes would be rewritten.
+        if: steps.released.outputs.tag != '' && steps.version.outputs.released != 'true'
+        run: |
+          releases="$(gh release list --limit 100 --json tagName --jq '.[].tagName')"
+          if grep --quiet --line-regexp --fixed-strings "${TAG}" <<< "${releases}"; then
+            echo "The GitHub release of ${TAG} exists."
+            exit 0
+          fi
+          git checkout -B main "${TAG}"
+          uv run --locked --only-group release semantic-release changelog --post-to-release-tag "${TAG}"
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.released.outputs.tag }}
+
+      - name: Upload the files to the GitHub release
+        # Not `semantic-release publish`, which ends with success when a file fails.
         if: steps.released.outputs.tag != ''
-        run: uv run --locked --only-group release semantic-release publish --tag "${TAG}"
+        run: gh release upload "${TAG}" dist/* --clobber
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ steps.released.outputs.tag }}
