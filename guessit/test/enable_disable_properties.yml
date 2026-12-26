@@ -72,6 +72,31 @@
   -season: 2
   -episode: 5
 
+# the season number is not read as an episode when the season is disabled
+? Show.02x05.mkv
+: options: --exclude season
+  title: Show 02x05
+  season:
+  episode:
+
+? Show.02X05.mkv
+: options: --exclude season
+  title: Show 02X05
+  season:
+  episode:
+
+? Show.02x05-06.mkv
+: options: --include title --include episode --include container
+  title: Show 02x05-06
+  season:
+  episode:
+
+? Show.2x05.mkv
+: options: --type episode --exclude season
+  title: Show 2x05
+  season:
+  episode:
+
 ? 2x6
 ? 2X6
 ? 02x06
