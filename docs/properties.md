@@ -248,6 +248,12 @@ output their code (`fr`, `FR`).
     Language(s) of the audio soundtrack.
 
     -   `[<babelfish.Language>]` (This class equals name and iso code)
+-   **language\_variant**
+
+    Variant(s) of the audio language, from release tags that tell regional or
+    original-version variants apart. Currently defined for French.
+
+    -   `VF2`, `VFB`, `VFF`, `VFI`, `VFQ`, `VOF`, `VOQ`, `VQ`
 -   **subtitle\_language**
 
     Language(s) of the subtitles.

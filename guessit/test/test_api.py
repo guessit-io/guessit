@@ -411,3 +411,18 @@ def test_only_a_range_of_a_plausible_length_is_expanded() -> None:
 @pytest.mark.parametrize("spaces", [" ", "  ", "     "])
 def test_country_after_leading_whitespace(name: str, spaces: str) -> None:
     assert guessit(spaces + name) == guessit(name)
+
+
+def test_lone_variant_rule_reads_requires_other_language_from_config() -> None:
+    api.reset()
+    # A lone VQ is dropped because its config entry sets requires_other_language.
+    assert "language_variant" not in guessit("Movie.VQ.2020.mkv")
+    # The rule has no hard-coded token: the flag on another variant drops it alone too...
+    config = {"advanced_config": {"language_variant": {"VFF": {"requires_other_language": True}}}}
+    assert "language_variant" not in guessit("Movie.VFF.2020.mkv", config)
+    # ...but keeps it next to another language tag.
+    assert guessit("Movie.VFF.ENG.2020.mkv", config).get("language_variant") == "VFF"
+    # Clearing the flag keeps a lone VQ.
+    config = {"advanced_config": {"language_variant": {"VQ": {"requires_other_language": False}}}}
+    assert guessit("Movie.VQ.2020.mkv", config).get("language_variant") == "VQ"
+    api.reset()
