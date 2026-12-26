@@ -444,13 +444,17 @@ def episodes(
             disabled=lambda context: is_disabled(context, "season"),
         )
 
+    # In the chains of bare numbers, an "x" never links a number with a version: "1x02v2" is a season and its episode.
+
     # 12, 13
     rebulk.chain(
         tags=["weak-episode"],
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
     ).defaults(validator=None, tags=["weak-episode"]).regex(r"(?P<episode>\d{2})").regex(r"v(?P<version>\d+)").repeater(
         "?"
-    ).regex(r"(?P<episodeSeparator>[x-])(?P<episode>\d{2})", abbreviations=None).repeater("*")
+    ).regex(
+        r"(?P<episodeSeparator>x(?!\d+v\d)|-)(?P<episode>\d{2})(?:v(?P<version>\d+))?", abbreviations=None
+    ).repeater("*")
 
     # 012, 013
     rebulk.chain(
@@ -467,7 +471,9 @@ def episodes(
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
     ).defaults(validator=None, tags=["weak-episode"], name="weak_episode").regex(r"(?P<episode>\d{3,4})").regex(
         r"v(?P<version>\d+)"
-    ).repeater("?").regex(r"(?P<episodeSeparator>[x-])(?P<episode>\d{3,4})", abbreviations=None).repeater("*")
+    ).repeater("?").regex(
+        r"(?P<episodeSeparator>x(?!\d+v\d)|-)(?P<episode>\d{3,4})(?:v(?P<version>\d+))?", abbreviations=None
+    ).repeater("*")
 
     # 1, 2, 3
     # The negative lookahead keeps a lone digit immediately glued to a "-<word>" out of the
@@ -479,7 +485,9 @@ def episodes(
         disabled=lambda context: context.get("type") != "episode" or is_disabled(context, "episode"),
     ).defaults(validator=None, tags=["weak-episode"]).regex(r"(?P<episode>\d)(?!-[a-z])", abbreviations=None).regex(
         r"v(?P<version>\d+)"
-    ).repeater("?").regex(r"(?P<episodeSeparator>[x-])(?P<episode>\d{1,2})", abbreviations=None).repeater("*")
+    ).repeater("?").regex(
+        r"(?P<episodeSeparator>x(?!\d+v\d)|-)(?P<episode>\d{1,2})(?:v(?P<version>\d+))?", abbreviations=None
+    ).repeater("*")
 
     # e112, e113, 1e18, 3e19
     rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
@@ -908,12 +916,17 @@ class AbstractSeparatorRange(Rule):
     def _can_start_range(self, match: Match) -> bool:
         return True
 
+    def _number_before(self, matches: Matches, separator: Match) -> Match | None:
+        """The nearest number before the separator, whether or not a version stands between them."""
+        numbers = matches.named(self.property_name, lambda m: m.end <= separator.start)
+        return max(numbers, key=lambda m: m.end, default=None)
+
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
         to_append: list[Match] = []
 
         for separator in matches.named(self.property_name + "Separator"):
-            previous_match = matches.previous(separator, lambda m: m.name == self.property_name, 0)
+            previous_match = self._number_before(matches, separator)
             next_match = matches.next(separator, lambda m: m.name == self.property_name, 0)
             initiator = separator.initiator
 
@@ -1523,7 +1536,7 @@ class RemoveDetachedEpisodeNumber(Rule):
     A single digit standing before every other number and not consecutive to the next one is a
     part/season digit glued to the title (Fairy Tail 2 - 16-20), not an episode.
 
-    Two numbers linked as a range (1v2-3v2) both belong: neither check applies to them.
+    Two numbers linked as a range (01-103) both belong: neither check applies to them.
 
     Then, when exactly two isolated numbers remain and the release is anime, the larger one is
     removed: it's either a number embedded in the title (Mob Psycho 100 - 09) or a duplicated

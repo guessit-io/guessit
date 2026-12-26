@@ -111,6 +111,7 @@
       "title": "magi"
     },
     "[Doki] Nogizaka Haruka no Himitsu - Purezza - 01v2-03v2 (1280x720 h264 AAC)": {
+      "episode": [1, 2, 3],
       "title": "nogizaka haruka no himitsu"
     },
     "[Doremi].Ro-Kyu-Bu!.SS.01.[C1B5CE5D].mkv": {
@@ -201,6 +202,9 @@
     },
     "[SubDESU-H] Swing out Sisters Complete Version (720p x264 8bit AC3) [3ABD57E6].mp4": {
       "title": "swing out sisters complete version"
+    },
+    "[Tsundere] Hyouka - 01v2-04 [BDRip h264 1920x1080 10bit FLAC]": {
+      "episode": [1, 2, 3, 4]
     },
     "[UTW-THORA] Evangelion 3.33 You Can (Not) Redo [BD][1080p,x264,flac][F2060CF5].mkv": {
       "title": "evangelion 3"
