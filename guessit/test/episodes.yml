@@ -5906,3 +5906,10 @@
   release_group: GRP
   container: mkv
   type: episode
+
+? Show.S1-S20201231.720p.HDTV.mkv
+: title: Show
+  season: [1, 20201231]
+  screen_size: 720p
+  source: HDTV
+  type: episode
