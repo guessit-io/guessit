@@ -392,3 +392,30 @@
 ? Show.Season.Sixty.mkv
 : title: Show Season Sixty
   season: null
+
+? Show.1v2-3v2.720p.mkv
+? Show.1-3v2.720p.mkv
+? Show.1v2-3.720p.mkv
+: options: -t episode
+  title: Show
+  episode: [1, 3]
+  version: 2
+
+? Show - 01v2-03v2 [720p].mkv
+? Show - 01-03v2 [720p].mkv
+? Show - 01v2-03 [720p].mkv
+: title: Show
+  episode: [1, 3]
+  version: 2
+
+? Show - 101v2-103v2 [720p].mkv
+: title: Show
+  episode: [101, 103]
+  version: 2
+  episode_title: null
+
+? Show 2 - 16v2.mkv
+: options: -t episode
+  title: Show 2
+  episode: 16
+  version: 2

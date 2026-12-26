@@ -41,6 +41,7 @@ if TYPE_CHECKING:
 
 
 _CREDITS_VALUES = ("Opening Credits", "Ending Credits")
+_EPISODE_LINK_RE = re.compile(r"(?:v\d+)?-", re.IGNORECASE)
 _SEPS_RE = re.compile(rf"[{re.escape(seps)}]+")
 
 
@@ -1522,6 +1523,8 @@ class RemoveDetachedEpisodeNumber(Rule):
     A single digit standing before every other number and not consecutive to the next one is a
     part/season digit glued to the title (Fairy Tail 2 - 16-20), not an episode.
 
+    Two numbers linked as a range (1v2-3v2) both belong: neither check applies to them.
+
     Then, when exactly two isolated numbers remain and the release is anime, the larger one is
     removed: it's either a number embedded in the title (Mob Psycho 100 - 09) or a duplicated
     absolute episode count in parentheses (Fairy Tail 2 - 52 (227)). Outside anime, two isolated
@@ -1554,10 +1557,11 @@ class RemoveDetachedEpisodeNumber(Rule):
 
         outliers: list[Match] = [match for match in episode_numbers if self._ends_title_before_credits(matches, match)]
         episode_numbers = [match for match in episode_numbers if match not in outliers]
-        if self._is_title_digit(episode_numbers):
+        if self._is_title_digit(episode_numbers) and not self._are_linked(*episode_numbers[:2]):
             outliers.append(episode_numbers.pop(0))
         if (
             len(episode_numbers) == 2
+            and not self._are_linked(*episode_numbers)
             and episode_numbers[1].value - episode_numbers[0].value != 1
             and WeakConflictSolver.is_anime(matches)
         ):
@@ -1582,6 +1586,11 @@ class RemoveDetachedEpisodeNumber(Rule):
         filepart = matches.markers.at_match(episode, lambda marker: marker.name == "path", 0)
         before = input_string[filepart.start if filepart else 0 : episode.start]
         return not before.rstrip(seps.replace("-", "")).endswith("-")
+
+    @staticmethod
+    def _are_linked(first: Match, second: Match) -> bool:
+        """Whether only a version and a range separator stand between the numbers ("1v2-3")."""
+        return bool(_EPISODE_LINK_RE.fullmatch((first.input_string or "")[first.end : second.start]))
 
     @staticmethod
     def _is_title_digit(episode_numbers: list[Match]) -> bool:
