@@ -130,6 +130,8 @@
 ? Show 5-12-2012 5.1.mkv
 ? Show 5-12-2012-5.1ch.mkv
 ? Show.5.12.2012.5.1.mkv
+? Show 2012-12-5 6ch.mkv
+? Show December 5 2012 5.1.mkv
 ? Show 5 Dec 2012 5.1.mkv
 ? Show 2012-12-05 5.1.mkv
 ? Show.2012.12.05.5.1.mkv
@@ -144,6 +146,12 @@
 ? Show 25-12-2012-5.1ch.mkv
 : title: Show
   date: 2012-12-25
+  audio_channels: "5.1"
+  episode: null
+
+? Show 5-12-20 6ch.mkv
+: title: Show
+  date: 2020-12-05
   audio_channels: "5.1"
   episode: null
 
