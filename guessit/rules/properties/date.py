@@ -68,17 +68,18 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
     )
 
     rebulk.regex(
-        build_or_pattern(config["week_words"]) + r"-?(\d{1,2})",
-        name="week",
-        formatter=int,
+        build_or_pattern(config["week_words"]) + r"-?(?P<week>\d{1,2})",
+        formatter={"week": int},
         disabled=lambda context: is_disabled(context, "week"),
         children=True,
+        private_parent=True,
+        validate_all=True,
         flags=re.IGNORECASE,
         abbreviations=[dash],
         conflict_solver=lambda match, other: (
             other if other.name in ("episode", "season") and len(other.raw) < len(match.raw) else "__default__"
         ),
-        validator=lambda match: seps_surround(match) and valid_week(match.value),
+        validator={"__parent__": seps_surround, "week": lambda match: valid_week(match.value)},
     )
 
     def date_functional(string: str, context: dict[str, Any]) -> tuple[int, int, dict[str, Any]] | None:

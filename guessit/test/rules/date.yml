@@ -109,3 +109,19 @@
 : title: Something
   date: 2007-05-02
   type: episode
+
+? NFL.2023.Week.10.720p.HDTV.x264-GRP.mkv
+? NFL.2023.Week10.720p.HDTV.x264-GRP.mkv
+: title: NFL
+  year: 2023
+  alternative_title: null
+  week: 10
+
+? WWE.Raw.Week.12.2020.mkv
+: title: WWE Raw
+  week: 12
+  year: 2020
+
+? Midweek12.mkv
+: title: Midweek12
+  week: null
