@@ -315,6 +315,11 @@
         "and",
         "et"
       ],
+      "season_words_plural": [
+        "seasons",
+        "saisons",
+        "temporadas"
+      ],
       "season_words": [
         "season",
         "saison",
