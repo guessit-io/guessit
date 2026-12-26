@@ -42,6 +42,7 @@ RELEASE_TAG_MARKERS = ("release-group-prefix", "streaming_service.prefix", "stre
 # A dash with separators on both sides ("Spa - Movie", "Spa_-_Movie", "Spa.-.Movie"):
 # the language code is a prefix, not the first title word.
 _NON_DASH_SEPS = re.escape(seps.replace("-", "").replace("/", "").replace("\\", ""))
+WORD_RE = re.compile(r"[^\W_]+")
 DASH_SEPARATOR_RE = re.compile(rf"[{_NON_DASH_SEPS}]+-[{_NON_DASH_SEPS}]+")
 
 # Non-Latin scripts used for original-language titles glued in front of a romanized title
@@ -70,6 +71,7 @@ def title(
     """
     articles = frozenset(config["articles"])
     title_stop_words = frozenset(config["title_stop_words"])
+    bracket_tags = frozenset(config["bracket_tags"])
     markers = [
         marker
         for key in ("season_markers", "season_ep_markers", "disc_markers", "episode_markers")
@@ -84,6 +86,7 @@ def title(
         PreferTitleWithYear,
         ExtendLoneArticleTitle(articles, markers),
         PropertyAtTitlePositionAsTitle,
+        BracketedTitle(bracket_tags),
         KeepTrailingStopWordTitle(title_stop_words),
         SplitOriginalScriptTitle,
     )
@@ -788,6 +791,141 @@ class PropertyAtTitlePositionAsTitle(Rule):
                     input_string=input_string,
                 )
             )
+
+
+class BracketedTitle(TitleBaseRule):
+    """
+    Find the title of a name whose parts are all in square brackets, when nothing else gives one.
+
+    Only the brackets at the start of the name that hold words count, up to the first one that starts
+    with a property. A single one is the title: ``[Title][05]``. Otherwise the first one is the
+    release group and the second one the title: ``[Group][Title][05]``. When the second one is not in
+    Latin script, a later one that is gives the title, and the one before it the alternative title.
+    A bracket with only languages, episode details and tags of the configuration does not count.
+    """
+
+    priority = TITLE_FALLBACK
+    dependency = PropertyAtTitlePositionAsTitle
+    consequence = [RemoveMatch, AppendMatch]
+
+    properties = {"title": [None], "alternative_title": [None], "release_group": [None]}
+
+    def __init__(self, bracket_tags: frozenset[str]) -> None:
+        super().__init__("title", ["title", "anime"], "alternative_title")
+        self.bracket_tags = bracket_tags
+
+    @staticmethod
+    def is_ignored(match: Match) -> bool:
+        return match.name in ("language", "country", "episode_details")
+
+    def holes_process(self, holes: list[Match], matches: Matches) -> list[Match]:
+        """Keep the whole text, which is itself in a group: "[You Can (Not) Redo]"."""
+        return holes
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        if matches.named("title"):
+            return False
+        filepart = matches.markers.named("path", index=-1)
+        if not filepart:
+            return False
+        texts = self._leading_texts(matches, filepart)
+        if not texts:
+            return False
+
+        known_group = matches.named("release_group", lambda m: "expected" in m.tags, 0)
+        release_group = None
+        if len(texts) > 1 and not (known_group and known_group.start < texts[0].start):
+            release_group = texts.pop(0)
+        title_index = 0
+        if not self._is_latin(texts[0]):
+            title_index = next((i for i, text in enumerate(texts) if self._is_latin(text)), 0)
+
+        text = texts[title_index]
+        found = self.check_titles_in_filepart(
+            Match(text.start, text.end - 1, input_string=text.input_string), matches, context, self._is_free_text
+        )
+        if not found:
+            return False
+        to_append: list[Match] = found[0]
+        to_remove: list[Match] = found[1]
+        if title_index > 0 and not is_disabled(context, "alternative_title"):
+            to_append.append(self._named(texts[title_index - 1], "alternative_title", formatter=cleanup))
+        if release_group and not known_group:
+            to_append.append(self._named(release_group, "release_group", tags=["anime"]))
+
+        to_remove.extend(
+            match
+            for match in matches.range(filepart.start, filepart.end, self._is_free_text)
+            if (match.name == "release_group" and release_group)
+            or any(self._overlap(match, other) for other in to_append)
+        )
+        return to_remove, to_append
+
+    def _leading_texts(self, matches: Matches, filepart: Match) -> list[Match]:
+        """The text at the start of each bracketed group, until a group starts with a property."""
+        input_string = matches.input_string or ""
+        texts: list[Match] = []
+        position = filepart.start
+        for group in sorted(
+            matches.markers.range(filepart.start, filepart.end, lambda m: m.name == "group"), key=lambda m: m.start
+        ):
+            if group.start < position:
+                continue
+            if input_string[group.start] != "[" or input_string[position : group.start].strip(" ._-"):
+                break
+            position = group.end
+            inner = matches.range(group.start, group.end, lambda m: not m.private and has_value(m))
+            prop = next(
+                (match for match in inner if not self._is_free_text(match) and not self.is_ignored(match)), None
+            )
+            text = Match(
+                group.start + 1,
+                max(prop.initiator.start, group.start + 1) if prop else group.end - 1,
+                input_string=input_string,
+            )
+            if not any(char.isalpha() for char in text.raw or ""):
+                if texts or not prop or prop.name not in ("website", "release_group"):
+                    break
+                continue
+            if not prop and self._is_tag(matches, text):
+                continue
+            texts.append(text)
+            if prop and (prop.name != "season" or self._is_latin(text)):
+                break
+        return texts
+
+    def _is_tag(self, matches: Matches, text: Match) -> bool:
+        """Whether the text is only made of languages, episode details, tags and numbers: "Disc 1"."""
+        raw = text.raw or ""
+        for match in matches.range(
+            text.start,
+            text.end,
+            lambda m: (m.name or "").split(".")[0] in ("language", "country", "episode_details"),
+        ):
+            start, end = max(match.start - text.start, 0), match.end - text.start
+            raw = raw[:start] + " " * len(raw[start:end]) + raw[end:]
+        return all(word.isdigit() or word in self.bracket_tags for word in WORD_RE.findall(raw.lower()))
+
+    @staticmethod
+    def _is_free_text(match: Match) -> bool:
+        """Whether the match was found in the text that no other property holds."""
+        return match.name in ("release_group", "episode_title", "alternative_title") and "expected" not in match.tags
+
+    @staticmethod
+    def _is_latin(text: Match) -> bool:
+        return not NON_LATIN_SCRIPT_RE.search(text.raw or "")
+
+    @staticmethod
+    def _overlap(match: Match, other: Match) -> bool:
+        return match.start < other.end and other.start < match.end
+
+    @staticmethod
+    def _named(
+        text: Match, name: str, tags: list[str] | None = None, formatter: Callable[[str], str | None] | None = None
+    ) -> Match:
+        return Match(
+            text.start, text.end, name=name, tags=tags or [], formatter=formatter, input_string=text.input_string
+        )
 
 
 class KeepTrailingStopWordTitle(Rule):

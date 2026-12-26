@@ -102,8 +102,10 @@ class TypeProcessor(CustomRule):
             return "episode"
 
         crc32 = matches.named("crc32")
-        anime_release_group = matches.named("release_group", lambda match: "anime" in match.tags)
-        if crc32 and anime_release_group:
+        anime = matches.tagged(
+            "anime", lambda match: match.name == "release_group" or (match.name == "title" and not year)
+        )
+        if crc32 and anime:
             return "episode"
 
         return "movie"
