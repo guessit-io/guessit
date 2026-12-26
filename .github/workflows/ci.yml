@@ -449,7 +449,9 @@ jobs:
             echo "No release commit to tag."
             exit 0
           fi
-          git tag --annotate --message "${tag}" "${tag}" "${commit}"
+          # The notes of the release are dated from its tag.
+          GIT_COMMITTER_DATE="$(git show --no-patch --format=%cI "${commit}")" \
+            git tag --annotate --message "${tag}" "${tag}" "${commit}"
           git push origin "refs/tags/${tag}"
 
       - name: Bump version

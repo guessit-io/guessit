@@ -190,6 +190,18 @@ class TestReleaseSteps:
         found = self._run_step(self.FIND, repository, TAG="v1.0.1", GITHUB_SHA=pushed)
         assert found[:2] == (0, "tag=v1.0.1\n")
 
+    def test_the_tag_has_the_date_of_the_release_commit(
+        self, repository: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        pushed = self._commit(repository)
+        with monkeypatch.context() as patched:
+            patched.setenv("GIT_COMMITTER_DATE", "2026-01-05T10:00:00+01:00")
+            self._commit(repository, message="chore(release): release v1.0.1")
+        self._re_run_from(repository, pushed)
+        assert self._run_step(self.TAG_LEFT_OUT, repository, GITHUB_SHA=pushed)[0] == 0
+        date = self._git(repository, "for-each-ref", "--format=%(taggerdate:iso-strict)", "refs/tags/v1.0.1")
+        assert date == "2026-01-05T10:00:00+01:00"
+
     @pytest.mark.parametrize("released_before", [False, True])
     def test_nothing_is_tagged_without_a_release_commit_right_after(
         self, repository: Path, released_before: bool
