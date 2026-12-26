@@ -91,6 +91,18 @@ def test_the_documentation_is_built_without_write_permission(name: str) -> None:
     assert "touch site/.nojekyll" in _commands(jobs["deploy"])
 
 
+def test_the_workflows_never_resolve_the_lock_again() -> None:
+    commands = [
+        line.strip()
+        for path in GITHUB_DIR.glob("workflows/*.y*ml")
+        for step in _steps(_load(path.name))
+        for line in step.get("run", "").splitlines()
+        if re.match(r"\s*uv (run|sync|export) ", line)
+    ]
+    assert commands
+    assert [command for command in commands if not re.search(r" --(locked|no-sync)\b", command)] == []
+
+
 def test_write_permissions_are_only_where_needed() -> None:
     workflow = _load("ci.yml")
     assert workflow["permissions"] == {"contents": "read"}
