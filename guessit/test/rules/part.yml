@@ -33,3 +33,29 @@
 ? Movie.Part.Dixie.mkv
 ? Movie.Part.Seventy.mkv
 : part: null
+
+? Harry.Potter.and.the.Deathly.Hallows.Pt.1.2010.1080p.BluRay.x264-GRP.mkv
+: title: Harry Potter and the Deathly Hallows
+  part: 1
+  year: 2010
+  language: null
+
+? Movie.Pt.II.2010.mkv
+: title: Movie
+  part: 2
+  language: null
+
+? Movie.Pt.2.2010.PT.mkv
+: title: Movie
+  part: 2
+  language: pt
+
+? Movie.Pt.2.srt
+: title: Movie
+  part: 2
+  subtitle_language: null
+
+? Movie.2010.PT.5.1.x264.mkv
+? Movie.2010.PT.1080p.x264.mkv
+: title: Movie
+  language: pt
