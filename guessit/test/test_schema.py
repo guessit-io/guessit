@@ -79,6 +79,22 @@ def test_properties_doc_documents_every_schema_property() -> None:
     assert not missing, f"docs/properties.md missing entries for: {sorted(missing)}"
 
 
+def test_properties_doc_lists_the_values_of_every_closed_vocabulary() -> None:
+    """docs/properties.md must list the values of each enum, all of them and no other, once each."""
+    _, *parts = re.split(r"^-   \*\*([^*]+)\*\*$", PROPERTIES_DOC.read_text(encoding="utf-8"), flags=re.MULTILINE)
+    documented = {
+        name.replace("\\", ""): [
+            value
+            for line in re.findall(r"^ {4}- +(.*)$", section, flags=re.MULTILINE)
+            for value in re.findall(r"`([^`]+)`", line)
+        ]
+        for name, section in zip(parts[::2], parts[1::2], strict=True)
+    }
+
+    for name, enum in _enums(api.schema()).items():
+        assert sorted(documented[name]) == sorted(enum), f"docs/properties.md is out of date for {name}"
+
+
 def test_value_constrained_properties_expose_a_non_empty_enum() -> None:
     assert "Blu-ray" in GUESSIT_SCHEMA["source"]["enum"]
     assert GUESSIT_SCHEMA["type"]["enum"] == ["episode", "movie"]

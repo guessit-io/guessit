@@ -85,7 +85,7 @@ Main properties
 
     Name of the streaming service.
 
-    -   `A&E`, `ABC`, `ABC Australia`, `Adult Swim`, `Al Jazeera English`, `AMC`, `America's Test Kitchen`, `Amazon Prime`, `Animal Planet`, `AnimeLab`, `AOL`, `AppleTV`, `ARD`, `BBC iPlayer`, `BravoTV`, `Canal+`, `Cartoon Network`, `CBC`, `CBS`, `Channel 4`, `CHRGD`, `Cinemax`, `CNBC`, `Comedy Central`, `Comedians in Cars Getting Coffee`, `Country Music Television`, `Crackle`, `Crunchy Roll`, `CSpan`, `CTV`, `CuriosityStream`, `CWSeed`, `Daisuki`, `DC Universe`, `Deadhouse Films`, `DramaFever`, `Digiturk Diledigin Yerde`, `Discovery`, `DIY Network`, `Disney`, `Doc Club`, `DPlay`, `E!`, `ePix`, `El Trece`, `ESPN`, `Esquire`, `Family`, `Family Jr`, `Food Network`, `Fox`, `Freeform`, `FYI Network`, `Global`, `GloboSat Play`, `Hallmark`, `HBO Go`, `HBO Max`, `HGTV`, `History`, `Hulu`, `Investigation Discovery`, `IFC`, `iTunes`, `ITV`, `Knowledge Network`, `Lifetime`, `Motor Trend OnDemand`, `MBC`, `MSNBC`, `MTV`, `National Geographic`, `NBA TV`, `NBC`, `Netflix`, `NFL`, `NFL Now`, `NHL GameCenter`, `Nickelodeon`, `Norsk Rikskringkasting`, `OnDemandKorea`, `PBS`, `PBS Kids`, `Playstation Network`, `Pluzz`, `RTE One`, `SBS (AU)`, `SeeSo`, `Shomi`, `Showtime`, `Spike`, `Spike TV`, `Sportsnet`, `Sprout`, `Stan`, `Starz`, `Sveriges Television`, `SwearNet`, `Syfy`, `TBS`, `TFou`, `The CW`, `TLC`, `TubiTV`, `TV3 Ireland`, `TV4 Sweeden`, `TVING`, `TV Land`, `UFC`, `UKTV`, `Univision`, `USA Network`, `Velocity`, `VH1`, `Viceland`, `Viki`, `Vimeo`, `VRV`, `W Network`, `WatchMe`, `WWE Network`, `Xbox Video`, `Yahoo`, `YouTube Red`, `ZDF`
+    -   `9Now`, `A&E`, `ABC`, `ABC Australia`, `Adult Swim`, `Al Jazeera English`, `Amazon Prime`, `AMC`, `America's Test Kitchen`, `Animal Planet`, `Anime Digital Network`, `AnimeLab`, `AOL`, `AppleTV`, `ARD`, `BBC iPlayer`, `Binge`, `Blackpills`, `BluTV`, `Boomerang`, `BravoTV`, `Canal+`, `Cartoon Network`, `CBC`, `CBS`, `Channel 4`, `Channel 5`, `CHRGD`, `Cinemax`, `CNBC`, `Comedians in Cars Getting Coffee`, `Comedy Central`, `Country Music Television`, `Crackle`, `Crave`, `Crunchy Roll`, `CSpan`, `CTV`, `CuriosityStream`, `CWSeed`, `Daisuki`, `DC Universe`, `Deadhouse Films`, `Digiturk Diledigin Yerde`, `Discovery`, `Discovery Plus`, `Disney`, `Disney+`, `DIY Network`, `Doc Club`, `DPlay`, `DramaFever`, `E!`, `El Trece`, `ePix`, `ESPN`, `Esquire`, `Facebook Watch`, `Family`, `Family Jr`, `Fandor`, `Food Network`, `Fox`, `Fox Premium`, `Foxtel`, `Freeform`, `FYI Network`, `GagaOOLala`, `Global`, `GloboSat Play`, `Hallmark`, `HBO Go`, `HBO Max`, `HGTV`, `History`, `hoichoi`, `Hulu`, `IFC`, `iflix`, `Investigation Discovery`, `iQIYI`, `iTunes`, `ITV`, `Knowledge Network`, `Lifetime`, `Max`, `MBC`, `Motor Trend OnDemand`, `MSNBC`, `MTV`, `MUBI`, `National Audiovisual Institute`, `National Film Board`, `National Geographic`, `NBA TV`, `NBC`, `Netflix`, `NFL`, `NFL Now`, `NHL GameCenter`, `Nickelodeon`, `Norsk Rikskringkasting`, `NowTV`, `OnDemandKorea`, `Oprah Winfrey Network`, `Opto`, `Paramount+`, `PBS`, `PBS Kids`, `Peacock`, `Playstation Network`, `Pluzz`, `PokerGO`, `Rakuten TV`, `RTE One`, `RUUTU`, `SBS`, `Science Channel`, `SeeSo`, `Shomi`, `Showtime`, `Sony`, `Spike`, `Spike TV`, `Sportsnet`, `Sprout`, `Stan`, `Starz`, `Sveriges Television`, `SwearNet`, `Syfy`, `TBS`, `TFou`, `The CW`, `The Roku Channel`, `TLC`, `TubiTV`, `TV Land`, `TV3 Ireland`, `TV4 Sweeden`, `TVING`, `TVNZ`, `UFC`, `UFC Fight Pass`, `UKTV`, `Univision`, `USA Network`, `Velocity`, `VH1`, `Viceland`, `Viki`, `Vimeo`, `VRV`, `W Network`, `WatchMe`, `WWE Network`, `Xbox Video`, `Yahoo`, `YouTube Red`, `ZDF`
 
 Episode properties
 ------------------
@@ -152,7 +152,7 @@ Video properties
 
     Source of the release
 
-    -   `Analog HDTV`, `Blu-ray`, `Camera`, `Digital Master`, `Digital TV`, `DVD`, `HD Camera`, `HD Telecine`, `HD Telesync`, `HD-DVD`, `HDTV`, `Pay-per-view`, `Satellite`, `Telecine`, `Telesync`, `TV`, `Ultra HD Blu-ray`, `Ultra HDTV`, `VHS`, `Video on Demand`, `Web`, `Workprint`
+    -   `Analog HDTV`, `Blu-ray`, `Camera`, `Digital Master`, `Digital TV`, `DVD`, `HD Camera`, `HD Telecine`, `HD Telesync`, `HD-DVD`, `HDTV`, `Laserdisc`, `Pay-per-view`, `Satellite`, `Telecine`, `Telesync`, `TV`, `Ultra HD Blu-ray`, `Ultra HDTV`, `VHS`, `Video on Demand`, `Web`, `Workprint`
 -   **screen\_size**
 
     Resolution of video.
@@ -180,7 +180,7 @@ Video properties
 
     Codec used for video.
 
-    -   `DivX`, `H.263`, `H.264`, `H.265`, `MPEG-2`, `RealVideo`, `VP7`, `VP8`, `VP9`,`Xvid`
+    -   `DivX`, `H.263`, `H.264`, `H.265`, `MPEG-2`, `RealVideo`, `VC-1`, `VP7`, `VP8`, `VP9`, `Xvid`
 -   **video\_profile**
 
     Codec profile used for video.
@@ -219,7 +219,7 @@ Audio properties
 
     Codec used for audio.
 
-    -   `AAC`, `Dolby Atmos`, `Dolby Digital`, `Dolby Digital Plus`, `Dolby TrueHD`, `DTS`, `FLAC`, `LPCM`, `MP2`, `MP3`, `Opus`, `PCM`, `Vorbis`
+    -   `AAC`, `Dolby Atmos`, `Dolby Digital`, `Dolby Digital Plus`, `Dolby TrueHD`, `DTS`, `DTS-HD`, `DTS:X`, `FLAC`, `LPCM`, `MP2`, `MP3`, `Opus`, `PCM`, `Vorbis`
 -   **audio\_profile**
 
     The codec profile used for audio.
@@ -330,5 +330,5 @@ Other properties
 
     Other property will appear under this property.
 
-    -   `2in1`, `3D`, `Audio Fixed`, `Banner`, `Bonus`, `BT.2020`, `Classic`, `Clear Art`, `Clear Logo`, `Colorized`, `Complete`, `Converted`, `Cover`, `Creditless`, `Disc Art`, `Documentary`, `Dolby Vision`, `Dual Audio`, `East Coast Feed`, `Ending Credits`, `Extras`, `Fan Subtitled`, `Fanart`, `Fast Subtitled`, `Full HD`, `Hardcoded Subtitles`, `HD`, `HDR10`, `HDR10+`, `High Frame Rate`, `Hybrid`, `Variable Frame Rate`, `High Quality`, `High Resolution`, `Internal`, `Landscape`, `Line Dubbed`, `Line Audio`, `Logo`, `Mic Dubbed`, `Micro HD`, `Mux`, `NTSC`, `Obfuscated`, `Open Matte`, `Opening Credits`, `Original Aspect Ratio`, `Original Video`, `PAL`, `Poster`, `Preair`, `Proof`, `Proper`, `PS Vita`, `Read NFO`, `Region 5`, `Region C`, `Reencoded`, `Remux`, `Repost`, `Retail`, `Rip`, `Sample`, `Screener`, `SECAM`, `Standard Dynamic Range`, `Straight to Video`, `Sync Fixed`, `Thumbnail`, `Trailer`, `Ultra HD`, `Upscaled`, `Virtual Reality`, `West Coast Feed`, `Widescreen`, `XXX`
+    -   `2in1`, `3D`, `Audio Fixed`, `Banner`, `Bonus`, `BT.2020`, `Classic`, `Clear Art`, `Clear Logo`, `Colorized`, `Complete`, `Converted`, `Cover`, `Creditless`, `Disc Art`, `Documentary`, `Dolby Vision`, `Dual Audio`, `East Coast Feed`, `Ending Credits`, `Extras`, `Fan Subtitled`, `Fanart`, `Fast Subtitled`, `Fix`, `Full HD`, `Half Over Under`, `Half Side By Side`, `Hardcoded Subtitles`, `HD`, `HDR10`, `HDR10+`, `High Frame Rate`, `High Quality`, `High Resolution`, `Hybrid`, `Internal`, `Landscape`, `Line Audio`, `Line Dubbed`, `Logo`, `Low Definition`, `Mic Dubbed`, `Micro HD`, `Mux`, `NTSC`, `Obfuscated`, `Open Matte`, `Opening Credits`, `Original Animated Video`, `Original Animation DVD`, `Original Aspect Ratio`, `Original Net Animation`, `Original Video`, `Over Under`, `PAL`, `Poster`, `Preair`, `Proof`, `Proper`, `PS Vita`, `Read NFO`, `Reencoded`, `Region 5`, `Region C`, `Remux`, `Repost`, `Retail`, `Rip`, `Sample`, `Screener`, `SECAM`, `Side By Side`, `Standard Dynamic Range`, `Straight to Video`, `Sync Fixed`, `Thumbnail`, `Trailer`, `Ultra HD`, `Upscaled`, `Variable Frame Rate`, `Virtual Reality`, `West Coast Feed`, `Widescreen`, `XXX`
 

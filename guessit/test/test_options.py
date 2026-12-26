@@ -3,7 +3,14 @@ import os
 
 import pytest
 
-from ..options import ConfigurationException, get_options_file_locations, load_config, load_config_file, merge_options
+from ..options import (
+    ConfigurationException,
+    argument_parser,
+    get_options_file_locations,
+    load_config,
+    load_config_file,
+    merge_options,
+)
 
 __location__ = os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__)))
 
@@ -171,3 +178,9 @@ def test_load_config() -> None:
 
     assert "expected_title" not in config
     assert "yaml" not in config
+
+
+def test_an_option_left_out_of_the_command_line_does_not_override_the_configuration() -> None:
+    options = vars(argument_parser.parse_args([]))
+
+    assert {name: value for name, value in options.items() if value is not None} == {"filename": []}

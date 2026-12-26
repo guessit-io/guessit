@@ -106,7 +106,7 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         action="append",
         dest="allowed_languages",
         default=None,
-        help="Allowed language (can be used multiple times)",
+        help="Language to recognize, added to the configured ones (can be used multiple times)",
     )
     naming_opts.add_argument(
         "-C",
@@ -114,7 +114,7 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         action="append",
         dest="allowed_countries",
         default=None,
-        help="Allowed country (can be used multiple times)",
+        help="Country to recognize, added to the configured ones (can be used multiple times)",
     )
     naming_opts.add_argument(
         "-E",
@@ -142,10 +142,18 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         help="Expected release group (can be used multiple times)",
     )
     naming_opts.add_argument(
-        "--includes", action="append", dest="includes", default=None, help="List of properties to be detected"
+        "--includes",
+        action="append",
+        dest="includes",
+        default=None,
+        help="Name of a property to detect, those not named being left out (can be used multiple times)",
     )
     naming_opts.add_argument(
-        "--excludes", action="append", dest="excludes", default=None, help="List of properties to be ignored"
+        "--excludes",
+        action="append",
+        dest="excludes",
+        default=None,
+        help="Name of a property to leave out (can be used multiple times)",
     )
 
     input_opts = opts.add_argument_group("Input")
@@ -175,7 +183,8 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         dest="advanced",
         action="store_true",
         default=None,
-        help="Display advanced information for filename guesses",
+        help="Give the raw text and the position in the name of each value found, in the format of --json or --yaml "
+        "when given",
     )
     output_opts.add_argument(
         "-s",
@@ -214,7 +223,7 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         "--output-input-string",
         dest="output_input_string",
         action="store_true",
-        default=False,
+        default=None,
         help="Add input_string property in the output",
     )
 
@@ -225,10 +234,10 @@ def build_argument_parser(add_help: bool = True) -> ArgumentParser:
         dest="config",
         action="append",
         default=None,
-        help="Filepath to configuration file. Configuration file contains the same "
-        'options as those from command line options, but option names have "-" characters '
-        'replaced with "_". This configuration will be merged with default and user '
-        "configuration files.",
+        help="Path of a configuration file (.json, .yaml or .yml), or configuration written as a JSON string "
+        "(can be used multiple times). It contains the same options as those from command line options, "
+        'but option names have "-" characters replaced with "_". This configuration will be merged with '
+        "default and user configuration files.",
     )
     conf_opts.add_argument(
         "--no-user-config",

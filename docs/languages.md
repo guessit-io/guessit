@@ -38,8 +38,41 @@ the [configuration docs](configuration.md).
 The `language` and `subtitle_language` properties detect the audio and subtitle
 language from tags such as `VOSTFR`, `MULTi`, `ITA`, `ENG`, … and resolve them
 through [babelfish](https://github.com/Diaoul/babelfish), which covers
-essentially every ISO 639 language. Use the `allowed_languages` option to
-restrict the recognised set.
+essentially every ISO 639 language. Only the languages of the `allowed_languages`
+option are recognised (see [below](#allowed-languages-and-countries)).
 
 On the command line, `--json` gives a language or a country by its name (`French`,
 `FRANCE`), and `--yaml` by its code (`fr`, `FR`).
+
+## Allowed languages and countries
+
+The `allowed_languages` and `allowed_countries` options hold the languages and the
+countries that GuessIt recognises, by code or by English name. The
+[default configuration](https://github.com/guessit-io/guessit/blob/main/guessit/config/options.json)
+has the most common ones. The values you give are added to the defaults:
+
+```python
+>>> from guessit import guessit
+>>> 'language' in guessit('Movie.2020.Finnish.1080p.mkv')
+False
+>>> guessit('Movie.2020.Finnish.1080p.mkv', {'allowed_languages': ['fi']})['language']
+<Language [fi]>
+>>> guessit('Movie.2020.French.1080p.mkv', {'allowed_languages': ['fi']})['language']
+<Language [fr]>
+
+```
+
+To recognise only yours, drop the defaults with `pristine` in a
+[configuration file](configuration.md#merging-and-overriding-values):
+
+```json
+{
+  "pristine": ["allowed_languages", "allowed_countries"],
+  "allowed_languages": ["en", "fr", "mul", "und"],
+  "allowed_countries": ["us"]
+}
+```
+
+Keep `mul` and `und` in the list: `mul` stands for several languages (`MULTi`), and
+`und` for subtitles whose language the name does not tell (`SUBBED`). Without them,
+these tags are not detected.
