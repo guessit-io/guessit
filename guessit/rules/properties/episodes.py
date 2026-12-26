@@ -1538,7 +1538,7 @@ class RemoveDetachedEpisodeNumber(Rule):
     A single digit standing before every other number and not consecutive to the next one is a
     part/season digit glued to the title (Fairy Tail 2 - 16-20), not an episode.
 
-    Two numbers linked as a range (01-103) both belong: neither check applies to them.
+    Two numbers linked as a range (01v2-103v2) both belong: neither check applies to them.
 
     Then, when exactly two isolated numbers remain and the release is anime, the larger one is
     removed: it's either a number embedded in the title (Mob Psycho 100 - 09) or a duplicated
