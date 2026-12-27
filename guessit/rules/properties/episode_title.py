@@ -9,18 +9,19 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
+from rebulk.match import Match
 from rebulk.remodule import re
 
 from ..common import seps, title_seps
 from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
-from ..common.priorities import LATE_VALIDATION, MAIN, POST_PROCESSING, VALIDATION
+from ..common.priorities import LATE_VALIDATION, MAIN, POST_PROCESSING, TITLE_FALLBACK, VALIDATION
 from ..common.validators import has_value, or_
-from ..properties.title import TitleBaseRule, TitleFromPosition
+from ..properties.title import BracketedTitle, TitleBaseRule, TitleFromPosition
 from ..properties.type import TypeProcessor
 
 if TYPE_CHECKING:
-    from rebulk.match import Match, Matches
+    from rebulk.match import Matches
 
 
 def _parent_title_hole(matches: Matches, start: int, end: int) -> Match | None:
@@ -75,6 +76,7 @@ def episode_title(config: dict[str, Any]) -> Rebulk:
         RemoveConflictsWithEpisodeTitle(previous_names),
         ReclaimCameraEpisodeTitle,
         EpisodeTitleFromPosition(previous_names),
+        EpisodeTitleInTitleBrackets(previous_names),
         AlternativeTitleReplace(previous_names),
         TitleToEpisodeTitle,
         Filepart3EpisodeTitle,
@@ -275,6 +277,43 @@ class EpisodeTitleFromPosition(TitleBaseRule):
         if matches.named("episode_title"):
             return None
         return super().when(matches, context)
+
+
+class EpisodeTitleInTitleBrackets(EpisodeTitleFromPosition):
+    """
+    Find the episode title in the brackets where :class:`BracketedTitle` found the title:
+    ``[Title S01E05 Episode Name 1080p]``.
+    """
+
+    priority = TITLE_FALLBACK
+    dependency = BracketedTitle  # type: ignore[assignment]
+
+    def holes_process(self, holes: list[Match], matches: Matches) -> list[Match]:
+        """Crop the groups inside a text, not the brackets of the title around it."""
+        return [
+            cropped
+            for hole in holes
+            for cropped in hole.crop(
+                matches.markers.range(
+                    hole.start,
+                    hole.end,
+                    lambda m: m.name == "group" and not (m.start <= hole.start and hole.end <= m.end),  # noqa: B023
+                )
+            )
+        ]
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        if matches.named("episode_title"):
+            return None
+        title = matches.named("title", lambda m: "anime" in m.tags, 0)
+        if not title:
+            return None
+        group = matches.markers.at_match(title, lambda m: m.name == "group", 0)
+        if not group:
+            return None
+        return self.check_titles_in_filepart(
+            Match(title.end, group.end - 1, input_string=title.input_string), matches, context
+        )
 
 
 class AlternativeTitleReplace(Rule):

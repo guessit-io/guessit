@@ -46,3 +46,34 @@
   episode_title: Apotheosis
   season: 1
   type: episode
+
+# The text behind the episode, in the brackets of the title, is the episode title.
+? "[Title S01E05 Episode Name 1080p].mkv"
+? "[Title S01E05 Episode Name] [1080p].mkv"
+? "[Title S01E05 - Episode Name].mkv"
+? "[Title - 1x05 - Episode Name 1080p x264-GRP].mkv"
+? "[Group][Title S01E05 Episode Name][1080p].mkv"
+: title: Title
+  season: 1
+  episode: 5
+  episode_title: Episode Name
+
+? "[Title S01E05 Episode Name French 1080p].mkv"
+: title: Title
+  episode_title: Episode Name
+  language: French
+
+? "[Title 2012 Other Name 1080p].mkv"
+: title: Title
+  year: 2012
+  episode_title: null
+  alternative_title: Other Name
+
+? "[Title S01E05 1080p].mkv"
+? "[Title S01E05 French 1080p].mkv"
+? "[Title][05][Stuff][1080p].mkv"
+? "[Title S01E05 1080p x264 Stuff].mkv"
+: title: Title
+  episode: 5
+  episode_title: null
+  alternative_title: null
