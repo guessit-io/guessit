@@ -944,8 +944,10 @@ class BracketedTitle(TitleBaseRule):
         ):
             start, end = max(match.start - text.start, 0), match.end - text.start
             raw = raw[:start] + " " * len(raw[start:end]) + raw[end:]
-        words = WORD_RE.findall(raw.lower())
-        return "".join(words) in self.bracket_tags or all(word.isdigit() or word in self.bracket_tags for word in words)
+        raw = raw.strip().lower()
+        return raw in self.bracket_tags or all(
+            word.isdigit() or word in self.bracket_tags for word in WORD_RE.findall(raw)
+        )
 
     @staticmethod
     def _is_free_text(match: Match) -> bool:

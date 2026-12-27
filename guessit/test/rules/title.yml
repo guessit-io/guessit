@@ -120,6 +120,10 @@
 : title: Title
   release_group: Group
 
+? dir/[Group][S.C.][05].mkv
+: title: S.C.
+  release_group: Group
+
 ? dir/[Title week 5].mkv
 : title: Title
   week: 5
