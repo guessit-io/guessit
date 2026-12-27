@@ -6,7 +6,6 @@ episode, season, disc, episode_count, season_count and episode_details propertie
 from __future__ import annotations
 
 import copy
-from collections import defaultdict
 from itertools import pairwise
 from typing import TYPE_CHECKING, Any
 
@@ -185,6 +184,12 @@ def episodes(
             return valid
 
         return is_consecutive("episode") and is_consecutive("season")
+
+    def ends_with_three_digits(match: Match) -> bool:
+        """Validate a list of episodes whose last number has three digits, unless one more number follows it."""
+        if re.match(r"-\d+(?![^\W_])", (match.input_string or "")[match.end :]):
+            return False
+        return len(match.children.named("episode")[-1].raw or "") == 3
 
     def validate_roman(match: Match) -> bool:
         """
@@ -508,6 +513,19 @@ def episodes(
         r"(?P<episodeSeparator>[x-])(?P<episode>\d{3,4})(?:(?<!x\d{3})(?<!x\d{4})v(?P<version>\d+))?",
         abbreviations=None,
     ).repeater("*")
+
+    # 99-101: a range that goes from two to three digits. Both ends are glued to the dash: "Show 24 - 101" is not one.
+    # It stays weak, unlike 101-103: "10-100" next to a year or a marked episode belongs to a title.
+    rebulk.chain(
+        tags=["weak-episode", "weak-range"],
+        name="weak_episode",
+        validator={"__parent__": and_(seps_surround, ordering_validator, ends_with_three_digits)},
+        disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
+    ).defaults(validator=None, tags=["weak-episode", "weak-range"], name="weak_episode").regex(
+        r"(?P<episode>\d{2})"
+    ).regex(r"v(?P<version>\d+)").repeater("?").regex(
+        r"(?P<episodeSeparator>-)(?P<episode>\d{2,3})(?:v(?P<version>\d+))?", abbreviations=None
+    ).repeater("+")
 
     # 1, 2, 3
     # The negative lookahead keeps a lone digit immediately glued to a "-<word>" out of the
@@ -1141,13 +1159,23 @@ class WeakConflictSolver(Rule):
                     to_remove.extend(weak_matches)
                 else:
                     for match in episodes_in_range:
+                        if "weak-range" in match.tags:
+                            continue
                         episode = copy.copy(match)
                         episode.tags = []
                         to_append.append(episode)
                         to_remove.append(match)
 
-                if to_append:
+                if episodes_in_range:
                     to_remove.extend(weak_dup_matches)
+                    weak_range = next((m for m in episodes_in_range if "weak-range" in m.tags), None)
+                    if weak_range:
+                        # The number before such a range ends the title: "Mob Psycho 100 - 98-102".
+                        to_remove.extend(
+                            weak
+                            for weak in weak_matches
+                            if weak.start < weak_range.start and not weak.initiator.children.named("episodeSeparator")
+                        )
 
         if to_remove or to_append:
             return to_remove, to_append
@@ -1325,12 +1353,14 @@ class RenameToAbsoluteEpisode(Rule):
     """
     Rename episode to absolute_episodes.
 
-    Absolute episodes are only used if two groups of episodes are detected:
+    When two groups of episodes stand next to each other, the one with the higher values is renamed:
         S02E04-06 25-27
         25-27 S02E04-06
         2x04-06  25-27
-        28. Anime Name S02E05
-    The matches in the group with higher episode values are renamed to absolute_episode.
+
+    Otherwise, the number of three digits or more that starts the name is renamed:
+        101-103 Show S02E05 and 101-103 S02E05-E07, but not 101-103 Show, whose range is the only one
+        Show Season 2/105, but not 128. Show S02E05, whose number goes back to the title
     """
 
     priority = MAIN
@@ -1340,34 +1370,53 @@ class RenameToAbsoluteEpisode(Rule):
         initiators = {
             match.initiator for match in matches.named("episode") if len(match.initiator.children.named("episode")) > 1
         }
-        if len(initiators) != 2:
-            ret: tuple[list[Match], list[Match]] = ([], [])
-            for filepart in matches.markers.named("path"):
-                sxxexx_episode_matches = matches.range(
-                    filepart.start + 1, filepart.end, predicate=lambda m: m.name == "episode" and "SxxExx" in m.tags
-                )
-                if matches.range(filepart.start + 1, filepart.end, predicate=lambda m: m.name == "episode"):
-                    absolute_episode_candidate = matches.starting(
-                        filepart.start, predicate=lambda m: m.initiator.name == "weak_episode"
-                    )
-                    if sxxexx_episode_matches:
-                        ret[1].extend(absolute_episode_candidate)
-                    else:
-                        ret[0].extend(absolute_episode_candidate)
-            return ret
+        if len(initiators) == 2:
+            first, second = sorted(initiators, key=lambda item: item.end)
+            if not matches.holes(
+                first.end, second.start, predicate=lambda m: (m.raw or "").strip(seps)
+            ) and not self._starts_name_before_marker(matches, first, second):
+                return self._adjacent_ranges(matches, first, second)
+        return self._leading_numbers(matches)
 
-        sorted_initiators = sorted(initiators, key=lambda item: item.end)
-        if not matches.holes(
-            sorted_initiators[0].end, sorted_initiators[1].start, predicate=lambda m: (m.raw or "").strip(seps)
-        ):
-            first_range = matches.named("episode", predicate=lambda m: m.initiator == sorted_initiators[0])
-            second_range = matches.named("episode", predicate=lambda m: m.initiator == sorted_initiators[1])
-            if len(first_range) == len(second_range):
-                if second_range[0].value > first_range[0].value:
-                    return second_range, []
-                if first_range[0].value > second_range[0].value:
-                    return first_range, []
+    @staticmethod
+    def _starts_name_before_marker(matches: Matches, first: Match, second: Match) -> bool:
+        """Whether a range without a marker starts the name, before one that has a marker."""
+        return (
+            first.name == "weak_episode"
+            and second.name != "weak_episode"
+            and first.end <= second.start
+            and any(filepart.start == first.start for filepart in matches.markers.named("path"))
+        )
+
+    @staticmethod
+    def _adjacent_ranges(matches: Matches, first: Match, second: Match) -> tuple[list[Match], list[Match]] | None:
+        first_range = matches.named("episode", predicate=lambda m: m.initiator == first)
+        second_range = matches.named("episode", predicate=lambda m: m.initiator == second)
+        if len(first_range) == len(second_range):
+            if second_range[0].value > first_range[0].value:
+                return second_range, []
+            if first_range[0].value > second_range[0].value:
+                return first_range, []
         return None
+
+    @staticmethod
+    def _leading_numbers(matches: Matches) -> tuple[list[Match], list[Match]]:
+        to_rename: list[Match] = []
+        to_remove: list[Match] = []
+        for filepart in matches.markers.named("path"):
+            episodes_ = matches.range(filepart.start, filepart.end, predicate=lambda m: m.name == "episode")
+            candidates = matches.starting(filepart.start, predicate=lambda m: m.initiator.name == "weak_episode")
+            if not candidates or not episodes_:
+                continue
+            numbers = [episode for episode in episodes_ if episode.initiator == candidates[0].initiator]
+            if len(numbers) > 1:
+                if len(numbers) < len(episodes_):
+                    to_rename.extend(numbers)
+            elif any("SxxExx" in episode.tags for episode in episodes_):
+                to_remove.extend(candidates)
+            else:
+                to_rename.extend(candidates)
+        return to_rename, to_remove
 
 
 class EpisodeNumberSeparatorRange(AbstractSeparatorRange):
@@ -1391,6 +1440,9 @@ class SeasonSeparatorRange(AbstractSeparatorRange):
 
     def __init__(self, range_separators: list[str], max_expanded_range: int) -> None:
         super().__init__(range_separators, max_expanded_range, "season")
+
+    def _can_start_range(self, match: Match) -> bool:
+        return "weak-duplicate" not in match.tags
 
 
 class AbstractSeasonSeparatorAsEpisode(Rule):
@@ -1552,10 +1604,15 @@ class RemoveWeakIfMovie(Rule):
                     and not matches.at_match(next_match, predicate=lambda m: m.name == "year")
                 ):
                     to_ignore.add(next_match.initiator)
+                    to_ignore.update(
+                        weak.initiator for weak in matches.starting(next_match.start, lambda m: "weak-range" in m.tags)
+                    )
 
                 to_ignore.update(
                     matches.range(
-                        filepart.start, filepart.end, predicate=lambda m: len(m.children.named("episode")) > 1
+                        filepart.start,
+                        filepart.end,
+                        predicate=lambda m: "weak-range" not in m.tags and len(m.children.named("episode")) > 1,
                     )
                 )
 
@@ -1776,7 +1833,7 @@ class RemoveWeakIfSxxExx(Rule):
     """
     Remove weak-episode tagged matches if SxxExx pattern is matched.
 
-    Weak episodes at beginning of filepart are kept.
+    Weak episodes at beginning of filepart are kept, with their range.
     """
 
     priority = VALIDATION
@@ -1787,7 +1844,7 @@ class RemoveWeakIfSxxExx(Rule):
         for filepart in matches.markers.named("path"):
             if matches.range(filepart.start, filepart.end, predicate=lambda m: not m.private and "SxxExx" in m.tags):
                 for match in matches.range(filepart.start, filepart.end, predicate=lambda m: "weak-episode" in m.tags):
-                    if match.start != filepart.start or match.initiator.name != "weak_episode":
+                    if match.initiator.start != filepart.start or match.initiator.name != "weak_episode":
                         to_remove.append(match)
         return to_remove
 
@@ -1867,7 +1924,9 @@ class RemoveInvalidEpisode(Rule):
 
 class RemoveWeakDuplicate(Rule):
     """
-    Remove weak-duplicate tagged matches if duplicate patterns, for example The 100.109
+    Keep only the last season and episode number written as one, for example The 100.109
+
+    The numbers of its range are kept with it: 105-08.
     """
 
     priority = VALIDATION
@@ -1876,14 +1935,10 @@ class RemoveWeakDuplicate(Rule):
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
         for filepart in matches.markers.named("path"):
-            patterns: defaultdict[Any, list[Any]] = defaultdict(list)
-            for match in reversed(
-                matches.range(filepart.start, filepart.end, predicate=lambda m: "weak-duplicate" in m.tags)
-            ):
-                if match.pattern in patterns[match.name]:
-                    to_remove.append(match)
-                else:
-                    patterns[match.name].append(match.pattern)
+            weaks = matches.range(filepart.start, filepart.end, predicate=lambda m: "weak-duplicate" in m.tags)
+            last = next((weak.initiator for weak in reversed(weaks) if not weak.private), None)
+            if last:
+                to_remove.extend(weak for weak in weaks if weak.initiator != last)
         return to_remove
 
 
