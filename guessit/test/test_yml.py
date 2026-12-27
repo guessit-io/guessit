@@ -212,6 +212,9 @@ def test_load_entries_accepts_merge_keys() -> None:
         ("Movie.2000.avi", {"year": 2000}),
         ("Movie.2000.avi", {"-year": [1999]}),
         ("Movie.Ita.Eng.avi", {"language": ["it", "en"]}),
+        ("Movie.Ita.Eng.avi", {"-language": "fr"}),
+        ("Movie.Ita.Eng.avi", {"-language": ["it"]}),
+        ("-Movie.Ita.Eng.avi", {"language": "it"}),
     ],
 )
 def test_entry_accepts(string: str, expected: dict[str, Any]) -> None:
@@ -226,6 +229,7 @@ def test_entry_accepts(string: str, expected: dict[str, Any]) -> None:
         pytest.param("Movie.2000.avi", {"year": [2000]}, id="list-for-scalar"),
         pytest.param("Movie.Ita.Eng.avi", {"language": "it"}, id="scalar-for-list"),
         pytest.param("Movie.Ita.Eng.avi", {"language": ["en", "it"]}, id="other-order"),
+        pytest.param("Movie.Ita.Eng.avi", {"-language": "en"}, id="forbidden-value-in-list"),
         pytest.param("Movie.Ita.Eng.avi", {"-language": ["en", "it"]}, id="negated-other-order"),
         pytest.param("-Movie.Ita.Eng.avi", {"language": ["en", "it"]}, id="negated-entry-other-order"),
         pytest.param("Movie.2000.avi", {"-year": [2000]}, id="negated-list-for-scalar"),
@@ -398,11 +402,12 @@ class TestYml:
         if global_span and global_span[1] - global_span[0] < len(string):
             entry.others.append("Match is not global")
 
-    def is_same(self, value: Any, expected: Any, strict: bool = True) -> bool:
+    def is_same(self, value: Any, expected: Any, strict: bool = True, *, forbidden: bool = False) -> bool:
         """
         Compare a guessed value with the expected one.
 
         Strict, a scalar differs from a list and a list from the same one in another order.
+        A forbidden scalar matches any occurrence in the guessed values.
         """
         if strict and is_iterable(value) != is_iterable(expected):
             return False
@@ -412,6 +417,8 @@ class TestYml:
             expecteds = [babelfish.Language(*_LANGUAGES.reverse(item)) for item in expecteds]
         elif values and isinstance(values[0], babelfish.Country):
             expecteds = [babelfish.Country(_COUNTRIES.reverse(item)) for item in expecteds]
+        if forbidden and not is_iterable(expected):
+            return expecteds[0] in values
         return values == expecteds if strict else set(values) == set(expecteds)
 
     def check_expected(self, result: Any, expected: Any, entry: EntryResult) -> None:
@@ -426,7 +433,9 @@ class TestYml:
                 same = not found
             elif found:
                 # What must not match is compared loosely: strictness would let more values through.
-                same = self.is_same(result[result_key], expected_value, strict=negates_key == entry.negates)
+                same = self.is_same(
+                    result[result_key], expected_value, strict=negates_key == entry.negates, forbidden=negates_key
+                )
             else:
                 same = False
 
