@@ -798,13 +798,17 @@ class PropertyAtTitlePositionAsTitle(Rule):
 
 class BracketedTitle(TitleBaseRule):
     """
-    Find the title of a name whose parts are all in square brackets, when nothing else gives one.
+    Find the title of a name whose parts are all in square brackets, when nothing else in it gives one.
 
     Only the brackets at the start of the name that hold words count, up to the first one that starts
     with a property. A single one is the title: ``[Title][05]``. Otherwise the first one is the
     release group and the second one the title: ``[Group][Title][05]``. When the second one is not in
     Latin script, a later one that is gives the title, and the one before it the alternative title.
     A bracket with only languages, episode details and tags of the configuration does not count.
+
+    The title of a folder is replaced only by one in the same bracket as the season, the episode, the date... that
+    follows it: ``Show/[Title S01E05]``. A text alone in its bracket can be a release group or a label, so
+    ``Show/[Group][05]`` keeps the title of the folder. So does a name without a year in a folder with one.
     """
 
     priority = TITLE_FALLBACK
@@ -812,6 +816,10 @@ class BracketedTitle(TitleBaseRule):
     consequence = [RemoveMatch, AppendMatch]
 
     properties = {"title": [None], "alternative_title": [None], "release_group": [None]}
+
+    after_title_names = frozenset(
+        ("season", "episode", "absolute_episode", "date", "year", "week", "part", "volume", "bonus")
+    )
 
     def __init__(self, bracket_tags: frozenset[str], forbidden_group_names: frozenset[str] = frozenset()) -> None:
         super().__init__("title", ["title", "anime"], "alternative_title")
@@ -827,10 +835,11 @@ class BracketedTitle(TitleBaseRule):
         return holes
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        if matches.named("title"):
-            return False
         filepart = matches.markers.named("path", index=-1)
         if not filepart:
+            return False
+        folder_titles = matches.named("title")
+        if any("expected" in title.tags or title.end > filepart.start for title in folder_titles):
             return False
         texts = self._leading_texts(matches, filepart)
         if not texts:
@@ -848,6 +857,12 @@ class BracketedTitle(TitleBaseRule):
             title_index = next((i for i, text in enumerate(texts) if self._is_latin(text)), 0)
 
         text = texts[title_index]
+        folders = [path for title in folder_titles for path in matches.markers.at_match(title, self._is_path)]
+        if folders and not (
+            self._precedes_an_episode_or_a_date(matches, text)
+            and (self._has_year(matches, filepart) or not any(self._has_year(matches, path) for path in folders))
+        ):
+            return False
         found = self.check_titles_in_filepart(
             Match(text.start, text.end - 1, input_string=text.input_string), matches, context, self._is_free_text
         )
@@ -855,6 +870,12 @@ class BracketedTitle(TitleBaseRule):
             return False
         to_append: list[Match] = found[0]
         to_remove: list[Match] = found[1]
+        for folder in folders:
+            to_remove.extend(
+                match
+                for match in matches.range(folder.start, folder.end)
+                if match.name in ("title", "alternative_title", "episode_title") and match not in to_remove
+            )
         if title_index > 0 and not is_disabled(context, "alternative_title"):
             to_append.append(self._named(texts[title_index - 1], "alternative_title", formatter=cleanup))
         if release_group and not known_group:
@@ -867,6 +888,14 @@ class BracketedTitle(TitleBaseRule):
             or any(self._overlap(match, other) for other in to_append)
         )
         return to_remove, to_append
+
+    def _precedes_an_episode_or_a_date(self, matches: Matches, text: Match) -> bool:
+        """Whether a title, and no tag, comes right before a season, an episode, a date... of the same bracket."""
+        return not self._is_tag(matches, text) and bool(
+            matches.range(
+                text.end, predicate=lambda m: m.initiator.start == text.end and m.name in self.after_title_names
+            )
+        )
 
     def _leading_texts(self, matches: Matches, filepart: Match) -> list[Match]:
         """The text at the start of each bracketed group, until a group starts with a property."""
@@ -921,6 +950,14 @@ class BracketedTitle(TitleBaseRule):
     @staticmethod
     def _is_latin(text: Match) -> bool:
         return not NON_LATIN_SCRIPT_RE.search(text.raw or "")
+
+    @staticmethod
+    def _is_path(marker: Match) -> bool:
+        return marker.name == "path"
+
+    @staticmethod
+    def _has_year(matches: Matches, part: Match) -> bool:
+        return bool(matches.range(part.start, part.end, lambda m: m.name == "year"))
 
     @staticmethod
     def _overlap(match: Match, other: Match) -> bool:
