@@ -430,7 +430,7 @@ class TitleBaseRule(Rule):
         to_remove: list[Match],
     ) -> Any:
         def serie_name_filepart_ignored(match: Match) -> bool:
-            return any(tag == "weak" or tag.startswith("weak-") for tag in match.tags)
+            return any(tag.startswith("weak-") for tag in match.tags)
 
         titles = self.check_titles_in_filepart(serie_name_filepart, matches, context, serie_name_filepart_ignored)
         if titles:
