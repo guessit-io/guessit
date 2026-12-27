@@ -792,7 +792,8 @@ while `REPACK` does alone. `episode_title` and `release_group` are found by thei
 position, and `type` is deduced from the other properties. When in doubt, exclude
 what you do not want rather than including what you want.
 
-An excluded property takes with it those that can only be read or deduced from it.
+An excluded property takes with it those that can only be read or deduced from it, and
+leaves its text to the others: without `audio_channels`, `5.1x2` is read as `1x2`.
 
 ### Output shaping
 

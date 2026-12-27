@@ -1231,7 +1231,8 @@ need it (<code>WEB-DLx264</code>), and a few words only count next to a detected
 while <code>REPACK</code> does alone. <code>episode_title</code> and <code>release_group</code> are found by their
 position, and <code>type</code> is deduced from the other properties. When in doubt, exclude
 what you do not want rather than including what you want.</p>
-<p>An excluded property takes with it those that can only be read or deduced from it.</p>
+<p>An excluded property takes with it those that can only be read or deduced from it, and
+leaves its text to the others: without <code>audio_channels</code>, <code>5.1x2</code> is read as <code>1x2</code>.</p>
 <h3 id="output-shaping">Output shaping<a class="headerlink" href="#output-shaping" title="Permanent link">&para;</a></h3>
 <ul>
 <li><strong><code>single_value</code></strong> (<code>-s</code>) — keep only the first value found for each property.</li>
