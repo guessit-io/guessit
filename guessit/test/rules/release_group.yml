@@ -136,6 +136,8 @@
   episode: 5
 
 ? "[by x264] Show - 05 (Group).mkv"
+? "[by] Show - 05 (1080p Group).mkv"
+? "[by] Show - 05 (1080p x264 Group).mkv"
 : title: Show
   release_group: Group
 
@@ -156,3 +158,10 @@
 ? "[S.H.I.E.L.D.] Show - 05.mkv"
 : title: Show
   release_group: S.H.I.E.L.D.
+
+? "[by][Group] Show - 05 (English Title).mkv"
+? "[by] [Group] Show - 05 [1080p] (English Title).mkv"
+? "[Group] Show - 05 (English Title).mkv"
+: title: Show
+  release_group: Group
+  episode: 5

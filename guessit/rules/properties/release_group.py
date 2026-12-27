@@ -196,21 +196,27 @@ def leading_anime_group(matches: Matches, filepart: Match, clean: Callable[[str]
 
     These releases carry the group in the first bracket (``[ASW] Title - 01 …``); a trailing
     ``(English Title)`` parenthetical must not be claimed as the release_group instead (#696/#757).
+    A bracket that holds only names ``clean`` removes is no group, and the next one counts.
     """
-    first_group = matches.markers.range(
-        filepart.start,
-        filepart.end,
-        lambda marker: marker.name == "group" and marker.start == filepart.start,
-        0,
-    )
-    if (
-        first_group
-        and is_anime_group(matches, first_group, filepart.start)
-        and first_group.value.strip(seps)
-        and not int_coercable(first_group.value.strip(seps))
-        and clean(first_group.value.strip(seps))
+    position = filepart.start
+    for group in sorted(
+        matches.markers.range(filepart.start, filepart.end, lambda marker: marker.name == "group"),
+        key=lambda marker: marker.start,
     ):
-        return first_group
+        if (matches.input_string or "")[position : group.start].strip(seps):
+            return None
+        name = group.value.strip(seps)
+        if name and not clean(name):
+            position = group.end
+            continue
+        if (
+            (group.start == filepart.start or position > filepart.start)
+            and is_anime_group(matches, group, filepart.start)
+            and name
+            and not int_coercable(name)
+        ):
+            return group
+        return None
     return None
 
 
