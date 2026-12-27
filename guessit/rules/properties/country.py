@@ -10,8 +10,9 @@ from typing import TYPE_CHECKING, Any
 import babelfish
 from rebulk import Rebulk
 
+from ...options import ConfigurationException
 from ..common.pattern import is_disabled
-from ..common.words import iter_words
+from ..common.words import iter_synonyms, iter_words
 
 if TYPE_CHECKING:
     from collections.abc import Iterable, Iterator
@@ -62,9 +63,13 @@ class GuessitCountryConverter(babelfish.CountryReverseConverter):  # type: ignor
     def __init__(self, synonyms: dict[str, Any]) -> None:
         self.guessit_exceptions: dict[str, str] = {}
 
-        for alpha2, synlist in synonyms.items():
-            for syn in synlist:
-                self.guessit_exceptions[syn.lower()] = alpha2
+        for alpha2, words in iter_synonyms("country", synonyms):
+            try:
+                babelfish.Country(alpha2)
+            except ValueError as err:
+                raise ConfigurationException(f"Configuration of country synonyms has an invalid code: {err}") from err
+            for word in words:
+                self.guessit_exceptions[word.lower()] = alpha2
 
     @property
     def codes(self) -> Any:

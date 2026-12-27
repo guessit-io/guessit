@@ -113,7 +113,9 @@ most likely to tweak are:
 > -   `numerals` — the numbers written in words and in CJK numerals.
 > -   `other` — the values of `other`, the image keywords (`art`) and the markers of the
 >     opening and ending credits.
-> -   `language` — synonyms, prefixes and suffixes for spoken/subtitle language tags.
+> -   `language` — synonyms, prefixes and suffixes for spoken/subtitle language tags. The key of a
+>     synonym is an ISO 639-3 code in lowercase, with or without a country (`fra`, `por_BR`).
+> -   `country` — synonyms of the countries, by ISO 3166-1 alpha-2 code in uppercase (`GB`).
 > -   `title` — `articles` and `title_stop_words` used when isolating the title,
 >     `bracket_tags` the words that are never the title of a name whose parts are all in
 >     brackets (`[Title][END]`).
@@ -129,7 +131,7 @@ most likely to tweak are:
 
 `advanced_config` follows the same [merge rules](#merging-and-overriding-values)
 as the rest of the configuration: nested dicts are deep-merged, and lists are
-concatenated.
+concatenated. A value the rules cannot be built from raises `ConfigurationException`.
 
 Adding to a mapping (deep-merge) — register a streaming service:
 
