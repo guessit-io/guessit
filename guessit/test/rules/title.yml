@@ -104,8 +104,7 @@
   episode_title: Episode Name
 
 ? dir/[Title - 05].mkv
-? dir/[Group][Title][05].mkv
-? dir/[Group][Title][French][05].mkv
+? dir/[Group][Title 05].mkv
 : title: Title
   episode: 5
   episode_title: null
@@ -115,15 +114,6 @@
 : title: Title
   year: 2012
 
-? dir/[Group][Title][1080p].mkv
-? dir/[Group][Title].mkv
-: title: Title
-  release_group: Group
-
-? dir/[Group][S.C.][05].mkv
-: title: S.C.
-  release_group: Group
-
 ? dir/[Title week 5].mkv
 : title: Title
   week: 5
@@ -132,31 +122,39 @@
 : title: Title
   volume: 3
 
+? dir/[Title Part 2].mkv
+: title: Title
+  part: 2
+
+? dir/[Title x01].mkv
+: title: Title
+  bonus: 1
+
 ? dir/[Title 2012-01-02 Episode Name].mkv
 : title: Title
   date: 2012-01-02
   episode_title: Episode Name
 
-? dir/[Group][标题][Title][05].mkv
+? dir/[Group][标题][Title 05].mkv
 : title: Title
   alternative_title: 标题
   release_group: Group
 
-? dir/[Group][Title][05].mkv
-? dir-Group/[Group][Title][05].mkv
+? dir/[Group][Title 05].mkv
 : options: --expected-group Group
   title: Title
   release_group: Group
 
-# A bracket that can be the release group leaves the title to the folder.
+# A text alone in its bracket can be a release group or a label, and leaves the title to the folder.
 ? Show/[Group][05][1080p].mkv
 ? Show/[Group 1080p][05].mkv
 ? Show/[Group][FRENCH][05].mkv
 ? Show/[Group][www.site.com][05].mkv
 ? Show/[Group].mkv
-? Show/[Group][Batch][05].mkv
-? Show/[Group][AT-X][05].mkv
-? Show/[Group][简体][05][1080p].mkv
+? Show/[Group][Title][05].mkv
+? Show/[Group][BiliBili][05].mkv
+? Show/[Group][GB_CN][05].mkv
+? Show/[Group][简中][05][1080p].mkv
 ? Show/[Group][END 05].mkv
 ? Show/[CHS 05].mkv
 ? Show/[Disc 1 E05].mkv
@@ -169,11 +167,6 @@
 ? Movie (2012)/[Other S01E05 1080p].mkv
 : title: Movie
   year: 2012
-
-? Season 1 Grp/[Title][Subtitle][05].mkv
-: options: --expected-group Grp
-  title: Title
-  release_group: Grp
 
 ? Show/[Title S01E05 Episode Name].mkv
 : options: --expected-title Show

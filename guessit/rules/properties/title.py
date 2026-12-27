@@ -806,9 +806,9 @@ class BracketedTitle(TitleBaseRule):
     Latin script, a later one that is gives the title, and the one before it the alternative title.
     A bracket with only languages, episode details and tags of the configuration does not count.
 
-    The title of a folder is replaced only by a certain one: behind a release group in brackets, or in the same
-    bracket as the season, the episode, the date... that follows it. ``Show/[Group][05]`` keeps the title of the
-    folder, and so does a name without a year in a folder with one.
+    The title of a folder is replaced only by one in the same bracket as the season, the episode, the date... that
+    follows it: ``Show/[Title S01E05]``. A text alone in its bracket can be a release group or a label, so
+    ``Show/[Group][05]`` keeps the title of the folder. So does a name without a year in a folder with one.
     """
 
     priority = TITLE_FALLBACK
@@ -818,7 +818,7 @@ class BracketedTitle(TitleBaseRule):
     properties = {"title": [None], "alternative_title": [None], "release_group": [None]}
 
     after_title_names = frozenset(
-        ("season", "episode", "absolute_episode", "date", "year", "week", "part", "volume", "film", "bonus")
+        ("season", "episode", "absolute_episode", "date", "year", "week", "part", "volume", "bonus")
     )
 
     def __init__(self, bracket_tags: frozenset[str], forbidden_group_names: frozenset[str] = frozenset()) -> None:
@@ -848,12 +848,10 @@ class BracketedTitle(TitleBaseRule):
         if len(texts) > 1 and self.forbidden_group_names.issuperset(WORD_RE.findall((texts[0].raw or "").lower())):
             texts.pop(0)
 
-        known_groups = matches.named("release_group", lambda m: "expected" in m.tags)
-        follows_group = any(filepart.start <= group.start < texts[0].start for group in known_groups)
+        known_group = matches.named("release_group", lambda m: "expected" in m.tags, 0)
         release_group = None
-        if len(texts) > 1 and not any(group.start < texts[0].start for group in known_groups):
+        if len(texts) > 1 and not (known_group and known_group.start < texts[0].start):
             release_group = texts.pop(0)
-            follows_group = True
         title_index = 0
         if not self._is_latin(texts[0]):
             title_index = next((i for i, text in enumerate(texts) if self._is_latin(text)), 0)
@@ -861,7 +859,7 @@ class BracketedTitle(TitleBaseRule):
         text = texts[title_index]
         folders = [path for title in folder_titles for path in matches.markers.at_match(title, self._is_path)]
         if folders and not (
-            self._is_certain(matches, text, follows_group)
+            self._precedes_an_episode_or_a_date(matches, text)
             and (self._has_year(matches, filepart) or not any(self._has_year(matches, path) for path in folders))
         ):
             return False
@@ -880,7 +878,7 @@ class BracketedTitle(TitleBaseRule):
             )
         if title_index > 0 and not is_disabled(context, "alternative_title"):
             to_append.append(self._named(texts[title_index - 1], "alternative_title", formatter=cleanup))
-        if release_group and not known_groups:
+        if release_group and not known_group:
             to_append.append(self._named(release_group, "release_group", tags=["anime"]))
 
         to_remove.extend(
@@ -891,11 +889,9 @@ class BracketedTitle(TitleBaseRule):
         )
         return to_remove, to_append
 
-    def _is_certain(self, matches: Matches, text: Match, follows_group: bool) -> bool:
-        """Whether the text is behind a release group, or right before a season, an episode, a date..."""
-        if self._is_tag(matches, text):
-            return False
-        return follows_group or bool(
+    def _precedes_an_episode_or_a_date(self, matches: Matches, text: Match) -> bool:
+        """Whether a title, and no tag, comes right before a season, an episode, a date... of the same bracket."""
+        return not self._is_tag(matches, text) and bool(
             matches.range(
                 text.end, predicate=lambda m: m.initiator.start == text.end and m.name in self.after_title_names
             )
@@ -944,10 +940,7 @@ class BracketedTitle(TitleBaseRule):
         ):
             start, end = max(match.start - text.start, 0), match.end - text.start
             raw = raw[:start] + " " * len(raw[start:end]) + raw[end:]
-        raw = raw.strip().lower()
-        return raw in self.bracket_tags or all(
-            word.isdigit() or word in self.bracket_tags for word in WORD_RE.findall(raw)
-        )
+        return all(word.isdigit() or word in self.bracket_tags for word in WORD_RE.findall(raw.lower()))
 
     @staticmethod
     def _is_free_text(match: Match) -> bool:

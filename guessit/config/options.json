@@ -606,8 +606,7 @@
       ],
       "bracket_tags": [
         "chs", "cht", "jp", "sc", "tc", "gb", "big5", "end", "fin", "disc", "disk", "cd", "vol",
-        "volume", "sub", "subs", "dub", "batch", "at-x", "简体", "繁体", "繁體", "简日", "繁日", "简日双语", "繁日双语", "繁日雙語",
-        "简繁", "内嵌", "內嵌", "内封", "內封"
+        "volume", "sub", "subs", "dub"
       ]
     },
     "other": {
