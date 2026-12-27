@@ -535,7 +535,7 @@ class GuessItApi:
         effective = overlay_config_enums(
             GUESSIT_SCHEMA,
             _complete_properties(self._introspected_properties(configured)),
-            given_values(description.pattern for description in introspection.patterns),
+            given_values(introspection),
             free_names(introspection),
         )
         return enforce_lists(effective) if configured.options.get("enforce_list") else effective

@@ -510,3 +510,18 @@ def test_a_free_value_of_a_custom_builder_opens_its_property(kind: str) -> None:
         guess = custom.guessit("Movie.2010.ZED5.x264.mkv")
         assert guess["edition"] == "ZED5"
         fastjsonschema.validate(custom.json_schema({}), _as_json(guess))
+
+
+def test_a_chain_of_a_custom_builder_opens_what_it_declares() -> None:
+    def builder(advanced_config: dict[str, Any]) -> Rebulk:
+        rebulk = rebulk_builder(advanced_config)
+        rebulk.chain(properties={"film_title": ["Foo", "Bar"], "edition": [None], "studio": []}).regex(r"ZED\d")
+        return rebulk
+
+    custom = GuessItApi()
+    custom.configure({}, rules_builder=builder)
+    schema = custom.schema({})
+
+    assert schema["film_title"]["array"]
+    assert "enum" not in schema["edition"]
+    assert "enum" not in schema["studio"]

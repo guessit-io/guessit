@@ -18,10 +18,10 @@ from copy import deepcopy
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
-from rebulk.pattern import RePattern, StringPattern
+from rebulk.pattern import FunctionalPattern, RePattern, StringPattern
 
 if TYPE_CHECKING:
-    from collections.abc import Collection, Iterable, Mapping
+    from collections.abc import Collection, Mapping
 
     from rebulk.introspector import Introspection
     from rebulk.pattern import Pattern
@@ -50,14 +50,18 @@ def _type_name(value: Any) -> str:
     return "number" if isinstance(value, int | float) else "string"
 
 
-def given_values(patterns: Iterable[Pattern]) -> dict[str, list[Any]]:
-    """The properties that string and regex patterns give, with their values, ``None`` being a free one."""
+def given_values(introspection: Introspection) -> dict[str, list[Any]]:
+    """The properties that the patterns give, with their values, ``None`` being a free one.
+
+    A functional pattern is left out: it can give a single match, as the search of a date does.
+    """
     given: defaultdict[str, list[Any]] = defaultdict(list)
-    for pattern in patterns:
-        if not isinstance(pattern, StringPattern | RePattern):
+    for description in introspection.patterns:
+        pattern = description.pattern
+        if isinstance(pattern, FunctionalPattern):
             continue
-        if pattern.properties:
-            for name, values in pattern.properties.items():
+        if pattern.properties or not isinstance(pattern, StringPattern | RePattern):
+            for name, values in description.properties.items():
                 given[name].extend(values)
             continue
         hidden = {None, *pattern.private_names, *pattern.ignore_names}
@@ -73,10 +77,10 @@ def given_values(patterns: Iterable[Pattern]) -> dict[str, list[Any]]:
 
 
 def free_names(introspection: Introspection) -> set[str]:
-    """The properties to which a rule, or a pattern that is no string nor regex, declares a free value."""
+    """The properties to which a rule or a functional pattern declares a free value."""
     descriptions = [
         *introspection.rules,
-        *(item for item in introspection.patterns if not isinstance(item.pattern, StringPattern | RePattern)),
+        *(item for item in introspection.patterns if isinstance(item.pattern, FunctionalPattern)),
     ]
     return {name for item in descriptions for name, values in item.properties.items() if None in values}
 
@@ -99,7 +103,7 @@ def overlay_config_enums(
     closed-vocabulary property, unions its enum with the configured values — so a
     custom vocabulary shows up without ever dropping a known default value.
 
-    ``pattern_values`` is what the string and regex patterns give, as :func:`given_values`
+    ``pattern_values`` is what the patterns give, as :func:`given_values`
     returns it. Such a pattern can match several times, so its properties accept a list. A
     property with a free value has no enum, nor has one of ``open_names``.
 
@@ -131,7 +135,7 @@ def overlay_config_enums(
             "array": True,
             "scalar": True,
         }
-        if not free:
+        if members and not free:
             entry["enum"] = sorted(members, key=str)
         schema[name] = entry
 
