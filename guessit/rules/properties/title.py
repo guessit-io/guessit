@@ -21,6 +21,7 @@ from ..common.formatters import cleanup, reorder_title
 from ..common.pattern import is_disabled
 from ..common.priorities import MAIN, POST_PROCESSING, TITLE_EXTENSION, TITLE_FALLBACK, VALIDATION
 from ..common.validators import has_value, seps_surround
+from ..common.words import iter_words
 from .film import FilmTitleRule
 from .language import (
     NON_SPECIFIC_LANGUAGES,
@@ -107,6 +108,13 @@ def title(
     )
 
     return rebulk
+
+
+def _is_title_case(match: Match) -> bool:
+    """Whether the text of the match is a word in Title-Case, or several ones for a country: "United States"."""
+    raw = match.raw or ""
+    words = [word.value for word in iter_words(raw)] if match.name == "country" else [raw]
+    return all(re.match(r"^[A-Z][a-z]+$", word) for word in words)
 
 
 class TitleBaseRule(Rule):
@@ -583,7 +591,7 @@ class CountryAtTitlePosition(Rule):
         for candidate in matches.range(
             0, len(input_string), lambda m: not m.private and m.name in ("country", "other")
         ):
-            if not re.match(r"^[A-Z][a-z]+$", candidate.raw or ""):
+            if not _is_title_case(candidate):
                 continue
             if candidate.tagged(*RELEASE_TAG_MARKERS):
                 continue
@@ -764,12 +772,12 @@ class PropertyAtTitlePositionAsTitle(Rule):
                 continue
             # Only an alphabetic token reads as a real title; a technical "other" such as "3D"
             # stays a property, and so does a recognized scene/streaming release tag.
-            if not (lead.raw or "").isalpha():
+            if lead.name != "country" and not (lead.raw or "").isalpha():
                 continue
             if lead.tagged(*RELEASE_TAG_MARKERS):
                 continue
             # A country is the title only when Title-Case ("Us"); an uppercase "US" stays country.
-            if lead.name == "country" and not re.match(r"^[A-Z][a-z]+$", lead.raw or ""):
+            if lead.name == "country" and not _is_title_case(lead):
                 continue
             # A bracketed token ([Us]) is a deliberate tag/group, not the title.
             if matches.markers.at_match(lead, lambda marker: marker.name == "group", 0):
@@ -1003,7 +1011,7 @@ class KeepTrailingStopWordTitle(Rule):
                 continue
             # Only a Title-Case token ("Us", "Ko") is a cropped title word; an uppercase tag
             # ("US") is a genuine country/language, so keep it.
-            if not re.match(r"^[A-Z][a-z]+$", trailing.raw or ""):
+            if not _is_title_case(trailing):
                 continue
             # A bracketed country/language ([Us]) is a deliberate tag, not a cropped title word.
             if matches.markers.at_match(trailing, lambda marker: marker.name == "group", 0):

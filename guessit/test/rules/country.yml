@@ -18,3 +18,62 @@
   country: US
   season: 1
   episode: 1
+
+# A country of several words is found where one of a single word is.
+? Show.United.States.S01E01.mkv
+? Show UNITED STATES S01E01.mkv
+? Show_united_states_S01E01.mkv
+? Show (United States) S01E01.mkv
+? Show.S01E01.United.States.mkv
+? Show.S01E01.United.States.1080p.WEB-DL.mkv
+: title: Show
+  country: US
+  season: 1
+  episode: 1
+  episode_title: null
+  audio_profile: null
+
+? MasterChef.United.Kingdom.S01E01.mkv
+? MasterChef.Australia.S01E01.mkv
+: options: -C gb -C au
+  title: MasterChef
+  season: 1
+
+? Show.S01E01.Latin.America.mkv
+? Show.Latin.America.S01E01.mkv
+: options: -C mx
+  title: Show
+  country: MX
+
+# ... and the title keeps it as well.
+? The.United.States.of.Tara.S01E01.mkv
+: title: The United States of Tara
+  country: null
+
+? A.United.Kingdom.2016.mkv
+: title: A United Kingdom
+  country: null
+
+? United.States.2019.mkv
+: title: United States
+  country: null
+
+? Welcome.to.the.United.States.S01E01.mkv
+: title: Welcome to the United States
+  country: null
+
+# The words of a name are next to each other, and the longest name wins.
+? Show.United[States].S01E01.mkv
+: title: Show United
+  country: null
+
+? Show.S01E01.Papua.New.Guinea.mkv
+: options: -C gn
+  country: null
+
+? Show.S01E01.Papua.New.Guinea.mkv
+: options: -C pg
+  country: PG
+
+? Show.S01E01.New.Zealand.mkv
+: country: null
