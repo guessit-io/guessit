@@ -1064,12 +1064,15 @@ with the loaded configuration.</p>
 </span><span id="__span-6-2"><a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="s1">&#39;Blu-ray&#39;</span> <span class="ow">in</span> <span class="n">properties</span><span class="p">()[</span><span class="s1">&#39;source&#39;</span><span class="p">]</span>
 </span><span id="__span-6-3"><a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="kc">True</span>
 </span></code></pre></div>
-<p><code>schema()</code> and <code>json_schema()</code> are <strong>configuration-aware</strong>: a property's type and
-cardinality are configuration invariants (taken from the frozen <code>GUESSIT_SCHEMA</code>),
-but the closed-vocabulary enums hold the default values plus those of the effective
-configuration, so a custom <code>advanced_config</code> value shows up in the returned schema.
+<p><code>schema()</code> and <code>json_schema()</code> are <strong>configuration-aware</strong>: the closed-vocabulary enums
+hold the default values plus those of the effective configuration, so a custom
+<code>advanced_config</code> value shows up in the returned schema. A property to which your
+configuration adds a pattern without a fixed value has no enum, as it can take any value.
+The type of a property never changes, so a pattern must give values of that type.
 A property accepts one value or a list of values (<code>array</code> and <code>scalar</code> are both true),
-unless guessit only ever gives a single value for it, as for <code>type</code> or <code>date</code>.
+unless guessit only ever gives a single value for it, as for <code>type</code> or <code>date</code>. With the
+<code>enforce_list</code> option, every property accepts a list only. The schema does not describe
+the match objects of the <code>advanced</code> option.
 <code>schema({})</code> describes the configuration in use: your configuration files are read.
 <code>schema()</code>, without options, always describes the default one:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-7-1"><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">schema</span>

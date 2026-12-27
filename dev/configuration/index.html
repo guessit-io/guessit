@@ -654,7 +654,9 @@ most likely to tweak are:</p>
 <li><code>numerals</code> — the numbers written in words and in CJK numerals.</li>
 <li><code>other</code> — the values of <code>other</code>, the image keywords (<code>art</code>) and the markers of the
     opening and ending credits.</li>
-<li><code>language</code> — synonyms, prefixes and suffixes for spoken/subtitle language tags.</li>
+<li><code>language</code> — synonyms, prefixes and suffixes for spoken/subtitle language tags. The key of a
+    synonym is an ISO 639-3 code in lowercase, with or without a country (<code>fra</code>, <code>por_BR</code>).</li>
+<li><code>country</code> — synonyms of the countries, by ISO 3166-1 alpha-2 code in uppercase (<code>GB</code>).</li>
 <li><code>title</code> — <code>articles</code> and <code>title_stop_words</code> used when isolating the title,
     <code>bracket_tags</code> the words that are never the title of a name whose parts are all in
     brackets (<code>[Title][END]</code>).</li>
@@ -670,7 +672,7 @@ most likely to tweak are:</p>
 <h2 id="overriding-advanced-values">Overriding advanced values<a class="headerlink" href="#overriding-advanced-values" title="Permanent link">&para;</a></h2>
 <p><code>advanced_config</code> follows the same <a href="#merging-and-overriding-values">merge rules</a>
 as the rest of the configuration: nested dicts are deep-merged, and lists are
-concatenated.</p>
+concatenated. A value the rules cannot be built from raises <code>ConfigurationException</code>.</p>
 <p>Adding to a mapping (deep-merge) — register a streaming service:</p>
 <div class="language-python highlight"><pre><span></span><code><span id="__span-2-1"><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="o">&gt;&gt;&gt;</span> <span class="kn">from</span><span class="w"> </span><span class="nn">guessit</span><span class="w"> </span><span class="kn">import</span> <span class="n">guessit</span>
 </span><span id="__span-2-2"><a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="o">&gt;&gt;&gt;</span> <span class="n">options</span> <span class="o">=</span> <span class="p">{</span><span class="s1">&#39;advanced_config&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;streaming_service&#39;</span><span class="p">:</span> <span class="p">{</span><span class="s1">&#39;MyTV&#39;</span><span class="p">:</span> <span class="p">[</span><span class="s1">&#39;mytv&#39;</span><span class="p">]}}}</span>
