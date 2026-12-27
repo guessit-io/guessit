@@ -84,6 +84,7 @@ def title(
 
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "title"))
     rebulk.rules(
+        CountryNameInTitle(title_stop_words),
         CountryAtTitlePosition,
         TitleWordAtTitlePosition,
         TitleFromPosition(ambiguous_title_words),
@@ -108,13 +109,6 @@ def title(
     )
 
     return rebulk
-
-
-def _is_title_case(match: Match) -> bool:
-    """Whether the text of the match is a word in Title-Case, or several ones for a country: "United States"."""
-    raw = match.raw or ""
-    words = [word.value for word in iter_words(raw)] if match.name == "country" else [raw]
-    return all(re.match(r"^[A-Z][a-z]+$", word) for word in words)
 
 
 class TitleBaseRule(Rule):
@@ -591,7 +585,7 @@ class CountryAtTitlePosition(Rule):
         for candidate in matches.range(
             0, len(input_string), lambda m: not m.private and m.name in ("country", "other")
         ):
-            if not _is_title_case(candidate):
+            if not re.match(r"^[A-Z][a-z]+$", candidate.raw or ""):
                 continue
             if candidate.tagged(*RELEASE_TAG_MARKERS):
                 continue
@@ -619,6 +613,46 @@ class CountryAtTitlePosition(Rule):
                     continue
             to_remove.append(candidate)
         return to_remove
+
+
+class CountryNameInTitle(Rule):
+    """
+    Leave a country name of several words to the title it is a part of.
+
+    "Show.United.States.S01E01" is tagged with its country, but the words are the title when they
+    are the first ones of their file part ("United.States.2019"), and its end when they follow a
+    word that no title ends with ("Welcome.to.the.United.States").
+    """
+
+    priority = VALIDATION
+    consequence = RemoveMatch
+
+    def __init__(self, title_stop_words: frozenset[str]) -> None:
+        super().__init__()
+        self.title_stop_words = title_stop_words
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        for country in matches.named("country"):
+            filepart = matches.markers.at_match(country, lambda marker: marker.name == "path", 0)
+            if not filepart or len(list(iter_words(country.raw or ""))) < 2:
+                continue
+            in_group = matches.markers.at_match(country, lambda marker: marker.name == "group", 0)
+            words = self._free_words(matches, filepart.start, country.start)
+            if in_group and not words:
+                words = self._free_words(matches, country.end, filepart.end)
+            elif words and not in_group and words[-1].lower() in self.title_stop_words:
+                words = []
+            if not words:
+                to_remove.append(country)
+        return to_remove
+
+    @staticmethod
+    def _free_words(matches: Matches, start: int, end: int) -> list[str]:
+        """The words between the positions that are in no property and in no bracket."""
+        groups = matches.markers.range(start, end, lambda marker: marker.name == "group")
+        texts = [text for hole in matches.holes(start, end) for text in hole.crop(groups)]
+        return [word.value for text in texts for word in iter_words(text.raw or "")]
 
 
 class TitleWordAtTitlePosition(Rule):
@@ -772,12 +806,12 @@ class PropertyAtTitlePositionAsTitle(Rule):
                 continue
             # Only an alphabetic token reads as a real title; a technical "other" such as "3D"
             # stays a property, and so does a recognized scene/streaming release tag.
-            if lead.name != "country" and not (lead.raw or "").isalpha():
+            if not (lead.raw or "").isalpha():
                 continue
             if lead.tagged(*RELEASE_TAG_MARKERS):
                 continue
             # A country is the title only when Title-Case ("Us"); an uppercase "US" stays country.
-            if lead.name == "country" and not _is_title_case(lead):
+            if lead.name == "country" and not re.match(r"^[A-Z][a-z]+$", lead.raw or ""):
                 continue
             # A bracketed token ([Us]) is a deliberate tag/group, not the title.
             if matches.markers.at_match(lead, lambda marker: marker.name == "group", 0):
@@ -1011,7 +1045,7 @@ class KeepTrailingStopWordTitle(Rule):
                 continue
             # Only a Title-Case token ("Us", "Ko") is a cropped title word; an uppercase tag
             # ("US") is a genuine country/language, so keep it.
-            if not _is_title_case(trailing):
+            if not re.match(r"^[A-Z][a-z]+$", trailing.raw or ""):
                 continue
             # A bracketed country/language ([Us]) is a deliberate tag, not a cropped title word.
             if matches.markers.at_match(trailing, lambda marker: marker.name == "group", 0):

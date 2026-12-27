@@ -45,7 +45,7 @@
   title: Show
   country: MX
 
-# ... and the title keeps it as well.
+# The name is a part of the title when it opens it, or follows a word that ends no title.
 ? The.United.States.of.Tara.S01E01.mkv
 : title: The United States of Tara
   country: null
@@ -55,7 +55,26 @@
   country: null
 
 ? United.States.2019.mkv
+? United.States.mkv
+? United.States.1080p.WEB-DL.mkv
 : title: United States
+  country: null
+
+? "[Group][United States][05].mkv"
+? "[Group] United States - 05.mkv"
+: title: United States
+  episode: 5
+  release_group: Group
+  country: null
+
+? Isle.of.Man.2019.mkv
+: options: -C im
+  title: Isle of Man
+  country: null
+
+? Show.S01E01.Welcome.to.the.United.States.1080p.mkv
+: title: Show
+  episode_title: Welcome to the United States
   country: null
 
 ? Welcome.to.the.United.States.S01E01.mkv
@@ -65,6 +84,11 @@
 # The words of a name are next to each other, and the longest name wins.
 ? Show.United[States].S01E01.mkv
 : title: Show United
+  country: null
+
+? Manchester United/States.S01E01.mkv
+? Movies\Manchester United\States.2019.mkv
+: title: States
   country: null
 
 ? Show.S01E01.Papua.New.Guinea.mkv
@@ -77,3 +101,39 @@
 
 ? Show.S01E01.New.Zealand.mkv
 : country: null
+
+# ... whatever the case of the name.
+? THE.UNITED.STATES.OF.TARA.S01E01.mkv
+: title: THE UNITED STATES OF TARA
+  country: null
+
+? the.united.states.of.tara.s01e01.mkv
+: title: the united states of tara
+  country: null
+
+? A.UNITED.KINGDOM.2016.mkv
+: title: A UNITED KINGDOM
+  country: null
+
+? united.states.2019.mkv
+: title: united states
+  country: null
+
+? UNITED.STATES.2019.mkv
+: title: UNITED STATES
+  country: null
+
+? show.s01e01.welcome.to.the.united.states.1080p.mkv
+: title: show
+  episode_title: welcome to the united states
+  country: null
+
+? welcome.to.the.united.states.s01e01.mkv
+: title: welcome to the united states
+  country: null
+
+# An expected title wins over the country it is a part of.
+? Kingdom.United.Kingdom.S01E01.mkv
+: options: -T United
+  title: United
+  country: null

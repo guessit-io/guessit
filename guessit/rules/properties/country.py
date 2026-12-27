@@ -20,6 +20,8 @@ if TYPE_CHECKING:
 
     from rebulk.match import Match
 
+word_seps = seps_no_groups.replace("/", "").replace("\\", "")
+
 
 def country(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
     """
@@ -48,6 +50,8 @@ def country(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
         """
         Prefer language and any other property over country if not US or GB, but not a part of the country's name.
         """
+        if "expected" in other.tags:
+            return match
         if match.start <= other.start and other.end <= match.end and len(other) < len(match):
             return other
         if other.name == "language" and match.value in (babelfish.Country("US"), babelfish.Country("GB")):
@@ -153,7 +157,7 @@ class CountryFinder:
         found: tuple[int, str | None] = (1, None)
         name: tuple[str, ...] = ()
         for length, word in enumerate(words[index : index + max(map(len, names))], start=1):
-            if length > 1 and string[words[index + length - 2].span[1] : word.span[0]] not in tuple(seps_no_groups):
+            if length > 1 and string[words[index + length - 2].span[1] : word.span[0]] not in tuple(word_seps):
                 break
             name += (word.value.lower(),)
             if name in names:
