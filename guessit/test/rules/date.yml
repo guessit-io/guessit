@@ -122,6 +122,18 @@
   week: 12
   year: 2020
 
+# ISO years can have a 53rd week (e.g. 2026), but never a 54th.
+? NFL.2026.Week.53.720p.HDTV.x264-GRP.mkv
+: title: NFL
+  year: 2026
+  alternative_title: null
+  week: 53
+
+? NFL.2026.Week.54.720p.HDTV.x264-GRP.mkv
+: title: NFL
+  year: 2026
+  week: null
+
 ? Midweek12.mkv
 : title: Midweek12
   week: null
