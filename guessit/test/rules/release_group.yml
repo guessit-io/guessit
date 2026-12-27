@@ -120,3 +120,39 @@
 : title: Show
   release_group: Group
   episode: 5
+
+? "Movie.2020.1080p.x264-ABCDE.[rip.mkv"
+? "Movie.2020.1080p.x264-ABCDE.by.[rip.mkv"
+? "Movie.2020.1080p.x264-ABCDE.AAC.[rip].mkv"
+: title: Movie
+  release_group: ABCDE
+
+? "[by Group] Show - 05.mkv"
+? "[Group rip] Show - 05.mkv"
+? "[by] Show - 05 (Group).mkv"
+? "[by] Show - 05 [1080p] (Group).mkv"
+: title: Show
+  release_group: Group
+  episode: 5
+
+? "[by x264] Show - 05 (Group).mkv"
+: title: Show
+  release_group: Group
+
+? "[by][Group][Title][05].mkv"
+? "[by Group][Title][05].mkv"
+: title: Title
+  release_group: Group
+  episode: 5
+
+? "[by][Title][05].mkv"
+: title: Title
+  release_group: null
+
+? "[Group][For][05].mkv"
+: title: For
+  release_group: Group
+
+? "[S.H.I.E.L.D.] Show - 05.mkv"
+: title: Show
+  release_group: S.H.I.E.L.D.

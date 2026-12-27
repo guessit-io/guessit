@@ -93,6 +93,8 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     numerals = Numerals(numerals_config)
     ambiguous_title_words = frozenset(_section(config, "language")["ambiguous_title_words"])
 
+    forbidden_group_names = frozenset(_config("release_group").get("forbidden_names", ()))
+
     rebulk.rebulk(path(_config("path")))
     rebulk.rebulk(groups(_config("groups")))
 
@@ -104,7 +106,7 @@ def rebulk_builder(config: dict[str, Any]) -> Rebulk:
     rebulk.rebulk(screen_size(_section(config, "screen_size")))
     rebulk.rebulk(website(_config("website")))
     rebulk.rebulk(date(_config("date"), year_config))
-    rebulk.rebulk(title(_section(config, "title"), episodes_config, ambiguous_title_words))
+    rebulk.rebulk(title(_section(config, "title"), episodes_config, ambiguous_title_words, forbidden_group_names))
     rebulk.rebulk(episode_title(_config("episode_title")))
     rebulk.rebulk(language(_config("language"), common_words))
     rebulk.rebulk(language_variant(_config("language_variant")))

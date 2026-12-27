@@ -17,9 +17,9 @@ from ..common.comparators import marker_sorted
 from ..common.expected import build_expected_function
 from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
-from ..common.priorities import MAIN
+from ..common.priorities import MAIN, TITLE_FALLBACK
 from ..common.validators import int_coercable, seps_surround
-from ..properties.title import TitleFromPosition
+from ..properties.title import BracketedTitle, TitleFromPosition
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -112,12 +112,12 @@ def release_group(config: dict[str, Any]) -> Rebulk:
         """
         Remove the forbidden names at both ends, and the brackets that are unbalanced or hold only the rest.
         """
-        string = strip_brackets(string.strip(groupname_seps), enclosing=False)
+        string = strip_brackets(string.strip(groupname_seps), enclosing=False).strip(groupname_seps)
         while True:
             shortened = remove_forbidden_name(string)
             if shortened == string:
                 return string
-            string = strip_brackets(shortened.strip(groupname_seps), enclosing=True)
+            string = strip_brackets(shortened.strip(groupname_seps), enclosing=True).strip(groupname_seps)
 
     def remove_forbidden_name(string: str) -> str:
         for forbidden in forbidden_groupnames:
@@ -152,6 +152,7 @@ def release_group(config: dict[str, Any]) -> Rebulk:
         DashSeparatedReleaseGroup(clean_groupname),
         SceneReleaseGroup(clean_groupname),
         AnimeReleaseGroup(clean_groupname),
+        CleanBracketedReleaseGroup(clean_groupname),
     )
 
 
@@ -190,7 +191,7 @@ def is_anime_group(matches: Matches, marker: Match, filepart_start: int) -> bool
     return marker.start == filepart_start and all(m.name == "container" and "subtitle" in m.tags for m in inner)
 
 
-def leading_anime_group(matches: Matches, filepart: Match) -> Match | None:
+def leading_anime_group(matches: Matches, filepart: Match, clean: Callable[[str], str]) -> Match | None:
     """Return the filepart's leading ``[bracket]`` group when it is an anime release-group tag.
 
     These releases carry the group in the first bracket (``[ASW] Title - 01 …``); a trailing
@@ -207,6 +208,7 @@ def leading_anime_group(matches: Matches, filepart: Match) -> Match | None:
         and is_anime_group(matches, first_group, filepart.start)
         and first_group.value.strip(seps)
         and not int_coercable(first_group.value.strip(seps))
+        and clean(first_group.value.strip(seps))
     ):
         return first_group
     return None
@@ -493,7 +495,7 @@ class SceneReleaseGroup(Rule):
                 end + 1,
                 formatter=self.value_formatter,
                 ignore=keep_only_first_title,
-                predicate=lambda hole: cleanup(hole.value),
+                predicate=lambda hole: cleanup(hole.value) and self.value_formatter(hole.value.strip(seps)),
                 index=-1,
             )
 
@@ -507,7 +509,7 @@ class SceneReleaseGroup(Rule):
                     hole_group
                     and (hole_group.raw or "").startswith("(")
                     and matches.range(start, end, predicate=lambda m: m.name in ("episode", "season"))
-                    and leading_anime_group(matches, filepart)
+                    and leading_anime_group(matches, filepart, self.value_formatter)
                 ):
                     continue
 
@@ -544,8 +546,6 @@ class SceneReleaseGroup(Rule):
                             last_hole.start = group.start + 1
                             last_hole.end = group.end - 1
                             last_hole.tags = ["anime"]
-                            if not last_hole.value:
-                                continue
 
                     ignored_matches = matches.range(last_hole.start, last_hole.end, keep_only_first_title)
 
@@ -597,7 +597,7 @@ class AnimeReleaseGroup(Rule):
                     and is_anime_group(matches, marker, filepart.start)  # noqa: B023
                     and marker.value.strip(seps)
                     and not int_coercable(marker.value.strip(seps))
-                    and self.value_formatter((marker.raw or "")[1:-1])
+                    and self.value_formatter(marker.value.strip(seps))
                 ),
                 0,
             )
@@ -621,3 +621,29 @@ class AnimeReleaseGroup(Rule):
         if to_remove or to_append:
             return to_remove, to_append
         return False
+
+
+class CleanBracketedReleaseGroup(Rule):
+    """
+    Remove the forbidden names at the ends of a release group in brackets: ``[by Group] Something.mkv``.
+
+    Runs after :class:`BracketedTitle`, which finds such a group too.
+    """
+
+    priority = TITLE_FALLBACK
+    dependency = BracketedTitle
+
+    def __init__(self, value_formatter: Callable[[str], str]) -> None:
+        """Default constructor."""
+        super().__init__()
+        self.value_formatter = value_formatter
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        return matches.named(
+            "release_group",
+            lambda m: "anime" in m.tags and self.value_formatter(m.value) not in ("", m.value.strip(seps)),
+        )
+
+    def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
+        for release_group_match in when_response:
+            release_group_match.value = self.value_formatter(release_group_match.value)
