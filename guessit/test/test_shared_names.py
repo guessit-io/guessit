@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import functools
+import importlib
 import json
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple
@@ -24,7 +25,8 @@ from ..options import load_config
 from ..rules import rebulk_builder
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Iterator
+    from collections.abc import Callable, Iterable, Iterator
+    from types import ModuleType
 
     from rebulk import Rebulk
     from rebulk.pattern import Pattern
@@ -40,16 +42,29 @@ class Read(NamedTuple):
     kind: str
     reader: str
     property_name: str | None = None
+    case: Callable[[str], str] = str
 
     def __str__(self) -> str:
         return f"{self.kind} {self.name!r} read by {self.reader}"
 
 
-class _Module:
-    """The source of a module of rules."""
+_CASES: dict[str, Callable[[str], str]] = {"": str, ".lower()": str.lower, ".upper()": str.upper}
 
-    def __init__(self, name: str, source: str) -> None:
+
+def _strings_of(value: Any) -> list[str] | None:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, tuple | list | set | frozenset | dict):
+        return [item for item in value if isinstance(item, str)]
+    return [] if value is None else None
+
+
+class _Module:
+    """The source of a module of rules, and the names it holds once loaded."""
+
+    def __init__(self, name: str, source: str, names: dict[str, Any]) -> None:
         self.name = name
+        self.names = names
         self.tree = ast.parse(source)
         self.parents = {child: node for node in ast.walk(self.tree) for child in ast.iter_child_nodes(node)}
 
@@ -73,46 +88,32 @@ class _Module:
             return None if None in found else [name for names in found for name in names or ()]
         if isinstance(node, ast.Starred):
             return self.strings(node.value)
-        if isinstance(node, ast.Call) and ast.unparse(node.func) == "frozenset" and node.args:
-            return self.strings(node.args[0])
-        if isinstance(node, ast.Name | ast.Attribute):
-            return self._assigned(node)
-        return None
+        if isinstance(node, ast.Name):
+            for ancestor in self.ancestors(node):
+                for loop in [*getattr(ancestor, "generators", ()), ancestor]:
+                    if isinstance(loop, ast.comprehension | ast.For) and ast.unparse(loop.target) == node.id:
+                        return self.strings(loop.iter)
+        found = [_strings_of(value) for value in self._loaded(node)]
+        return None if not found or None in found else list({name: None for names in found for name in names or ()})
 
-    def _assigned(self, node: ast.Name | ast.Attribute) -> list[str] | None:
-        """The strings given to a constant of the module, a class attribute or the variable of a loop."""
-        name = node.id if isinstance(node, ast.Name) else node.attr
-        if isinstance(node, ast.Attribute):
-            return self._class_attribute(node, name) if ast.unparse(node.value) == "self" else None
-        for ancestor in self.ancestors(node):
-            for loop in [*getattr(ancestor, "generators", ()), ancestor]:
-                if isinstance(loop, ast.comprehension | ast.For) and ast.unparse(loop.target) == name:
-                    return self.strings(loop.iter)
-        return self._all_strings(self._values_of(name, self.tree.body))
-
-    def _class_attribute(self, node: ast.AST, name: str) -> list[str] | None:
-        """The strings that the class of the node and the ones that extend it give to an attribute."""
-        families = {next((a.name for a in self.ancestors(node) if isinstance(a, ast.ClassDef)), "")}
-        values: list[ast.expr] = []
-        for holder in self.tree.body:
-            if isinstance(holder, ast.ClassDef) and families & {holder.name, *map(ast.unparse, holder.bases)}:
-                families.add(holder.name)
-                values += self._values_of(name, holder.body)
-        return self._all_strings(values)
-
-    @staticmethod
-    def _values_of(name: str, body: list[ast.stmt]) -> list[ast.expr]:
-        return [
-            statement.value
-            for statement in body
-            if isinstance(statement, ast.Assign | ast.AnnAssign)
-            and statement.value
-            and ast.unparse(statement.targets[0] if isinstance(statement, ast.Assign) else statement.target) == name
-        ]
-
-    def _all_strings(self, nodes: list[ast.expr]) -> list[str] | None:
-        found = [self.strings(node) for node in nodes]
-        return None if not found or None in found else [text for texts in found for text in texts or ()]
+    def _loaded(self, node: ast.AST) -> list[Any]:
+        """What a constant, or an attribute of a rule and of the ones that extend it, is in the loaded module."""
+        path = ast.unparse(node).split(".")
+        if not isinstance(node, ast.Name | ast.Attribute):
+            return []
+        holders: list[Any] = [self.names]
+        if path[0] == "self":
+            scope = next((a.name for a in self.ancestors(node) if isinstance(a, ast.ClassDef)), "")
+            rule = self.names.get(scope, object)
+            holders = [c for c in self.names.values() if isinstance(c, type) and issubclass(c, rule)]
+            path = path[1:]
+        elif path[0] in self.names:
+            holders, path = [self.names[path[0]]], path[1:]
+        else:
+            return []
+        for name in path:
+            holders = [getattr(holder, name) for holder in holders if hasattr(holder, name)]
+        return holders
 
     def property_of(self, node: ast.AST, match: str) -> str | None:
         """The property whose value is compared, when the same condition or the selection of the match says it."""
@@ -146,15 +147,18 @@ class _Module:
 
     def _compared(self, node: ast.Compare) -> Iterator[Read]:
         operands = [node.left, *node.comparators]
-        sources = [ast.unparse(operand).removesuffix(".lower()").removesuffix(".upper()") for operand in operands]
+        sources = [ast.unparse(operand) for operand in operands]
         if isinstance(node.ops[0], ast.In | ast.NotIn) and sources[1].endswith(".tags"):
             yield from self._tags(node, operands[:1])
             return
-        match = next((source.removesuffix(".value") for source in sources if source.endswith(".value")), None)
-        if match:
-            for operand in operands:
-                for value in self.strings(operand) or ():
-                    yield Read(value, "value", self.reader(node), self.property_of(node, match))
+        for source in sources:
+            match, compared, case = source.rpartition(".value")
+            if not compared or case not in _CASES:
+                continue
+            items = [item for operand in operands for item in getattr(operand, "elts", [operand])]
+            for item in items:
+                for value in self.strings(item) or ():
+                    yield Read(value, "value", self.reader(node), self.property_of(node, match), _CASES[case])
 
     def _loop_on_tags(self, loop: ast.comprehension | ast.For) -> Iterator[Read]:
         """The tags compared one by one with the ones of a match, and the beginnings of tags."""
@@ -201,9 +205,14 @@ class _Module:
 @functools.lru_cache(maxsize=1)
 def _modules() -> list[_Module]:
     return [
-        _Module(path.relative_to(RULES).as_posix(), path.read_text(encoding="utf-8"))
+        _Module(path.relative_to(RULES).as_posix(), path.read_text(encoding="utf-8"), vars(_load(path)))
         for path in sorted(RULES.rglob("*.py"))
     ]
+
+
+def _load(path: Path) -> ModuleType:
+    names = path.relative_to(RULES).with_suffix("").parts
+    return importlib.import_module(".".join([rules.__name__, *(name for name in names if name != "__init__")]))
 
 
 def _patterns(rebulk: Rebulk) -> Iterator[Pattern]:
@@ -230,9 +239,13 @@ def _missing(modules: list[_Module], advanced_config: dict[str, Any]) -> list[st
         if read.kind == "tag prefix":
             return any(tag.startswith(read.name) for tag in tags)
         if read.property_name is None:
-            return read.name in every_value
+            return read.name in map(read.case, every_value)
         values = properties.get(read.property_name, ())
-        return read.property_name in private_names or None in values or read.name in map(str, values)
+        return (
+            read.property_name in private_names
+            or None in values
+            or read.name in (read.case(str(value)) for value in values)
+        )
 
     return [str(read) for module in modules for read in module.reads() if not is_given(read)]
 
@@ -281,20 +294,24 @@ def test_name_missing_from_the_configuration_is_reported_with_its_rule(name: str
 @pytest.mark.parametrize(
     ("condition", "missing"),
     [
-        ('"zorg" in match.tags', "tag 'zorg' read by Probe (probe.py:4)"),
-        ('match.tagged("expected", "zorg")', "tag 'zorg' read by Probe (probe.py:4)"),
-        ('any(tag in match.tags for tag in ("expected", "zorg"))', "tag 'zorg' read by Probe (probe.py:4)"),
-        ("match.tagged(*ZORG)", "tag 'zorg' read by Probe (probe.py:4)"),
-        ('match.value in ("DTS", "zorg")', "value 'zorg' read by Probe (probe.py:4)"),
-        ('match.name == "source" and match.value == "DTS"', "value 'DTS' read by Probe (probe.py:4)"),
-        ('matches.named("source", lambda m: m.value == "DTS")', "value 'DTS' read by Probe (probe.py:4)"),
-        ('matches.named("source", predicate=lambda m: m.value == "DTS")', "value 'DTS' read by Probe (probe.py:4)"),
-        ('match.name == "sorce" and match.value == "DTS"', "value 'DTS' read by Probe (probe.py:4)"),
-        ('match.value.lower() == "zorg"', "value 'zorg' read by Probe (probe.py:4)"),
-        ("match.value in TYPED", "value 'zorg' read by Probe (probe.py:4)"),
-        ('any(tag == "zorg" for tag in match.tags)', "tag 'zorg' read by Probe (probe.py:4)"),
-        ('any(tag.startswith("zorg-") for tag in match.tags)', "tag prefix 'zorg-' read by Probe (probe.py:4)"),
-        ('match.children.tagged("zorg", lambda m: m)', "tag 'zorg' read by Probe (probe.py:4)"),
+        ('"zorg" in match.tags', "tag 'zorg' read by Probe (probe.py:8)"),
+        ('match.tagged("expected", "zorg")', "tag 'zorg' read by Probe (probe.py:8)"),
+        ('any(tag in match.tags for tag in ("expected", "zorg"))', "tag 'zorg' read by Probe (probe.py:8)"),
+        ("match.tagged(*ZORG)", "tag 'zorg' read by Probe (probe.py:8)"),
+        ('match.value in ("DTS", "zorg")', "value 'zorg' read by Probe (probe.py:8)"),
+        ('match.name == "source" and match.value == "DTS"', "value 'DTS' read by Probe (probe.py:8)"),
+        ('matches.named("source", lambda m: m.value == "DTS")', "value 'DTS' read by Probe (probe.py:8)"),
+        ('matches.named("source", predicate=lambda m: m.value == "DTS")', "value 'DTS' read by Probe (probe.py:8)"),
+        ('match.name == "sorce" and match.value == "DTS"', "value 'DTS' read by Probe (probe.py:8)"),
+        ('match.value.lower() == "zorg"', "value 'zorg' read by Probe (probe.py:8)"),
+        ("match.value == self.extended", "value 'zorg' read by Probe (probe.py:8)"),
+        ("match.value == self.mixed", "value 'zorg' read by Probe (probe.py:8)"),
+        ("match.value == self.inherited", "value 'zorg' read by Probe (probe.py:8)"),
+        ('match.value in ("zorg", other.value)', "value 'zorg' read by Probe (probe.py:8)"),
+        ("match.value in TYPED", "value 'zorg' read by Probe (probe.py:8)"),
+        ('any(tag == "zorg" for tag in match.tags)', "tag 'zorg' read by Probe (probe.py:8)"),
+        ('any(tag.startswith("zorg-") for tag in match.tags)', "tag prefix 'zorg-' read by Probe (probe.py:8)"),
+        ('match.children.tagged("zorg", lambda m: m)', "tag 'zorg' read by Probe (probe.py:8)"),
     ],
 )
 def test_wrong_name_in_a_rule_is_reported(condition: str, missing: str) -> None:
@@ -310,6 +327,7 @@ def test_wrong_name_in_a_rule_is_reported(condition: str, missing: str) -> None:
         'match.children.tagged("weak-episode", lambda m: m)',
         'matches.tagged("weak-episode", None, 0)',
         "match.value == self.codec",
+        'match.name == "audio_codec" and match.value.lower() == "dts"',
     ],
 )
 def test_right_name_in_a_rule_is_accepted(condition: str) -> None:
@@ -317,26 +335,46 @@ def test_right_name_in_a_rule_is_accepted(condition: str) -> None:
 
 
 def _probe(condition: str) -> _Module:
-    lines = [
+    return _module_of(
+        "from guessit.rules.properties import other as module",
+        "from guessit.rules.properties.other import VR_CONTEXT_VALUES as IMPORTED",
         'ZORG = ("zorg",); TYPED: tuple[str, ...] = ("zorg",)',
-        "class Probe:",
+        "class Base:",
+        '    inherited = "zorg"',
+        "class Probe(Base):",
         "    def when(self, matches, match, other):",
         f"        return {condition}",
         "class ProbeOfDts(Probe):",
         '    codec = "DTS"',
+        '    extended = "zorg"',
         "class Unrelated:",
         '    codec = "zorg"',
-    ]
-    return _Module("probe.py", "\n".join(lines))
+        "class Mixin:",
+        '    mixed = "zorg"',
+        "class Mixed(Probe, Mixin): pass",
+    )
+
+
+def _module_of(*lines: str) -> _Module:
+    source = "\n".join(lines)
+    names: dict[str, Any] = {}
+    exec(source, names)
+    return _Module("probe.py", source, names)
+
+
+@pytest.mark.parametrize("constant", ["IMPORTED", "module.VR_CONTEXT_VALUES"])
+def test_constant_of_another_module_is_read(constant: str) -> None:
+    assert {read.name for read in _probe(f"match.value in {constant}").reads()} == {"Virtual Reality", "3D"}
 
 
 def test_tag_added_to_the_ones_of_a_match_is_given() -> None:
-    assert list(_Module("probe.py", 'match.tags = [*match.tags, "zorg"]').given_tags()) == ["zorg"]
+    assert list(_Module("probe.py", 'match.tags = [*match.tags, "zorg"]', {}).given_tags()) == ["zorg"]
 
 
-def test_tag_that_the_source_does_not_tell_is_refused() -> None:
-    with pytest.raises(AssertionError, match=r"tag, a tag read by when \(probe.py:2\), is no constant"):
-        list(_Module("probe.py", "def when(match, tag):\n    return tag in match.tags\n").reads())
+@pytest.mark.parametrize("tag", ["other", "self.computed"])
+def test_tag_that_the_source_does_not_tell_is_refused(tag: str) -> None:
+    with pytest.raises(AssertionError, match=rf"{tag}, a tag read by Probe \(probe.py:8\), is no constant"):
+        list(_probe(f"{tag} in match.tags").reads())
 
 
 @pytest.mark.parametrize("name", ["Comedy Central", "DTS-HD", "Special", "weak-audio_channels"])
