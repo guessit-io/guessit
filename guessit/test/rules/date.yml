@@ -200,3 +200,17 @@
 : title: Show
   date: 2012-05-01
   audio_channels: null
+
+? Movie 5.1 2012.mkv
+? Movie 5.1-2012 x264.mkv
+: title: Movie
+  year: 2012
+  date: null
+  audio_channels: "5.1"
+
+? Show 5.1.2012.mkv
+? Show 05.01 2012.mkv
+? Show 5-1-2012.mkv
+: title: Show
+  date: 2012-01-05
+  audio_channels: null

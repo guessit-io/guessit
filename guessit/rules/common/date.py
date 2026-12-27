@@ -21,6 +21,8 @@ _dsep_bis = r"[-/ \.x]"
 _not_decimal = r"(?!\d\.\d(?!\d))"
 # Guards the year-first shape against a decimal number behind the year: "2012 5.1", not "2012.5.1".
 _not_year_and_decimal = r"(?!\d{4}[^.]\d\.\d(?!\d))"
+# The same guard for the year-last shape: "5.1 2012", not "5.1.2012".
+_not_decimal_and_year = r"(?!\d\.\d[^.\d]\d{4}(?!\d))"
 
 
 def _build_date_regexps(guard: str = "") -> list[re.Pattern[str]]:
@@ -33,7 +35,10 @@ def _build_date_regexps(guard: str = "") -> list[re.Pattern[str]]:
             rf"(?:^|[^\d]){_not_year_and_decimal}((\d{{4}}){_dsep_bis}(\d{{1,2}}){_dsep}(\d{{1,2}}))(?:$|[^\d])",
             re.IGNORECASE,
         ),
-        re.compile(rf"(?:^|[^\d]){guard}((\d{{1,2}}){_dsep}(\d{{1,2}}){_dsep_bis}(\d{{4}}))(?:$|[^\d])", re.IGNORECASE),
+        re.compile(
+            rf"(?:^|[^\d]){guard}{_not_decimal_and_year}((\d{{1,2}}){_dsep}(\d{{1,2}}){_dsep_bis}(\d{{4}}))(?:$|[^\d])",
+            re.IGNORECASE,
+        ),
         re.compile(
             rf"(?:^|[^\d])((\d{{1,2}}(?:st|nd|rd|th)?{_dsep}(?:[a-z]{{3,10}}){_dsep}\d{{4}}))(?:$|[^\d])", re.IGNORECASE
         ),
