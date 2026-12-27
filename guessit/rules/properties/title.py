@@ -807,8 +807,8 @@ class BracketedTitle(TitleBaseRule):
     A bracket with only languages, episode details and tags of the configuration does not count.
 
     The title of a folder is replaced only by a certain one: behind a release group in brackets, or in the same
-    bracket as the number of an episode, a date... ``Show/[Group][05]`` keeps the title of the folder, and so does
-    a name without a year in a folder with one.
+    bracket as the season, the episode, the date... that follows it. ``Show/[Group][05]`` keeps the title of the
+    folder, and so does a name without a year in a folder with one.
     """
 
     priority = TITLE_FALLBACK
@@ -817,7 +817,9 @@ class BracketedTitle(TitleBaseRule):
 
     properties = {"title": [None], "alternative_title": [None], "release_group": [None]}
 
-    after_title_names = frozenset(("season", "episode", "absolute_episode", "date", "year", "part", "film", "bonus"))
+    after_title_names = frozenset(
+        ("season", "episode", "absolute_episode", "date", "year", "week", "part", "volume", "film", "bonus")
+    )
 
     def __init__(self, bracket_tags: frozenset[str], forbidden_group_names: frozenset[str] = frozenset()) -> None:
         super().__init__("title", ["title", "anime"], "alternative_title")
@@ -846,19 +848,21 @@ class BracketedTitle(TitleBaseRule):
         if len(texts) > 1 and self.forbidden_group_names.issuperset(WORD_RE.findall((texts[0].raw or "").lower())):
             texts.pop(0)
 
-        known_group = matches.named("release_group", lambda m: "expected" in m.tags, 0)
+        known_groups = matches.named("release_group", lambda m: "expected" in m.tags)
+        follows_group = any(filepart.start <= group.start < texts[0].start for group in known_groups)
         release_group = None
-        follows_known_group = bool(known_group and filepart.start <= known_group.start < texts[0].start)
-        if len(texts) > 1 and not (known_group and known_group.start < texts[0].start):
+        if len(texts) > 1 and not follows_group:
             release_group = texts.pop(0)
+            follows_group = True
         title_index = 0
         if not self._is_latin(texts[0]):
             title_index = next((i for i, text in enumerate(texts) if self._is_latin(text)), 0)
 
         text = texts[title_index]
-        if folder_titles and not (
-            (release_group or follows_known_group or self._precedes_an_episode_or_a_date(matches, text))
-            and self._has_the_year_of(matches, filepart, folder_titles)
+        folders = [path for title in folder_titles for path in matches.markers.at_match(title, self._is_path)]
+        if folders and not (
+            self._is_certain(matches, text, follows_group)
+            and (self._has_year(matches, filepart) or not any(self._has_year(matches, path) for path in folders))
         ):
             return False
         found = self.check_titles_in_filepart(
@@ -867,10 +871,16 @@ class BracketedTitle(TitleBaseRule):
         if not found:
             return False
         to_append: list[Match] = found[0]
-        to_remove: list[Match] = [*found[1], *folder_titles]
+        to_remove: list[Match] = found[1]
+        for folder in folders:
+            to_remove.extend(
+                match
+                for match in matches.range(folder.start, folder.end)
+                if match.name in ("title", "alternative_title", "episode_title") and match not in to_remove
+            )
         if title_index > 0 and not is_disabled(context, "alternative_title"):
             to_append.append(self._named(texts[title_index - 1], "alternative_title", formatter=cleanup))
-        if release_group and not known_group:
+        if release_group and not known_groups:
             to_append.append(self._named(release_group, "release_group", tags=["anime"]))
 
         to_remove.extend(
@@ -881,23 +891,15 @@ class BracketedTitle(TitleBaseRule):
         )
         return to_remove, to_append
 
-    def _precedes_an_episode_or_a_date(self, matches: Matches, text: Match) -> bool:
-        """Whether a property that follows a title comes right after the text, in the same bracket."""
-        return bool(
+    def _is_certain(self, matches: Matches, text: Match, follows_group: bool) -> bool:
+        """Whether the text is behind a release group, or right before a season, an episode, a date..."""
+        if self._is_tag(matches, text):
+            return False
+        return follows_group or bool(
             matches.range(
                 text.end, predicate=lambda m: m.initiator.start == text.end and m.name in self.after_title_names
             )
         )
-
-    @staticmethod
-    def _has_the_year_of(matches: Matches, filepart: Match, folder_titles: list[Match]) -> bool:
-        """Whether the file part has a year, unless no folder that gives a title has one."""
-
-        def years(part: Match) -> list[Match]:
-            return matches.range(part.start, part.end, lambda m: m.name == "year")
-
-        folders = [matches.markers.at_match(title, lambda m: m.name == "path", 0) for title in folder_titles]
-        return bool(years(filepart)) or not any(folder and years(folder) for folder in folders)
 
     def _leading_texts(self, matches: Matches, filepart: Match) -> list[Match]:
         """The text at the start of each bracketed group, until a group starts with a property."""
@@ -942,7 +944,8 @@ class BracketedTitle(TitleBaseRule):
         ):
             start, end = max(match.start - text.start, 0), match.end - text.start
             raw = raw[:start] + " " * len(raw[start:end]) + raw[end:]
-        return all(word.isdigit() or word in self.bracket_tags for word in WORD_RE.findall(raw.lower()))
+        words = WORD_RE.findall(raw.lower())
+        return "".join(words) in self.bracket_tags or all(word.isdigit() or word in self.bracket_tags for word in words)
 
     @staticmethod
     def _is_free_text(match: Match) -> bool:
@@ -952,6 +955,14 @@ class BracketedTitle(TitleBaseRule):
     @staticmethod
     def _is_latin(text: Match) -> bool:
         return not NON_LATIN_SCRIPT_RE.search(text.raw or "")
+
+    @staticmethod
+    def _is_path(marker: Match) -> bool:
+        return marker.name == "path"
+
+    @staticmethod
+    def _has_year(matches: Matches, part: Match) -> bool:
+        return bool(matches.range(part.start, part.end, lambda m: m.name == "year"))
 
     @staticmethod
     def _overlap(match: Match, other: Match) -> bool:
