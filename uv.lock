@@ -542,7 +542,7 @@ requires-dist = [
     { name = "babelfish", specifier = ">=0.6.1" },
     { name = "python-dateutil", specifier = ">=2.8.0" },
     { name = "pyyaml", marker = "extra == 'yaml'", specifier = ">=6.0" },
-    { name = "rebulk", specifier = ">=6.1.1,<7" },
+    { name = "rebulk", specifier = ">=6.1.2,<7" },
     { name = "regex", marker = "extra == 'regex'" },
 ]
 provides-extras = ["regex", "yaml"]
@@ -1408,11 +1408,11 @@ wheels = [
 
 [[package]]
 name = "rebulk"
-version = "6.1.1"
+version = "6.1.2"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/c1/4e/d85f6ea7f02c2be09cec78288570013d942c6c0fd80d1294825a286b42ba/rebulk-6.1.1.tar.gz", hash = "sha256:f4b56b0485b14d9861855ff55221cda4105d48fb82e8e82e0b2d49b1df9dca04", size = 102152, upload-time = "2026-12-27T11:00:48.288Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f4/d5/57d64b4d06a7aeb05bd337b84bc3ee3cbdcee72ab985b37695e52a4073b3/rebulk-6.1.2.tar.gz", hash = "sha256:5b81272b8e24a0eaec8ce3da2c57e200780061114797a85ed9c41fd28f63ec59", size = 106528, upload-time = "2026-12-27T15:01:24.274Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/bf/bf/65ba119e793b0609a6f093eb4f7caa077afa1afcf2ad29bbed208958684e/rebulk-6.1.1-py3-none-any.whl", hash = "sha256:b173807cb29a5c606c6f62432401149c3cf81033c25a2b7b54124996efccaea5", size = 112225, upload-time = "2026-12-27T11:00:47.21Z" },
+    { url = "https://files.pythonhosted.org/packages/1a/fd/284bd8179742ba18e912113911ca5d9a7e27b56b71f9af41ab21af022fea/rebulk-6.1.2-py3-none-any.whl", hash = "sha256:25830a3f9ac5d65853bae183a4371a17f6b1bbf21789a61f61c06a634e5c61e2", size = 116686, upload-time = "2026-12-27T15:01:23.192Z" },
 ]
 
 [[package]]

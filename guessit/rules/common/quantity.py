@@ -24,7 +24,8 @@ class Quantity:
     parser_re = re.compile(r"(?P<magnitude>\d+(?:[.]\d+)?)(?P<units>[^\d]+)?")
 
     def __init__(self, magnitude: int | float, units: str | None) -> None:
-        self.magnitude = magnitude
+        # Equal quantities need one text, which their hash is made from: 1.0GB is 1GB.
+        self.magnitude = int(magnitude) if isinstance(magnitude, float) and magnitude.is_integer() else magnitude
         self.units = units
 
     @classmethod
