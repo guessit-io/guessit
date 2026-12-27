@@ -130,6 +130,8 @@
 ? Movie.S01E02CD1.avi
 ? Movie.S01E02CD-1.avi
 ? Movie.1x02CD1.avi
+? Movie.1 x 02CD1.avi
+? Movie.S01 E 02CD1.avi
 ? Movie.1×02CD1.avi
 ? s01e02cd1/Movie.S01E02CD1.avi
 : title: Movie
@@ -153,6 +155,9 @@
   cd: 1
 
 ? Movie.S01E02-E03CD1.avi
+? Movie.S01E02-03CD1.avi
+? Movie.1x02-03CD1.avi
+? Movie.S01E02-03CD-1.avi
 : title: Movie
   season: 1
   episode: [2, 3]
@@ -201,10 +206,10 @@
   cd_count: 3
 
 ? Show.S01E02-3CD.avi
+? Show.S01E02v2.3CD.avi
 ? Show.1x02.3CD.XviD.avi
 ? Show.E02-3CD.avi
 ? Show.Ep02.3CD.avi
-? Show.S01E02-03CD1.avi
 : title: Show
   episode: 2
   episode_title: null
@@ -245,6 +250,40 @@
 
 ? Show.Season.1-3CD.avi
 ? Show.Season.1.3CD.avi
+? Show.Season.I.3CD.avi
+? Show.Season.One.3CD.avi
+? Show.Season.One-3CD.avi
 : title: Show
   season: 1
   cd_count: 3
+
+? Show.Season.II.3CD.avi
+: title: Show
+  season: 2
+  cd_count: 3
+
+? Show.Season One and 3CD.avi
+: title: Show
+  season: 1
+  cd_count: 3
+
+# The number behind a season or an episode word that follows its own number counts the discs too.
+? Show.1.Sezon.3CD.avi
+? Show.1.Sezon-3CD1.avi
+? Show.1ª.Temporada.3CD.avi
+? Show.1.сезон.3CD.avi
+? Show.1st.Season.3CD.avi
+: title: Show
+  season: 1
+  cd_count: 3
+
+? Show.7.Bölüm.2CD.avi
+? Show.7.серия.2CD.avi
+: title: Show
+  episode: 7
+  cd_count: 2
+
+? Show.Sezon.3CD1.avi
+: title: Show
+  season: 3
+  cd: 1
