@@ -629,7 +629,7 @@ class CountryNameInTitle(Rule):
 
     def __init__(self, title_stop_words: frozenset[str]) -> None:
         super().__init__()
-        self.title_stop_words = title_stop_words
+        self.title_endings = [[word] for word in title_stop_words]
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
@@ -637,22 +637,22 @@ class CountryNameInTitle(Rule):
             filepart = matches.markers.at_match(country, lambda marker: marker.name == "path", 0)
             if not filepart or len(list(iter_words(country.raw or ""))) < 2:
                 continue
+            groups = matches.markers.range(filepart.start, filepart.end, lambda marker: marker.name == "group")
             in_group = matches.markers.at_match(country, lambda marker: marker.name == "group", 0)
-            words = self._free_words(matches, filepart.start, country.start)
-            if in_group and not words:
-                words = self._free_words(matches, country.end, filepart.end)
-            elif words and not in_group and words[-1].lower() in self.title_stop_words:
-                words = []
-            if not words:
+            before = Match(filepart.start, country.start, input_string=matches.input_string)
+            if self._words(before.crop(groups)):
+                text_before = matches.holes(filepart.start, country.start)[-1:]
+                is_title = not in_group and self._words(text_before)[-1:] in self.title_endings
+            else:
+                after = [text for hole in matches.holes(country.end, filepart.end) for text in hole.crop(groups)]
+                is_title = not in_group or not self._words(after)
+            if is_title:
                 to_remove.append(country)
         return to_remove
 
     @staticmethod
-    def _free_words(matches: Matches, start: int, end: int) -> list[str]:
-        """The words between the positions that are in no property and in no bracket."""
-        groups = matches.markers.range(start, end, lambda marker: marker.name == "group")
-        texts = [text for hole in matches.holes(start, end) for text in hole.crop(groups)]
-        return [word.value for text in texts for word in iter_words(text.raw or "")]
+    def _words(texts: list[Match]) -> list[str]:
+        return [word.value.lower() for text in texts for word in iter_words(text.raw or "")]
 
 
 class TitleWordAtTitlePosition(Rule):

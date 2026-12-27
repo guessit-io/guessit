@@ -137,3 +137,31 @@
 : options: -T United
   title: United
   country: null
+
+# Behind another property, the name does not open the title nor end it.
+? Show/S01E01.United.States.mkv
+? Show/S01E01.1080p.United.States.mkv
+: title: Show
+  country: US
+
+? The Wall (United States) S01E01.mkv
+: title: The Wall
+  country: US
+
+? Dream On (United States) S01E01.mkv
+: title: Dream On
+  country: US
+
+? Show.Of.S01E01.United.States.mkv
+: title: Show Of
+  country: US
+
+? The.World.We.Live.In.2019.United.States.1080p.mkv
+: title: The World We Live In
+  year: 2019
+  country: US
+
+? The.Office.United.States.S01E01.mkv
+: options: -T "The Office"
+  title: The Office
+  country: US
