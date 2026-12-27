@@ -176,3 +176,27 @@
 ? Show.2012.5.1.mkv
 : title: Show
   date: 2012-05-01
+
+# A year and a decimal number are no date.
+? Movie 2012 5.1.mkv
+? Movie 2012 5.1 x264.mkv
+? Movie 2012-5.1 x264.mkv
+? Movie-2012-5.1-x264.mkv
+? Movie.2012 5.1.mkv
+: title: Movie
+  year: 2012
+  date: null
+  audio_channels: "5.1"
+  type: movie
+
+? Movie 2012 7.1 x264.mkv
+: year: 2012
+  date: null
+  audio_channels: "7.1"
+
+? Show 2012 05.01.mkv
+? Show 2012 5 1.mkv
+? Show 2012-5-1.mkv
+: title: Show
+  date: 2012-05-01
+  audio_channels: null
