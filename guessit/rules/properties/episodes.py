@@ -189,6 +189,17 @@ def episodes(
 
     disc_number_re = re.compile(r"-?\d{1,2}(?!\d|\.[01](?!\d))")
 
+    def has_own_number(before: str) -> bool:
+        """
+        Whether the text before a season or an episode word ends with the number of that word.
+
+        "1.Sezon.2." does, while the number of "Sezon.1." belongs to the word before it.
+        """
+        number = number_before_re.search(before)
+        while number and number["word"]:
+            number = number_before_re.search(before[: number.start("word")])
+        return number is not None
+
     def seps_surround_or_cd(match: Match) -> bool:
         """
         Validate a match surrounded by separators, a disc number may be stuck to its end: "S01E02CD1".
@@ -206,10 +217,7 @@ def episodes(
         raw = match.raw or ""
         if raw[0].isdigit() and not re.match(r"\d{1,2}\D+\d{2}", raw):
             return False
-        number_before = number_first_word_re.match(raw) and number_before_re.search(
-            (match.input_string or "")[: match.start]
-        )
-        if number_before and not number_before["word"]:
+        if number_first_word_re.match(raw) and has_own_number((match.input_string or "")[: match.start]):
             return False
         numbers = [child for child in match.children if child.name in ("season", "episode", "version", "count")]
         if len(numbers) < 2:

@@ -296,3 +296,11 @@
   season: 1
   episode: 2
   cd: 1
+
+? Show.1.Sezon.2.Bolum.3CD.avi
+? Show.1.Sezon.2.Bölüm.3CD.avi
+? Show.1.сезон.2.серия.3CD.avi
+: title: Show
+  season: 1
+  episode: 2
+  cd_count: 3
