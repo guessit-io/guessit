@@ -120,9 +120,9 @@ class GuessitConverter(babelfish.LanguageReverseConverter):  # type: ignore[misc
     def __init__(self, synonyms: dict[str, Any]) -> None:
         self.guessit_exceptions: dict[str, Any] = {}
         for code, words in iter_synonyms("language", synonyms):
-            alpha3, _, country = code.partition("_")
+            alpha3, separator, country = code.partition("_")
             try:
-                babelfish.Language(alpha3, country or None)
+                babelfish.Language(alpha3, country if separator else None)
             except ValueError as err:
                 raise ConfigurationException(f"Configuration of language synonyms has an invalid code: {err}") from err
             for word in words:

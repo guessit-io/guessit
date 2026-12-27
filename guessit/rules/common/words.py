@@ -5,7 +5,7 @@ Words utils
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any, NamedTuple
 
 from ...options import ConfigurationException
@@ -58,7 +58,7 @@ def iter_synonyms(name: str, synonyms: dict[Any, Any]) -> Iterator[tuple[str, li
         if not isinstance(code, str):
             raise ConfigurationException(f"Configuration of {name} synonyms has an invalid code: {code!r}")
         words = [] if value is None else [value] if isinstance(value, str) else value
-        if not isinstance(words, Iterable):
+        if not isinstance(words, Iterable) or isinstance(words, Mapping):
             raise ConfigurationException(f"Configuration of {name} synonyms takes a list for {code!r}, not {value!r}")
         words = list(words)
         for word in words:
