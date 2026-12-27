@@ -72,8 +72,8 @@ def has_single_separator(date: str) -> bool:
 
 
 def valid_week(week: int) -> bool:
-    """Check if number is a valid week"""
-    return 1 <= week < 53
+    """Check if number is a valid week. ISO years have 52 or 53 weeks."""
+    return 1 <= week <= 53
 
 
 def _is_int(string: str) -> bool:
