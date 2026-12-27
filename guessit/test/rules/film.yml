@@ -7,3 +7,8 @@
   film_title: Film Title
   film: 1
 
+# The same text in three casings is one value.
+? FOO-f01-Title-1080p.FOO-10bit fOO.mkv
+: title: Title
+  film: 1
+  film_title: fOO

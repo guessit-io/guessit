@@ -7,3 +7,8 @@
   bonus_title: Other Title
   bonus: 1
 
+# The same text in three casings is one value.
+? Title-x01-fOO-v2.foo/CD1-Foo/a.mkv
+: title: Title
+  bonus: 1
+  bonus_title: Foo

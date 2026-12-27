@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import copy
 from collections import defaultdict
+from functools import reduce
 from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, CustomRule, Rebulk, RemoveMatch, Rule
@@ -163,7 +164,26 @@ class EquivalentHoles(Rule):
                             if hole in holes:
                                 holes.remove(hole)
 
+        for new_match in new_matches:
+            if new_match.name != "release_group":
+                self._share_preferred_value(
+                    [
+                        match
+                        for match in [*matches.named(new_match.name or ""), *new_matches]
+                        if match.name == new_match.name
+                        and "equivalent-ignore" not in match.tags
+                        and isinstance(match.value, str)
+                        and match.value.lower() == new_match.value.lower()
+                    ]
+                )
+
         return new_matches
+
+    @staticmethod
+    def _share_preferred_value(same_texts: list[Match]) -> None:
+        preferred = reduce(_preferred_string, [match.value for match in same_texts])
+        for match in same_texts:
+            match.value = preferred
 
 
 class RemoveAmbiguous(Rule):
@@ -343,11 +363,19 @@ class StripSeparators(CustomRule):
         for match in matches:
             assert match.raw is not None
             for _ in range(len(match.span)):
-                if match.raw[0] in seps_no_groups and (len(match.raw) < 3 or match.raw[2] not in seps_no_groups):
+                if (
+                    match.raw
+                    and match.raw[0] in seps_no_groups
+                    and (len(match.raw) < 3 or match.raw[2] not in seps_no_groups)
+                ):
                     match.raw_start += 1
 
             for _ in reversed(range(len(match.span))):
-                if match.raw[-1] in seps_no_groups and (len(match.raw) < 3 or match.raw[-3] not in seps_no_groups):
+                if (
+                    match.raw
+                    and match.raw[-1] in seps_no_groups
+                    and (len(match.raw) < 3 or match.raw[-3] not in seps_no_groups)
+                ):
                     match.raw_end -= 1
 
 
