@@ -5,10 +5,10 @@ volume property
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from rebulk import Rebulk
+from rebulk.remodule import re
 
 from ..common.keys import VOLUME
 from ..common.pattern import is_disabled

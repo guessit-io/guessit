@@ -17,7 +17,7 @@ from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
 from ..common.priorities import LATE_VALIDATION, MAIN, POST_PROCESSING, TITLE_FALLBACK, VALIDATION
 from ..common.validators import has_value, or_
-from ..properties.title import BracketedTitle, TitleBaseRule, TitleFromPosition
+from ..properties.title import BracketedTitle, TitleBaseRule, TitleFromPosition, merge_dash_joined
 from ..properties.type import TypeProcessor
 
 if TYPE_CHECKING:
@@ -43,19 +43,8 @@ def _parent_title_hole(matches: Matches, start: int, end: int) -> Match | None:
     if not holes:
         return None
     hole = holes[0]
-    input_string = matches.input_string or ""
     for next_hole in holes[1:]:
-        separator = input_string[hole.end : next_hole.start]
-        if (
-            len(separator) == 1
-            and separator == "-"
-            and hole.raw is not None
-            and hole.raw[-1] not in seps
-            and next_hole.raw is not None
-            and next_hole.raw[0] not in seps
-        ):
-            hole.end = next_hole.end
-        else:
+        if not merge_dash_joined(hole, next_hole, matches):
             break
     return hole
 
@@ -431,9 +420,6 @@ class Filepart3EpisodeTitle(Rule):
     consequence = AppendMatch("title")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        if matches.tagged("filepart-title"):
-            return None
-
         fileparts = matches.markers.named("path")
         if len(fileparts) < 3:
             return None
@@ -479,16 +465,13 @@ class Filepart2EpisodeTitle(Rule):
     If BBBB contains an episode and no season exists anywhere
     then title is to be found in AAAA.
 
-    Runs after :class:`Filepart3EpisodeTitle`, which stands down once this rule has tagged a title.
+    Runs after :class:`Filepart3EpisodeTitle`.
     """
 
     priority = MAIN
     consequence = AppendMatch("title")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        if matches.tagged("filepart-title"):
-            return None
-
         fileparts = matches.markers.named("path")
         if len(fileparts) < 2:
             return None
@@ -505,6 +488,7 @@ class Filepart2EpisodeTitle(Rule):
             if season or not matches.named("season"):
                 hole = _parent_title_hole(matches, directory.start, directory.end)
                 if hole:
+                    # Visible on the returned title in advanced mode.
                     hole.tags.append("filepart-title")
                     return hole
         return None

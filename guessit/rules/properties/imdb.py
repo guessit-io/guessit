@@ -5,10 +5,10 @@ imdb_id, tmdb_id and tvdb_id properties
 
 from __future__ import annotations
 
-import re
 from typing import Any
 
 from rebulk import Rebulk
+from rebulk.remodule import re
 
 from ..common.pattern import is_disabled
 from ..common.validators import seps_surround

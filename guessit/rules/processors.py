@@ -20,7 +20,7 @@ from .common.date import valid_year
 from .common.formatters import cleanup
 from .common.pattern import is_disabled
 from .common.priorities import BEFORE_CONFLICT_SOLVER, CONFLICT_SOLVER, POST_PROCESSING, RESULT_FILTER
-from .common.words import iter_words
+from .common.words import preferred_casing
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable
@@ -145,12 +145,12 @@ class EquivalentHoles(Rule):
                     for current_match in by_text.get(hole.value.lower(), ()):
                         # A release group keeps the casing of the actual match (typically the
                         # scene tag at the end of the filename); a parent folder with a different
-                        # casing must not override it (upstream #776). _preferred_string favours
+                        # casing must not override it (upstream #776). preferred_casing favours
                         # lower-case over upper-case, which is right for titles but wrong here.
                         new_value = (
                             current_match.value
                             if name == "release_group"
-                            else _preferred_string(hole.value, current_match.value)
+                            else preferred_casing(hole.value, current_match.value)
                         )
                         if hole.value != new_value:
                             hole.value = new_value
@@ -188,7 +188,7 @@ class EquivalentHoles(Rule):
 
     @staticmethod
     def _share_preferred_value(same_texts: list[Match]) -> None:
-        preferred = reduce(_preferred_string, [match.value for match in same_texts])
+        preferred = reduce(preferred_casing, [match.value for match in same_texts])
         for match in same_texts:
             match.value = preferred
 
@@ -278,44 +278,6 @@ def _season_episode_fileparts_sorted(markers: list[Match], matches: Matches) -> 
             under_episode_directory = len(episodes) <= 1
 
     return [marker for _, marker in sorted(zip(priorities, markers, strict=True), key=lambda pair: pair[0])]
-
-
-def _preferred_string(value1: str, value2: str) -> str:
-    """
-    Retrieves preferred title from both values.
-    :param value1:
-    :type value1: str
-    :param value2:
-    :type value2: str
-    :return: The preferred title
-    :rtype: str
-    """
-    if value1 == value2:
-        return value1
-    if value1.istitle() and not value2.istitle():
-        return value1
-    if not value1.isupper() and value2.isupper():
-        return value1
-    if not value1.isupper() and value1[0].isupper() and not value2[0].isupper():
-        return value1
-    if _count_title_words(value1) > _count_title_words(value2):
-        return value1
-    return value2
-
-
-def _count_title_words(value: str) -> int:
-    """
-    Count only many words are titles in value.
-    :param value:
-    :type value:
-    :return:
-    :rtype:
-    """
-    ret = 0
-    for word in iter_words(value):
-        if word.value.istitle():
-            ret += 1
-    return ret
 
 
 class SeasonYear(Rule):

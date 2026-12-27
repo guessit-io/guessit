@@ -39,6 +39,7 @@ from .title import TitleFromPosition
 if TYPE_CHECKING:
     from collections.abc import Iterable
 
+    from rebulk.builder import ChainBuilder
     from rebulk.match import Matches
 
     from ..common.numeral import CjkNumerals, Numerals
@@ -88,12 +89,12 @@ def episodes(
     """
 
     def is_season_episode_disabled(context: dict[str, Any] | None) -> bool:
-        """Whether season and episode rules should be enabled."""
+        """Whether either season or episode matching is disabled."""
         return is_disabled(context, "episode") or is_disabled(context, "season")
 
     def episodes_season_chain_breaker(matches: Matches) -> bool:
         """
-        Break chains if there's more than 100 offset between two neighbor values.
+        Break chains when adjacent numbers exceed the configured season or episode gap.
         :param matches:
         :type matches:
         :return:
@@ -152,7 +153,7 @@ def episodes(
             if sorted(values["season"]) != values["season"]:
                 return False
         if "episode" in values and is_iterable(values["episode"]):
-            # Season numbers must be in natural order to be validated.
+            # Episode numbers must also be in natural order.
             if sorted(values["episode"]) != values["episode"]:
                 return False
 
@@ -168,7 +169,6 @@ def episodes(
             valid = True
             for current_match in match.children.named(property_name):
                 if previous_match:
-                    match.children.previous(current_match, lambda m: m.name == property_name + "Separator")
                     separator = match.children.previous(
                         current_match, lambda m: m.name == property_name + "Separator", 0
                     )
@@ -339,13 +339,16 @@ def episodes(
     )
     rebulk.regex(r"(?<!\d)(?P<season>\d{1,2})期", tags=["SxxExx"], disabled=is_season_episode_disabled)
 
+    def season_episode_chain() -> ChainBuilder:
+        return rebulk.chain(
+            tags=["SxxExx"],
+            validate_all=True,
+            validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
+            disabled=is_season_episode_disabled,
+        ).defaults(tags=["SxxExx"])
+
     # S01E02, 01x02, S01S02S03
-    rebulk.chain(
-        tags=["SxxExx"],
-        validate_all=True,
-        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
-        disabled=is_season_episode_disabled,
-    ).defaults(tags=["SxxExx"]).regex(
+    season_episode_chain().regex(
         build_or_pattern(season_markers, name="seasonMarker")
         + r"(?P<season>\d+)@?"
         + build_or_pattern(episode_markers + disc_markers, name="episodeMarker")
@@ -360,23 +363,13 @@ def episodes(
         + number_after_version
     ).repeater("*")
 
-    rebulk.chain(
-        tags=["SxxExx"],
-        validate_all=True,
-        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
-        disabled=is_season_episode_disabled,
-    ).defaults(tags=["SxxExx"]).regex(
+    season_episode_chain().regex(
         # A separator before the marker requires one after it too: "1x03" and "1 x 03" are episodes,
         # while "1080.x264" is a number followed by a codec token (#933).
         r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
     ).repeater("+")
 
-    rebulk.chain(
-        tags=["SxxExx"],
-        validate_all=True,
-        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
-        disabled=is_season_episode_disabled,
-    ).defaults(tags=["SxxExx"]).regex(
+    season_episode_chain().regex(
         r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
     ).regex(
         build_or_pattern([*season_ep_markers, *separators], name="episodeSeparator") + r"(?P<episode>\d+)"
@@ -384,12 +377,7 @@ def episodes(
         build_or_pattern([*season_ep_markers, *strong_separators], name="episodeSeparator") + number_after_version
     ).repeater("*")
 
-    rebulk.chain(
-        tags=["SxxExx"],
-        validate_all=True,
-        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
-        disabled=is_season_episode_disabled,
-    ).defaults(tags=["SxxExx"]).regex(build_or_pattern(season_markers, name="seasonMarker") + r"(?P<season>\d+)").regex(
+    season_episode_chain().regex(build_or_pattern(season_markers, name="seasonMarker") + r"(?P<season>\d+)").regex(
         build_or_pattern(season_extras_words, name="other"),
         name="other",
         value="Extras",

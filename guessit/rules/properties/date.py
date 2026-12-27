@@ -5,10 +5,10 @@ date, week and year properties
 
 from __future__ import annotations
 
-import re
 from typing import TYPE_CHECKING, Any
 
 from rebulk import Rebulk, RemoveMatch, Rule
+from rebulk.remodule import re
 
 from ...reutils import build_or_pattern
 from ..common import dash, seps

@@ -27,3 +27,10 @@ def test_time_grows_with_the_length_of_a_run_of_episodes() -> None:
     guessit("Movie.e1.mkv")
 
     assert min(seconds(2000) for _ in range(3)) < 3 * min(seconds(1000) for _ in range(3))
+
+
+def test_advanced_title_keeps_the_filepart_tag() -> None:
+    result = guessit("Adam-12/S01E02 The Show.mkv", {"advanced": True})
+
+    assert result["title"].value == "Adam-12"
+    assert "filepart-title" in result["title"].tags

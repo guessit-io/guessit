@@ -8,6 +8,8 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import TYPE_CHECKING, Any, NamedTuple
 
+from rebulk.remodule import re
+
 from ...options import ConfigurationException
 from . import seps
 
@@ -67,3 +69,42 @@ def iter_synonyms(name: str, synonyms: dict[Any, Any]) -> Iterator[tuple[str, li
                     f"Configuration of {name} synonyms takes strings for {code!r}, not {word!r}"
                 )
         yield code, words
+
+
+def is_title_word(value: str) -> bool:
+    """Recognize a single capitalized word such as Us or Élite, excluding codes like US."""
+    return len(value) > 1 and value.isalpha() and value.istitle()
+
+
+def is_uppercase_tag(value: str | None) -> bool:
+    """All-caps language or country names are evidence of a tag."""
+    return bool(value and value.isupper())
+
+
+def is_lowercase_code(value: str | None) -> bool:
+    """A lower-case code before a subtitle extension can be a language even if it is a common word."""
+    return bool(value and value.islower())
+
+
+def word_flags(*, ignore_case: bool) -> int:
+    """Explicit flags override the builder's case-insensitive defaults for ambiguous words."""
+    return int(re.IGNORECASE) if ignore_case else 0
+
+
+def preferred_casing(value1: str, value2: str) -> str:
+    """Pick the preferred spelling of two equivalent strings, favoring title case over all caps."""
+    if value1 == value2:
+        return value1
+    if value1.istitle() and not value2.istitle():
+        return value1
+    if not value1.isupper() and value2.isupper():
+        return value1
+    if not value1.isupper() and value1[0].isupper() and not value2[0].isupper():
+        return value1
+    if _count_title_words(value1) > _count_title_words(value2):
+        return value1
+    return value2
+
+
+def _count_title_words(value: str) -> int:
+    return sum(word.value.istitle() for word in iter_words(value))
