@@ -21,6 +21,7 @@ from ..common.formatters import cleanup, reorder_title
 from ..common.pattern import is_disabled
 from ..common.priorities import MAIN, POST_PROCESSING, TITLE_EXTENSION, TITLE_FALLBACK, VALIDATION
 from ..common.validators import has_value, seps_surround
+from ..common.words import iter_words
 from .film import FilmTitleRule
 from .language import (
     NON_SPECIFIC_LANGUAGES,
@@ -83,6 +84,7 @@ def title(
 
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "title"))
     rebulk.rules(
+        CountryNameInTitle(title_stop_words),
         CountryAtTitlePosition,
         TitleWordAtTitlePosition,
         TitleFromPosition(ambiguous_title_words),
@@ -611,6 +613,46 @@ class CountryAtTitlePosition(Rule):
                     continue
             to_remove.append(candidate)
         return to_remove
+
+
+class CountryNameInTitle(Rule):
+    """
+    Leave a country name of several words to the title it is a part of.
+
+    "Show.United.States.S01E01" is tagged with its country, but the words are the title when they
+    are the first ones of their file part ("United.States.2019"), and its end when they follow a
+    word that no title ends with ("Welcome.to.the.United.States").
+    """
+
+    priority = VALIDATION
+    consequence = RemoveMatch
+
+    def __init__(self, title_stop_words: frozenset[str]) -> None:
+        super().__init__()
+        self.title_endings = [[word] for word in title_stop_words]
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        for country in matches.named("country"):
+            filepart = matches.markers.at_match(country, lambda marker: marker.name == "path", 0)
+            if not filepart or len(list(iter_words(country.raw or ""))) < 2:
+                continue
+            groups = matches.markers.range(filepart.start, filepart.end, lambda marker: marker.name == "group")
+            in_group = matches.markers.at_match(country, lambda marker: marker.name == "group", 0)
+            before = Match(filepart.start, country.start, input_string=matches.input_string)
+            if self._words(before.crop(groups)):
+                text_before = matches.holes(filepart.start, country.start)[-1:]
+                is_title = not in_group and self._words(text_before)[-1:] in self.title_endings
+            else:
+                after = [text for hole in matches.holes(country.end, filepart.end) for text in hole.crop(groups)]
+                is_title = not in_group or not self._words(after)
+            if is_title:
+                to_remove.append(country)
+        return to_remove
+
+    @staticmethod
+    def _words(texts: list[Match]) -> list[str]:
+        return [word.value.lower() for text in texts for word in iter_words(text.raw or "")]
 
 
 class TitleWordAtTitlePosition(Rule):
