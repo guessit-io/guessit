@@ -21,6 +21,7 @@ from ..common.formatters import cleanup, reorder_title
 from ..common.pattern import is_disabled
 from ..common.priorities import MAIN, POST_PROCESSING, TITLE_EXTENSION, TITLE_FALLBACK, VALIDATION
 from ..common.validators import has_value, seps_surround
+from ..common.words import is_title_word, is_uppercase_tag
 from .film import FilmTitleRule
 from .language import (
     NON_SPECIFIC_LANGUAGES,
@@ -107,6 +108,20 @@ def title(
     )
 
     return rebulk
+
+
+def merge_dash_joined(left: Match, right: Match, matches: Matches) -> bool:
+    """Extend the left title over a single dash between words, as in Adam-12."""
+    if (
+        (matches.input_string or "")[left.end : right.start] == "-"
+        and left.raw
+        and left.raw[-1] not in seps
+        and right.raw
+        and right.raw[0] not in seps
+    ):
+        left.end = right.end
+        return True
+    return False
 
 
 class TitleBaseRule(Rule):
@@ -196,7 +211,7 @@ class TitleBaseRule(Rule):
 
         Full word language and countries won't be ignored if they are uppercase.
         """
-        return not (len(match) > 3 and match.raw is not None and match.raw.isupper()) and match.name in (
+        return not (len(match) > 3 and is_uppercase_tag(match.raw)) and match.name in (
             "language",
             "country",
             "episode_details",
@@ -204,7 +219,7 @@ class TitleBaseRule(Rule):
 
     def should_keep(
         self, match: Match, to_keep: list[Match], matches: Matches, filepart: Match, hole: Match, starting: bool
-    ) -> Any:
+    ) -> bool:
         """
         Check if this match should be accepted when ending or starting a hole.
         :param match:
@@ -339,32 +354,17 @@ class TitleBaseRule(Rule):
                 for ignored_match in reversed(ignored_matches):
                     # Closure consumed within this iteration; late binding (B023) is intentional.
                     trailing = matches.chain_before(hole.end, seps, predicate=lambda m: m == ignored_match)  # noqa: B023
-                    if trailing:
-                        should_keep = self.should_keep(ignored_match, to_keep, matches, filepart, hole, False)
-                        if should_keep:
-                            try:
-                                append, crop = should_keep
-                            except TypeError:
-                                append, crop = should_keep, should_keep
-                            if append:
-                                to_keep.append(ignored_match)
-                            if crop:
-                                hole.end = ignored_match.start
+                    if trailing and self.should_keep(ignored_match, to_keep, matches, filepart, hole, starting=False):
+                        to_keep.append(ignored_match)
+                        hole.end = ignored_match.start
 
                 for ignored_match in ignored_matches:
-                    if ignored_match not in to_keep:
-                        starting = matches.chain_after(hole.start, seps, predicate=lambda m: m == ignored_match)  # noqa: B023
-                        if starting:
-                            should_keep = self.should_keep(ignored_match, to_keep, matches, filepart, hole, True)
-                            if should_keep:
-                                try:
-                                    append, crop = should_keep
-                                except TypeError:
-                                    append, crop = should_keep, should_keep
-                                if append:
-                                    to_keep.append(ignored_match)
-                                if crop:
-                                    hole.start = ignored_match.end
+                    if ignored_match in to_keep:
+                        continue
+                    starting = matches.chain_after(hole.start, seps, predicate=lambda m: m == ignored_match)  # noqa: B023
+                    if starting and self.should_keep(ignored_match, to_keep, matches, filepart, hole, starting=True):
+                        to_keep.append(ignored_match)
+                        hole.start = ignored_match.end
 
             for match in ignored_matches:
                 if self.should_remove(match, matches, filepart, hole, context):
@@ -379,22 +379,14 @@ class TitleBaseRule(Rule):
                 if self.alternative_match_name and not is_disabled(context, self.alternative_match_name):
                     # Split and keep values that can be a title
                     titles = hole.split(title_seps, lambda m: m.value)
-                    for title_match in list(titles[1:]):
-                        previous_title = titles[titles.index(title_match) - 1]
-                        separator = (matches.input_string or "")[previous_title.end : title_match.start]
-                        if (
-                            len(separator) == 1
-                            and separator == "-"
-                            and previous_title.raw is not None
-                            and previous_title.raw[-1] not in seps
-                            and title_match.raw is not None
-                            and title_match.raw[0] not in seps
-                        ):
-                            titles[titles.index(title_match) - 1].end = title_match.end
-                            titles.remove(title_match)
-                        else:
+                    merged: list[Match] = []
+                    for title_match in titles:
+                        if merged:
+                            if merge_dash_joined(merged[-1], title_match, matches):
+                                continue
                             title_match.name = self.alternative_match_name
-
+                        merged.append(title_match)
+                    titles = merged
                 else:
                     titles = [hole]
                 return titles, to_remove
@@ -557,6 +549,14 @@ class PreferTitleWithYear(Rule):
         return False
 
 
+def _is_title_anchor(match: Match) -> bool:
+    return not match.private and match.name in ("year", "season", "episode", "date")
+
+
+def _is_bracketed(matches: Matches, match: Match) -> bool:
+    return matches.markers.at_match(match, lambda marker: marker.name == "group", 0) is not None
+
+
 class CountryAtTitlePosition(Rule):
     """
     A Title-Case country/other word that starts the filepart and opens the title is really
@@ -583,12 +583,12 @@ class CountryAtTitlePosition(Rule):
         for candidate in matches.range(
             0, len(input_string), lambda m: not m.private and m.name in ("country", "other")
         ):
-            if not re.match(r"^[A-Z][a-z]+$", candidate.raw or ""):
+            if not is_title_word(candidate.raw or ""):
                 continue
             if candidate.tagged(*RELEASE_TAG_MARKERS):
                 continue
             # A bracketed token ([Us]) is a deliberate tag/group, not the title.
-            if matches.markers.at_match(candidate, lambda marker: marker.name == "group", 0):
+            if _is_bracketed(matches, candidate):
                 continue
             filepart = matches.markers.at_match(candidate, lambda m: m.name == "path", 0)
             if not filepart:
@@ -598,7 +598,7 @@ class CountryAtTitlePosition(Rule):
             anchor = matches.range(
                 candidate.end,
                 filepart.end,
-                lambda m: not m.private and m.name in ("year", "season", "episode", "date"),
+                _is_title_anchor,
                 0,
             )
             if not anchor:
@@ -649,7 +649,7 @@ class TitleWordAtTitlePosition(Rule):
             anchor = matches.range(
                 filepart.start,
                 filepart.end,
-                lambda m: not m.private and m.name in ("year", "season", "episode", "date"),
+                _is_title_anchor,
                 0,
             )
             if not anchor or candidate.start >= anchor.start:
@@ -665,7 +665,23 @@ class TitleWordAtTitlePosition(Rule):
         return to_remove
 
 
-class ExtendLoneArticleTitle(Rule):
+class _ExtendTitle(Rule):
+    """Absorb each selected trailing property into the original title."""
+
+    priority = TITLE_EXTENSION
+    consequence = RemoveMatch
+
+    def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
+        input_string = matches.input_string or ""
+        for title_match, trailing in when_response:
+            matches.remove(title_match)
+            matches.remove(trailing)
+            title_match.end = trailing.end
+            title_match.value = cleanup(input_string[title_match.start : title_match.end])
+            matches.append(title_match)
+
+
+class ExtendLoneArticleTitle(_ExtendTitle):
     """
     A title or episode_title made of a single article ("The") swallows the following edition/
     language/country/other/source word (upstream #652, #737, #743): "The" + edition "Collector"
@@ -674,9 +690,6 @@ class ExtendLoneArticleTitle(Rule):
     Runs after :class:`TitleFromPosition` and :class:`EpisodeTitleFromPosition`, which leave the
     lone article.
     """
-
-    priority = TITLE_EXTENSION
-    consequence = RemoveMatch
 
     def __init__(self, articles: frozenset[str], markers: list[str]) -> None:
         super().__init__()
@@ -702,14 +715,14 @@ class ExtendLoneArticleTitle(Rule):
             if not prop:
                 continue
             # A bracketed property ([Collector]) is a deliberate tag/group, not part of the title.
-            if matches.markers.at_match(prop, lambda marker: marker.name == "group", 0):
+            if _is_bracketed(matches, prop):
                 continue
             if not all(ch in seps for ch in input_string[title_match.end : prop.start]):
                 continue
             following = matches.range(
                 prop.end,
                 filepart.end,
-                lambda m: not m.private and m.name in ("year", "season", "episode", "date"),
+                _is_title_anchor,
                 0,
             )
             if following:
@@ -720,15 +733,6 @@ class ExtendLoneArticleTitle(Rule):
                     continue
             ret.append((title_match, prop))
         return ret
-
-    def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
-        input_string = matches.input_string or ""
-        for title_match, prop in when_response:
-            matches.remove(title_match)
-            matches.remove(prop)
-            title_match.end = prop.end
-            title_match.value = cleanup(input_string[title_match.start : title_match.end])
-            matches.append(title_match)
 
 
 class PropertyAtTitlePositionAsTitle(Rule):
@@ -754,7 +758,7 @@ class PropertyAtTitlePositionAsTitle(Rule):
             anchor = matches.range(
                 filepart.start,
                 filepart.end,
-                lambda m: not m.private and m.name in ("year", "season", "episode", "date"),
+                _is_title_anchor,
                 0,
             )
             if not anchor:
@@ -769,10 +773,10 @@ class PropertyAtTitlePositionAsTitle(Rule):
             if lead.tagged(*RELEASE_TAG_MARKERS):
                 continue
             # A country is the title only when Title-Case ("Us"); an uppercase "US" stays country.
-            if lead.name == "country" and not re.match(r"^[A-Z][a-z]+$", lead.raw or ""):
+            if lead.name == "country" and not is_title_word(lead.raw or ""):
                 continue
             # A bracketed token ([Us]) is a deliberate tag/group, not the title.
-            if matches.markers.at_match(lead, lambda marker: marker.name == "group", 0):
+            if _is_bracketed(matches, lead):
                 continue
             if lead.start >= anchor.start:
                 continue
@@ -935,7 +939,7 @@ class BracketedTitle(TitleBaseRule):
         )
 
 
-class KeepTrailingStopWordTitle(Rule):
+class KeepTrailingStopWordTitle(_ExtendTitle):
     """
     Do not crop a trailing language/country out of the title when doing so would leave the
     title ending on a stop-word (upstream #745 "Oshi no Ko", #789 "It Ends With Us"):
@@ -943,7 +947,6 @@ class KeepTrailingStopWordTitle(Rule):
     """
 
     priority = POST_PROCESSING
-    consequence = RemoveMatch
 
     def __init__(self, title_stop_words: frozenset[str]) -> None:
         super().__init__()
@@ -966,10 +969,10 @@ class KeepTrailingStopWordTitle(Rule):
                 continue
             # Only a Title-Case token ("Us", "Ko") is a cropped title word; an uppercase tag
             # ("US") is a genuine country/language, so keep it.
-            if not re.match(r"^[A-Z][a-z]+$", trailing.raw or ""):
+            if not is_title_word(trailing.raw or ""):
                 continue
             # A bracketed country/language ([Us]) is a deliberate tag, not a cropped title word.
-            if matches.markers.at_match(trailing, lambda marker: marker.name == "group", 0):
+            if _is_bracketed(matches, trailing):
                 continue
             if not all(ch in seps for ch in input_string[title_match.end : trailing.start]):
                 continue
@@ -979,15 +982,6 @@ class KeepTrailingStopWordTitle(Rule):
                 continue
             ret.append((title_match, trailing))
         return ret
-
-    def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
-        input_string = matches.input_string or ""
-        for title_match, trailing in when_response:
-            matches.remove(title_match)
-            matches.remove(trailing)
-            title_match.end = trailing.end
-            title_match.value = cleanup(input_string[title_match.start : title_match.end])
-            matches.append(title_match)
 
 
 class SplitOriginalScriptTitle(Rule):

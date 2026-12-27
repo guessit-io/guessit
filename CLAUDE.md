@@ -109,7 +109,13 @@ modules the order comes first from each rule's `priority`: use the bands named i
   `.isupper()`, etc.). Real release names come in Title-Case, lowercase and UPPERCASE alike;
   keying on case makes a rule silently miss the other spellings. Prefer a structural signal
   (position relative to an anchor, separators, neighbouring matches, a config tag). Rare, clearly
-  justified exceptions may exist, but the default is case-agnostic.
+  justified exceptions live in `guessit/rules/common/words.py`:
+  - The title rules distinguish a capitalized word (Us, Élite) from a release tag (US) and
+    preserve long all-caps language and country names as tags.
+  - The language rules keep a lowercase subtitle code (e.g. .no.srt) even for common words.
+  - The processors choose a spelling for equivalent titles with different capitalization.
+  - The credits patterns in other.py match short markers as configured (ED versus Ed).
+    Longer creditless forms remain case-insensitive.
 
 ### Tests
 

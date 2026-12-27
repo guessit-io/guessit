@@ -422,7 +422,6 @@ class GuessItApi:
             except AttributeError:
                 string = str(string)
 
-        result_decode = False
         result_encode = False
         if isinstance(string, bytes):
             string = string.decode("ascii")
@@ -436,10 +435,6 @@ class GuessItApi:
             options = configured.options
 
             matches = configured.rebulk.matches(compose(string), options)
-            if result_decode:
-                for match in matches:
-                    if isinstance(match.value, bytes):
-                        match.value = match.value.decode("utf-8")
             if result_encode:
                 for match in matches:
                     if isinstance(match.value, str):

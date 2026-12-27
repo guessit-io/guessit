@@ -17,7 +17,7 @@ from ..common import seps
 from ..common.pattern import is_disabled
 from ..common.priorities import LATE_VALIDATION, MAIN
 from ..common.validators import has_value, seps_surround
-from ..common.words import iter_words
+from ..common.words import is_lowercase_code, iter_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -577,8 +577,7 @@ class RemoveInvalidLanguages(Rule):
             # the casing check leaves it for the title.
             following = matches.next(match, predicate=lambda m: not m.private and has_value(m), index=0)
             if (
-                match.raw is not None
-                and match.raw.islower()
+                is_lowercase_code(match.raw)
                 and following is not None
                 and following.name == "container"
                 and "subtitle" in following.tags

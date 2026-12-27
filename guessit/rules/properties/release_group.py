@@ -6,11 +6,11 @@ release_group property
 from __future__ import annotations
 
 import copy
-import re
 from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, Rebulk, RemoveMatch, Rule
 from rebulk.match import Match
+from rebulk.remodule import re
 
 from ..common import seps
 from ..common.comparators import marker_sorted
@@ -245,7 +245,6 @@ class DashSeparatedReleaseGroup(Rule):
 
     At the beginning: Release groups should be dash-separated and shouldn't contain spaces nor appear in a group.
     It should be followed by a hole with dot-separated words.
-    Detection only happens if no matches exist at the beginning.
 
     Runs after :class:`RenameToDiscMatch`, whose removals decide the text left to the group.
     """
@@ -472,7 +471,6 @@ class SceneReleaseGroup(Rule):
         )
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        # If a release_group is found before, ignore this kind of release_group rule.
 
         ret: list[Match] = []
 
@@ -588,10 +586,6 @@ class AnimeReleaseGroup(Rule):
 
         # If a release_group is found before, ignore this kind of release_group rule.
         if matches.named("release_group"):
-            return False
-
-        if not matches.named("episode") and not matches.named("season") and matches.named("release_group"):
-            # This doesn't seems to be an anime, and we already found another release_group.
             return False
 
         for filepart in marker_sorted(matches.markers.named("path"), matches):

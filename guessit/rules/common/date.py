@@ -10,6 +10,8 @@ from typing import TYPE_CHECKING, Any
 from dateutil import parser
 from rebulk.remodule import re
 
+from .validators import int_coercable
+
 if TYPE_CHECKING:
     from datetime import date
 
@@ -76,22 +78,6 @@ def valid_week(week: int) -> bool:
     return 1 <= week < 53
 
 
-def _is_int(string: str) -> bool:
-    """
-    Check if the input string is an integer
-
-    :param string:
-    :type string:
-    :return:
-    :rtype:
-    """
-    try:
-        int(string)
-        return True
-    except ValueError:
-        return False
-
-
 def _guess_day_first_parameter(groups: tuple[Any, ...], min_year: int, max_year: int) -> bool | None:
     """
     If day_first is not defined, use some heuristic to fix it.
@@ -104,16 +90,16 @@ def _guess_day_first_parameter(groups: tuple[Any, ...], min_year: int, max_year:
     """
 
     # If match starts with a long year, then day_first is force to false.
-    if _is_int(groups[0]) and valid_year(int(groups[0][:4]), min_year=min_year, max_year=max_year):
+    if int_coercable(groups[0]) and valid_year(int(groups[0][:4]), min_year=min_year, max_year=max_year):
         return False
     # If match ends with a long year, the day_first is forced to true.
-    if _is_int(groups[-1]) and valid_year(int(groups[-1][-4:]), min_year=min_year, max_year=max_year):
+    if int_coercable(groups[-1]) and valid_year(int(groups[-1][-4:]), min_year=min_year, max_year=max_year):
         return True
     # If match starts with a short year, then day_first is force to false.
-    if _is_int(groups[0]) and int(groups[0][:2]) > 31:
+    if int_coercable(groups[0]) and int(groups[0][:2]) > 31:
         return False
     # If match ends with a short year, then day_first is forced to true.
-    if _is_int(groups[-1]) and int(groups[-1][-2:]) > 31:
+    if int_coercable(groups[-1]) and int(groups[-1][-2:]) > 31:
         return True
     return None
 

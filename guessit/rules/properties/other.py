@@ -19,6 +19,7 @@ from ..common.counter import COUNTER_MAX_DIGITS, parse_counter
 from ..common.pattern import is_disabled, is_disabled_with
 from ..common.priorities import LATE_VALIDATION, POST_PROCESSING, VALIDATION
 from ..common.validators import and_, seps_after, seps_before, seps_surround
+from ..common.words import word_flags
 
 if TYPE_CHECKING:
     from collections.abc import Iterable
@@ -142,7 +143,7 @@ def opening_ending_credits(rebulk: Rebulk, config: dict[str, Any]) -> None:
             return
         rebulk.regex(
             build_or_pattern(words, name="other") + _CREDITS_SUFFIX,
-            flags=re.IGNORECASE if ignore_case else 0,
+            flags=word_flags(ignore_case=ignore_case),
             name="other",
             children=True,
             private_parent=True,
