@@ -18,3 +18,150 @@
   country: US
   season: 1
   episode: 1
+
+# A country of several words is found where one of a single word is.
+? Show.United.States.S01E01.mkv
+? Show UNITED STATES S01E01.mkv
+? Show_united_states_S01E01.mkv
+? Show (United States) S01E01.mkv
+? Show.S01E01.United.States.mkv
+? Show.S01E01.United.States.1080p.WEB-DL.mkv
+: title: Show
+  country: US
+  season: 1
+  episode: 1
+  episode_title: null
+  audio_profile: null
+
+? MasterChef.United.Kingdom.S01E01.mkv
+? MasterChef.Australia.S01E01.mkv
+: options: -C gb -C au
+  title: MasterChef
+  season: 1
+
+? Show.S01E01.Latin.America.mkv
+? Show.Latin.America.S01E01.mkv
+: options: -C mx
+  title: Show
+  country: MX
+
+# The name is a part of the title when it opens it, or follows a word that ends no title.
+? The.United.States.of.Tara.S01E01.mkv
+: title: The United States of Tara
+  country: null
+
+? A.United.Kingdom.2016.mkv
+: title: A United Kingdom
+  country: null
+
+? United.States.2019.mkv
+? United.States.mkv
+? United.States.1080p.WEB-DL.mkv
+: title: United States
+  country: null
+
+? "[Group][United States][05].mkv"
+? "[Group] United States - 05.mkv"
+: title: United States
+  episode: 5
+  release_group: Group
+  country: null
+
+? Isle.of.Man.2019.mkv
+: options: -C im
+  title: Isle of Man
+  country: null
+
+? Show.S01E01.Welcome.to.the.United.States.1080p.mkv
+: title: Show
+  episode_title: Welcome to the United States
+  country: null
+
+? Welcome.to.the.United.States.S01E01.mkv
+: title: Welcome to the United States
+  country: null
+
+# The words of a name are next to each other, and the longest name wins.
+? Show.United[States].S01E01.mkv
+: title: Show United
+  country: null
+
+? Manchester United/States.S01E01.mkv
+? Movies\Manchester United\States.2019.mkv
+: title: States
+  country: null
+
+? Show.S01E01.Papua.New.Guinea.mkv
+: options: -C gn
+  country: null
+
+? Show.S01E01.Papua.New.Guinea.mkv
+: options: -C pg
+  country: PG
+
+? Show.S01E01.New.Zealand.mkv
+: country: null
+
+# ... whatever the case of the name.
+? THE.UNITED.STATES.OF.TARA.S01E01.mkv
+: title: THE UNITED STATES OF TARA
+  country: null
+
+? the.united.states.of.tara.s01e01.mkv
+: title: the united states of tara
+  country: null
+
+? A.UNITED.KINGDOM.2016.mkv
+: title: A UNITED KINGDOM
+  country: null
+
+? united.states.2019.mkv
+: title: united states
+  country: null
+
+? UNITED.STATES.2019.mkv
+: title: UNITED STATES
+  country: null
+
+? show.s01e01.welcome.to.the.united.states.1080p.mkv
+: title: show
+  episode_title: welcome to the united states
+  country: null
+
+? welcome.to.the.united.states.s01e01.mkv
+: title: welcome to the united states
+  country: null
+
+# An expected title wins over the country it is a part of.
+? Kingdom.United.Kingdom.S01E01.mkv
+: options: -T United
+  title: United
+  country: null
+
+# Behind another property, the name does not open the title nor end it.
+? Show/S01E01.United.States.mkv
+? Show/S01E01.1080p.United.States.mkv
+: title: Show
+  country: US
+
+? The Wall (United States) S01E01.mkv
+: title: The Wall
+  country: US
+
+? Dream On (United States) S01E01.mkv
+: title: Dream On
+  country: US
+
+? Show.Of.S01E01.United.States.mkv
+: title: Show Of
+  country: US
+
+? The.World.We.Live.In.2019.United.States.1080p.mkv
+: title: The World We Live In
+  year: 2019
+  country: US
+
+? The.Office.United.States.S01E01.mkv
+: options: -T "The Office"
+  title: The Office
+  country: US

@@ -26,13 +26,14 @@ from .options import (
     parse_options,
 )
 from .rules import rebulk_builder
-from .schema_builder import build_json_schema, overlay_config_enums
+from .schema_builder import build_json_schema, enforce_lists, free_names, given_values, overlay_config_enums
 from .schema_generated import GUESSIT_SCHEMA
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable
 
     from rebulk import Rebulk
+    from rebulk.introspector import Introspection
 
 
 class GuessitException(Exception):
@@ -211,6 +212,21 @@ def _check_property_names(options: dict[str, Any], rebulk: Rebulk) -> None:
             raise ConfigurationException(f"Option {option} names an unknown property: {name!r}")
 
 
+def _build_rules(rules_builder: Callable[..., Rebulk], advanced_config: dict[str, Any]) -> Rebulk:
+    """Build the rules, an error being a mistake of the configuration unless ``advanced_config`` is the default one."""
+    given = deepcopy(advanced_config)
+    try:
+        return rules_builder(advanced_config)
+    except (ConfigurationException, Warning):
+        raise
+    except Exception as err:
+        if given == load_config({"no_user_config": True})["advanced_config"]:
+            raise
+        raise ConfigurationException(
+            f"Option advanced_config has a value the rules cannot be built from: {type(err).__name__}: {err}"
+        ) from err
+
+
 class _Configured(NamedTuple):
     """What a call runs with: the rule set and the effective options built for its options."""
 
@@ -374,7 +390,7 @@ class GuessItApi:
                 rebulk, built_for = self.rebulk, self.advanced_config
                 if force or builder_changed or not rebulk or not built_for or built_for != advanced_config:
                     built_for = deepcopy(advanced_config)
-                    rebulk = effective_builder(advanced_config)
+                    rebulk = _build_rules(effective_builder, advanced_config)
                 _check_property_names(effective_options, rebulk)
                 configured = _Configured(config, built_for, rebulk, effective_options)
 
@@ -471,13 +487,18 @@ class GuessItApi:
         :return:
         :rtype: dict
         """
-        options = parse_options(options, True)
-        options = self._fix_encoding(options)
-        configured = self._configure(options, sanitize_options=False)
-        rebulk = configured.rebulk
+        return self._introspected_properties(self._configure(options))
+
+    @staticmethod
+    def _introspect(configured: _Configured) -> Introspection:
         # `includes` and `excludes` select what a guess returns, not what is known.
         context = {key: value for key, value in configured.options.items() if key not in ("includes", "excludes")}
-        unordered = introspect(rebulk, context).properties
+        return introspect(configured.rebulk, context)
+
+    @classmethod
+    def _introspected_properties(cls, configured: _Configured) -> dict[str, Any]:
+        rebulk = configured.rebulk
+        unordered = cls._introspect(configured).properties
         ordered = OrderedDict()
         for k in sorted(unordered.keys(), key=str):
             ordered[k] = sorted(unordered[k], key=str)
@@ -493,9 +514,9 @@ class GuessItApi:
         configuration, and reads no configuration file. With options, even an empty dict, it describes
         the effective configuration: the configuration files, then these options.
 
-        The type and cardinality of every property are configuration invariants, taken from the
-        frozen :data:`GUESSIT_SCHEMA`; only the closed-vocabulary enums depend on the configuration
-        and are overlaid from :meth:`properties`.
+        The base is the frozen :data:`GUESSIT_SCHEMA`. The closed-vocabulary enums are overlaid from
+        :meth:`properties`, and a property has none when a pattern of the configuration gives it a free value. A
+        property accepts a list when a pattern gives it, and only a list with the ``enforce_list`` option.
 
         :param options:
         :type options: str|dict
@@ -504,7 +525,15 @@ class GuessItApi:
         """
         if options is None:
             return deepcopy(GUESSIT_SCHEMA)
-        return overlay_config_enums(GUESSIT_SCHEMA, self.properties(options))
+        configured = self._configure(options)
+        introspection = self._introspect(configured)
+        effective = overlay_config_enums(
+            GUESSIT_SCHEMA,
+            _complete_properties(self._introspected_properties(configured)),
+            given_values(introspection),
+            free_names(introspection),
+        )
+        return enforce_lists(effective) if configured.options.get("enforce_list") else effective
 
     def json_schema(self, options: Any = None) -> dict[str, Any]:
         """

@@ -5,7 +5,7 @@ audio_codec, audio_profile and audio_channels property
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, ClassVar
 
 from rebulk import Rebulk, RemoveMatch, Rule
 from rebulk.remodule import re
@@ -158,10 +158,7 @@ class AudioProfileRule(Rule):
     priority = VALIDATION
     dependency = AudioValidatorRule
     consequence = RemoveMatch
-
-    def __init__(self, codec: str) -> None:
-        super().__init__()
-        self.codec = codec
+    codec: ClassVar[str]
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
         return not is_disabled(context, "audio_profile")
@@ -195,8 +192,7 @@ class DtsHDRule(AudioProfileRule):
     Rule to validate DTS-HD profile
     """
 
-    def __init__(self) -> None:
-        super().__init__("DTS-HD")
+    codec = "DTS-HD"
 
 
 class DtsRule(AudioProfileRule):
@@ -204,8 +200,7 @@ class DtsRule(AudioProfileRule):
     Rule to validate DTS profile
     """
 
-    def __init__(self) -> None:
-        super().__init__("DTS")
+    codec = "DTS"
 
 
 class AacRule(AudioProfileRule):
@@ -213,8 +208,7 @@ class AacRule(AudioProfileRule):
     Rule to validate AAC profile
     """
 
-    def __init__(self) -> None:
-        super().__init__("AAC")
+    codec = "AAC"
 
 
 class DolbyDigitalRule(AudioProfileRule):
@@ -222,8 +216,7 @@ class DolbyDigitalRule(AudioProfileRule):
     Rule to validate Dolby Digital profile
     """
 
-    def __init__(self) -> None:
-        super().__init__("Dolby Digital")
+    codec = "Dolby Digital"
 
 
 class HqConflictRule(Rule):

@@ -8,7 +8,8 @@ from typing import TYPE_CHECKING, Any
 import babelfish
 import pytest
 
-from ..api import GuessItApi, GuessitException
+from ..api import GuessItApi
+from ..options import ConfigurationException
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -72,7 +73,7 @@ def test_invalid_synonyms_only_break_their_own_calls(name: str) -> None:
     expected = api.guessit(_NAME, _PLAIN)
 
     for _ in range(2):
-        with pytest.raises(GuessitException):
+        with pytest.raises(ConfigurationException):
             api.guessit(_NAME, invalid)
         assert api.guessit(_NAME, _PLAIN) == expected
 

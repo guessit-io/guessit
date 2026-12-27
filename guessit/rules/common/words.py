@@ -5,10 +5,12 @@ Words utils
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, NamedTuple
+from collections.abc import Iterable, Mapping
+from typing import TYPE_CHECKING, Any, NamedTuple
 
 from rebulk.remodule import re
 
+from ...options import ConfigurationException
 from . import seps
 
 if TYPE_CHECKING:
@@ -42,6 +44,31 @@ def iter_words(string: str) -> Iterator[_Word]:
         i += 1
     if inside_word:
         yield _Word(span=(last_sep_index + 1, i), value=string[last_sep_index + 1 : i])
+
+
+def iter_synonyms(name: str, synonyms: dict[Any, Any]) -> Iterator[tuple[str, list[str]]]:
+    """
+    Iterate on the codes of a configuration of synonyms, with the words of each one
+    :param name: what the codes are, for the error of a wrong value
+    :type name: str
+    :param synonyms: a list of words by code, a string being a single word
+    :type synonyms: dict
+    :return:
+    :rtype: iterable[tuple[str, list[str]]]
+    """
+    for code, value in synonyms.items():
+        if not isinstance(code, str):
+            raise ConfigurationException(f"Configuration of {name} synonyms has an invalid code: {code!r}")
+        words = [] if value is None else [value] if isinstance(value, str) else value
+        if not isinstance(words, Iterable) or isinstance(words, Mapping):
+            raise ConfigurationException(f"Configuration of {name} synonyms takes a list for {code!r}, not {value!r}")
+        words = list(words)
+        for word in words:
+            if not isinstance(word, str):
+                raise ConfigurationException(
+                    f"Configuration of {name} synonyms takes strings for {code!r}, not {word!r}"
+                )
+        yield code, words
 
 
 def is_title_word(value: str) -> bool:

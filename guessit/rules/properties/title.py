@@ -21,7 +21,7 @@ from ..common.formatters import cleanup, reorder_title
 from ..common.pattern import is_disabled
 from ..common.priorities import MAIN, POST_PROCESSING, TITLE_EXTENSION, TITLE_FALLBACK, VALIDATION
 from ..common.validators import has_value, seps_surround
-from ..common.words import is_title_word, is_uppercase_tag
+from ..common.words import is_title_word, is_uppercase_tag, iter_words
 from .film import FilmTitleRule
 from .language import (
     NON_SPECIFIC_LANGUAGES,
@@ -84,6 +84,7 @@ def title(
 
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "title"))
     rebulk.rules(
+        CountryNameInTitle(title_stop_words),
         CountryAtTitlePosition,
         TitleWordAtTitlePosition,
         TitleFromPosition(ambiguous_title_words),
@@ -420,7 +421,7 @@ class TitleBaseRule(Rule):
         to_remove: list[Match],
     ) -> Any:
         def serie_name_filepart_ignored(match: Match) -> bool:
-            return any(tag == "weak" or tag.startswith("weak-") for tag in match.tags)
+            return any(tag.startswith("weak-") for tag in match.tags)
 
         titles = self.check_titles_in_filepart(serie_name_filepart, matches, context, serie_name_filepart_ignored)
         if titles:
@@ -613,6 +614,46 @@ class CountryAtTitlePosition(Rule):
         return to_remove
 
 
+class CountryNameInTitle(Rule):
+    """
+    Leave a country name of several words to the title it is a part of.
+
+    "Show.United.States.S01E01" is tagged with its country, but the words are the title when they
+    are the first ones of their file part ("United.States.2019"), and its end when they follow a
+    word that no title ends with ("Welcome.to.the.United.States").
+    """
+
+    priority = VALIDATION
+    consequence = RemoveMatch
+
+    def __init__(self, title_stop_words: frozenset[str]) -> None:
+        super().__init__()
+        self.title_endings = [[word] for word in title_stop_words]
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        to_remove: list[Match] = []
+        for country in matches.named("country"):
+            filepart = matches.markers.at_match(country, lambda marker: marker.name == "path", 0)
+            if not filepart or len(list(iter_words(country.raw or ""))) < 2:
+                continue
+            groups = matches.markers.range(filepart.start, filepart.end, lambda marker: marker.name == "group")
+            in_group = matches.markers.at_match(country, lambda marker: marker.name == "group", 0)
+            before = Match(filepart.start, country.start, input_string=matches.input_string)
+            if self._words(before.crop(groups)):
+                text_before = matches.holes(filepart.start, country.start)[-1:]
+                is_title = not in_group and self._words(text_before)[-1:] in self.title_endings
+            else:
+                after = [text for hole in matches.holes(country.end, filepart.end) for text in hole.crop(groups)]
+                is_title = not in_group or not self._words(after)
+            if is_title:
+                to_remove.append(country)
+        return to_remove
+
+    @staticmethod
+    def _words(texts: list[Match]) -> list[str]:
+        return [word.value.lower() for text in texts for word in iter_words(text.raw or "")]
+
+
 class TitleWordAtTitlePosition(Rule):
     """
     A property value whose spelling is also a plain title word (tagged ``title-word`` in the
@@ -802,13 +843,17 @@ class PropertyAtTitlePositionAsTitle(Rule):
 
 class BracketedTitle(TitleBaseRule):
     """
-    Find the title of a name whose parts are all in square brackets, when nothing else gives one.
+    Find the title of a name whose parts are all in square brackets, when nothing else in it gives one.
 
     Only the brackets at the start of the name that hold words count, up to the first one that starts
     with a property. A single one is the title: ``[Title][05]``. Otherwise the first one is the
     release group and the second one the title: ``[Group][Title][05]``. When the second one is not in
     Latin script, a later one that is gives the title, and the one before it the alternative title.
     A bracket with only languages, episode details and tags of the configuration does not count.
+
+    The title of a folder is replaced only by one in the same bracket as the season, the episode, the date... that
+    follows it: ``Show/[Title S01E05]``. A text alone in its bracket can be a release group or a label, so
+    ``Show/[Group][05]`` keeps the title of the folder. So does a name without a year in a folder with one.
     """
 
     priority = TITLE_FALLBACK
@@ -816,6 +861,10 @@ class BracketedTitle(TitleBaseRule):
     consequence = [RemoveMatch, AppendMatch]
 
     properties = {"title": [None], "alternative_title": [None], "release_group": [None]}
+
+    after_title_names = frozenset(
+        ("season", "episode", "absolute_episode", "date", "year", "week", "part", "volume", "bonus")
+    )
 
     def __init__(self, bracket_tags: frozenset[str], forbidden_group_names: frozenset[str] = frozenset()) -> None:
         super().__init__("title", ["title", "anime"], "alternative_title")
@@ -831,10 +880,11 @@ class BracketedTitle(TitleBaseRule):
         return holes
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
-        if matches.named("title"):
-            return False
         filepart = matches.markers.named("path", index=-1)
         if not filepart:
+            return False
+        folder_titles = matches.named("title")
+        if any("expected" in title.tags or title.end > filepart.start for title in folder_titles):
             return False
         texts = self._leading_texts(matches, filepart)
         if not texts:
@@ -852,6 +902,12 @@ class BracketedTitle(TitleBaseRule):
             title_index = next((i for i, text in enumerate(texts) if self._is_latin(text)), 0)
 
         text = texts[title_index]
+        folders = [path for title in folder_titles for path in matches.markers.at_match(title, self._is_path)]
+        if folders and not (
+            self._precedes_an_episode_or_a_date(matches, text)
+            and (self._has_year(matches, filepart) or not any(self._has_year(matches, path) for path in folders))
+        ):
+            return False
         found = self.check_titles_in_filepart(
             Match(text.start, text.end - 1, input_string=text.input_string), matches, context, self._is_free_text
         )
@@ -859,6 +915,12 @@ class BracketedTitle(TitleBaseRule):
             return False
         to_append: list[Match] = found[0]
         to_remove: list[Match] = found[1]
+        for folder in folders:
+            to_remove.extend(
+                match
+                for match in matches.range(folder.start, folder.end)
+                if match.name in ("title", "alternative_title", "episode_title") and match not in to_remove
+            )
         if title_index > 0 and not is_disabled(context, "alternative_title"):
             to_append.append(self._named(texts[title_index - 1], "alternative_title", formatter=cleanup))
         if release_group and not known_group:
@@ -871,6 +933,14 @@ class BracketedTitle(TitleBaseRule):
             or any(self._overlap(match, other) for other in to_append)
         )
         return to_remove, to_append
+
+    def _precedes_an_episode_or_a_date(self, matches: Matches, text: Match) -> bool:
+        """Whether a title, and no tag, comes right before a season, an episode, a date... of the same bracket."""
+        return not self._is_tag(matches, text) and bool(
+            matches.range(
+                text.end, predicate=lambda m: m.initiator.start == text.end and m.name in self.after_title_names
+            )
+        )
 
     def _leading_texts(self, matches: Matches, filepart: Match) -> list[Match]:
         """The text at the start of each bracketed group, until a group starts with a property."""
@@ -925,6 +995,14 @@ class BracketedTitle(TitleBaseRule):
     @staticmethod
     def _is_latin(text: Match) -> bool:
         return not NON_LATIN_SCRIPT_RE.search(text.raw or "")
+
+    @staticmethod
+    def _is_path(marker: Match) -> bool:
+        return marker.name == "path"
+
+    @staticmethod
+    def _has_year(matches: Matches, part: Match) -> bool:
+        return bool(matches.range(part.start, part.end, lambda m: m.name == "year"))
 
     @staticmethod
     def _overlap(match: Match, other: Match) -> bool:

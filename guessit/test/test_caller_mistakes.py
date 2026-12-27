@@ -274,3 +274,99 @@ def test_options_in_bytes_that_are_not_ascii_raise() -> None:
 
 def test_exceptions_are_exported() -> None:
     assert package.GuessitException is GuessitException
+
+
+@pytest.mark.parametrize(
+    ("prop", "synonyms", "wrong"),
+    [
+        ("language", {"xx": ["zorglub"]}, "'xx'"),
+        ("language", {"FRA": ["zorglub"]}, "'FRA'"),
+        ("language", {"xx": []}, "'xx'"),
+        ("language", {"por_XX": ["zorglub"]}, "'XX'"),
+        ("language", {"fra_CA_QC": ["zorglub"]}, "'CA_QC'"),
+        ("language", {"por_": ["zorglub"]}, "''"),
+        ("language", {12: ["zorglub"]}, "12"),
+        ("language", {"ita": {"zorglub": 1}}, "'ita'"),
+        ("language", {"ita": 12}, "12"),
+        ("language", {"ita": ["zorglub", 12]}, "12"),
+        ("country", {"us": ["zorglub"]}, "'us'"),
+        ("country", {"XX": ["zorglub"]}, "'XX'"),
+        ("country", {False: ["zorglub"]}, "False"),
+        ("country", {"US": [None, "zorglub"]}, "None"),
+    ],
+)
+def test_wrong_synonyms_are_refused_whatever_the_name(prop: str, synonyms: dict[Any, Any], wrong: str) -> None:
+    options = {"advanced_config": {prop: {"synonyms": synonyms}}}
+
+    for name in ("Movie.2020.1080p.mkv", "Movie.2020.Zorglub.1080p.mkv"):
+        with pytest.raises(ConfigurationException, match=f"{prop} synonyms.*{wrong}"):
+            guessit(name, options)
+
+
+@pytest.mark.parametrize("code", ["fra", "ita"])
+def test_a_string_is_one_language_synonym(code: str) -> None:
+    options = {"advanced_config": {"language": {"synonyms": {code: "zorglub"}}}}
+
+    guess = guessit("Movie.Z.2020.Zorglub.1080p.mkv", options)
+
+    assert guess["title"] == "Movie Z"
+    assert guess["language"].alpha3 == code
+
+
+@pytest.mark.parametrize("code", ["GB", "US"])
+def test_a_string_is_one_country_synonym(code: str) -> None:
+    options = {"advanced_config": {"country": {"synonyms": {code: "zorglub"}}}}
+
+    guess = guessit("Show.Z.Zorglub.S01E02.mkv", options)
+
+    assert guess["title"] == "Show Z"
+    assert guess["country"].alpha2 == code
+
+
+def test_null_synonyms_are_none() -> None:
+    options = {"advanced_config": {"language": {"synonyms": {"ita": None}}}}
+
+    assert guessit("Movie.2020.Italian.mkv", options)["language"].alpha3 == "ita"
+
+
+UNUSABLE = {"groups": {"starting": 12}}
+
+
+@pytest.mark.parametrize("method", ["guessit", "configure", "properties", "schema"])
+@pytest.mark.parametrize(
+    "advanced_config", [UNUSABLE, {"edition": {"edition": {"Foo": {"regex": "(foo"}}}}], ids=["type", "regex"]
+)
+def test_value_the_rules_cannot_be_built_from(method: str, advanced_config: dict[str, Any]) -> None:
+    api = GuessItApi()
+    options = {"advanced_config": advanced_config}
+    args = (NAME, options) if method == "guessit" else (options,)
+
+    with pytest.raises(ConfigurationException, match="advanced_config") as raised:
+        getattr(api, method)(*args)
+
+    assert raised.value.__cause__ is not None
+    assert api.guessit(NAME)["title"] == "Movie"
+
+
+def test_value_the_rules_cannot_be_built_from_in_a_file(tmp_path: Path, capsys: CaptureFixture[str]) -> None:
+    config = tmp_path / "config.json"
+    config.write_text(json.dumps({"advanced_config": UNUSABLE}), encoding="utf-8")
+
+    with pytest.raises(SystemExit) as raised:
+        main(["-c", str(config), NAME])
+
+    out, err = capsys.readouterr()
+    assert raised.value.code == 2
+    assert out == ""
+    assert ": error: Option advanced_config has a value the rules cannot be built from: " in err
+    assert len(err.splitlines()) == 1
+
+
+@pytest.mark.parametrize("options", [None, {}, {"no_default_config": True}, {"type": "movie"}])
+def test_rules_that_cannot_be_built_from_the_default_configuration(options: Any) -> None:
+    def failing(advanced_config: dict[str, Any]) -> Rebulk:
+        advanced_config.clear()
+        raise RuntimeError("broken builder")
+
+    with pytest.raises(RuntimeError, match="broken builder"):
+        GuessItApi().configure(options, rules_builder=failing)
