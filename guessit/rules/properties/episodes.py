@@ -191,14 +191,17 @@ def episodes(
         """
         Validate a match surrounded by separators, a disc number may be stuck to its end: "S01E02CD1".
 
-        Three digits before an "x" are a size: "1280x720CD1".
+        The last number of the match must follow a marker or be the only one behind a word, "Season 1": in
+        "S01E02.3CD", it is a number of discs. The match must not be a size nor a ratio: "1280x720CD1", "16x9CD1".
         """
         if seps_surround(match):
             return True
+        raw = match.raw or ""
         return bool(
             seps_before(match)
             and cd_re.match(match.input_string or "", match.end)
-            and not re.match(r"\d{3}", match.raw or "")
+            and (raw.rstrip("0123456789")[-1:] not in seps or re.fullmatch(r"[^\W\d_]{2,}\D+\d+", raw))
+            and (not raw[0].isdigit() or re.match(r"\d{1,2}\D+\d{2}", raw))
         )
 
     def ends_with_three_digits(match: Match) -> bool:
@@ -387,7 +390,7 @@ def episodes(
     rebulk.defaults(
         private_names=["episodeSeparator", "seasonSeparator", "episodeMarker", "seasonMarker"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         children=True,
         private_parent=True,
         conflict_solver=season_episode_conflict_solver,
@@ -398,7 +401,7 @@ def episodes(
         conflict_solver=season_episode_conflict_solver,
         formatter={"season": numerals.parse, "count": numerals.parse},
         validator={
-            "__parent__": and_(seps_surround, ordering_validator),
+            "__parent__": and_(seps_surround_or_cd, ordering_validator),
             "season": season_word_not_year,
             "count": validate_roman,
         },

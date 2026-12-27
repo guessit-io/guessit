@@ -246,18 +246,20 @@ class EpisodeTitleFromPosition(TitleBaseRule):
         self.previous_names = previous_names
 
     def hole_filter(self, hole: Match, matches: Matches) -> bool:
-        episode = matches.previous(hole, lambda previous: previous.named(*self.previous_names), 0)
+        return bool(matches.named("crc32")) or self.follows_previous_name(hole, matches)
 
-        crc32 = matches.named("crc32")
-
-        if episode or crc32:
+    def follows_previous_name(self, hole: Match, matches: Matches) -> bool:
+        """Whether the hole comes right behind an episode, a season, a date or a title."""
+        if matches.previous(hole, lambda previous: previous.named(*self.previous_names), 0):
             return True
 
         # A release tag (REPACK -> Proper, INTERNAL, ...) can sit between the episode marker and
         # the episode title (upstream #775: "...S00E01.REPACK.Episode.Title..."). Such a tag is the
-        # hole's immediate predecessor, so the adjacency check above misses the marker; look past it.
+        # hole's immediate predecessor, so the adjacency check above misses the marker; look past it,
+        # and past a disc number.
+        separated = any(char in seps for char in (hole.input_string or "")[max(hole.start - 1, 0) : hole.start + 1])
         for previous in reversed(matches.range(0, hole.start, lambda m: not m.private and has_value(m))):
-            if previous.name in ("other", "proper_count"):
+            if previous.name in ("other", "proper_count") or (previous.name in ("cd", "cd_count") and separated):
                 continue
             return previous.named(*self.previous_names)
         return False
@@ -287,6 +289,9 @@ class EpisodeTitleInTitleBrackets(EpisodeTitleFromPosition):
 
     priority = TITLE_FALLBACK
     dependency = BracketedTitle  # type: ignore[assignment]
+
+    def hole_filter(self, hole: Match, matches: Matches) -> bool:
+        return self.follows_previous_name(hole, matches)
 
     def holes_process(self, holes: list[Match], matches: Matches) -> list[Match]:
         """Crop the groups inside a text, not the brackets of the title around it."""
