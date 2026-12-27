@@ -142,3 +142,57 @@
 
 ? LPCM
 : audio_codec: LPCM
+
+# The number of tracks behind the channels is no episode.
+? Movie 2000 AC3 5.1x2.mkv
+? Movie.2000.AC3.5.1x2.mkv
+? Movie 2000 AC3 5.1chX2.mkv
+? Movie 2000 AC3 5.1×2.mkv
+? Movie_2000_AC3_5_1x2.mkv
+? Movie 2000 AC3 5.1x2-3.mkv
+? Movie 2000 AC3 5.1x2 3.mkv
+? Movie (2000) (BDRip x265 AC3 5.1x2).mkv
+? Movie 2000 DD5.1x2-GRP.mkv
+: title: Movie
+  year: 2000
+  audio_codec: Dolby Digital
+  audio_channels: "5.1"
+  season: null
+  episode: null
+  episode_title: null
+  bonus: null
+  type: movie
+
+? Escaflowne (2000) (BDRip 1896x1048p x265 HEVC TrueHD, FLACx3, AC3 5.1x2+2.0x3)(Triple Audio)[sxales].mkv
+: title: Escaflowne
+  year: 2000
+  audio_channels: ["5.1", "2.0"]
+  season: null
+  episode: null
+  type: movie
+
+? Movie 2000 7.1x2.mkv
+: audio_channels: "7.1"
+  season: null
+  episode: null
+
+? Show.S01E02.AC3.5.1x2.mkv
+? Show 1x02 AC3 5.1x2.mkv
+? Show.S01E02-5.1x2.mkv
+? Show S01E02 5.1x2.mkv
+? Show.1x02-5.1x2-3.mkv
+: title: Show
+  season: 1
+  episode: 2
+  audio_channels: "5.1"
+
+? Apollo.5.1x2.mkv
+: options:
+    expected_title: [Apollo 5]
+  title: Apollo 5
+  episode: 2
+  audio_channels: null
+
+? Show.5.1x02.mkv
+: episode: 2
+  audio_channels: null

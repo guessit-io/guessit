@@ -21,6 +21,14 @@ if TYPE_CHECKING:
     from rebulk.match import Match, Matches
 
 
+_LONE_DIGIT_RE = re.compile(r"(?<!\d)\d(?!\d)")
+
+
+def _is_consistent(date: str) -> bool:
+    """Whether a date names its month, or splits all its numbers with the same separator."""
+    return any(char.isalpha() for char in date) or has_single_separator(date)
+
+
 def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
     """
     Builder for rebulk object.
@@ -83,6 +91,23 @@ def date(config: dict[str, Any], year_config: dict[str, Any]) -> Rebulk:
     )
 
     def date_functional(string: str, context: dict[str, Any]) -> list[tuple[int, int, dict[str, Any]]]:
+        """
+        Search for the date in the string.
+
+        A lone digit takes no number from the date that ends right before it: "5-12-2012 5.1", "5-12-20 6ch".
+        """
+        found = search_dates(string, context)
+        for digit in _LONE_DIGIT_RE.finditer(string):
+            if any(start < digit.end() and digit.start() < end for start, end, _ in found):
+                before = search_dates(string[: digit.start()], context)
+                if any(
+                    _is_consistent(string[start:end]) and not string[end : digit.start()].strip(seps)
+                    for start, end, _ in before
+                ):
+                    return before
+        return found
+
+    def search_dates(string: str, context: dict[str, Any]) -> list[tuple[int, int, dict[str, Any]]]:
         """
         Search for the date in the string.
 
