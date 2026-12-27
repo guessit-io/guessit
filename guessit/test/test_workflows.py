@@ -369,3 +369,108 @@ class TestReleaseSteps:
     def test_main_is_merged_without_a_third_party_action(self) -> None:
         steps = _load("ci.yml")["jobs"]["merge-to-develop"]["steps"]
         assert [step["uses"].split("@")[0] for step in steps if "uses" in step] == ["actions/checkout"]
+
+
+def _preview_step(job: str, name: str) -> dict[str, Any]:
+    step: dict[str, Any] = next(
+        step for step in _load("zensical-preview.yml")["jobs"][job]["steps"] if step.get("name") == name
+    )
+    return step
+
+
+@pytest.mark.skipif(not (shutil.which("bash") and shutil.which("git")), reason="needs bash and git")
+class TestPreviewSteps:
+    """The documentation preview steps, in a clone of a gh-pages branch without network."""
+
+    SLUG = "Compute preview slug"
+    CLEANUP = "Remove preview folder"
+
+    @pytest.fixture
+    def repository(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+        for role in ("AUTHOR", "COMMITTER"):
+            monkeypatch.setenv(f"GIT_{role}_NAME", "test")
+            monkeypatch.setenv(f"GIT_{role}_EMAIL", "test@example.invalid")
+        for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_COMMON_DIR"):
+            monkeypatch.delenv(name, raising=False)
+        monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+        self._git(tmp_path, "init", "--quiet", "--bare", "--initial-branch=gh-pages", "origin")
+        repository = tmp_path / "clone"
+        self._git(tmp_path, "init", "--quiet", "--initial-branch=gh-pages", "clone")
+        self._git(repository, "remote", "add", "origin", str(tmp_path / "origin"))
+        for preview in ("my-page", "pr-1136", "other"):
+            folder = repository / "preview" / preview
+            folder.mkdir(parents=True)
+            (folder / "index.html").write_text(preview, encoding="utf-8")
+        self._git(repository, "add", ".")
+        self._git(repository, "commit", "--quiet", "--message", "previews")
+        self._git(repository, "push", "--quiet", "--set-upstream", "origin", "gh-pages")
+        return repository
+
+    @staticmethod
+    def _git(repository: Path, *args: str) -> str:
+        return subprocess.run(["git", *args], cwd=repository, check=True, capture_output=True, text=True).stdout.strip()
+
+    @staticmethod
+    def _run_step(step: dict[str, Any], repository: Path, **env: str) -> tuple[int, str, str]:
+        assert step["env"]["PR_NUMBER"] == "${{ github.event.pull_request.number }}"
+        output = repository / "output"
+        output.write_text("", encoding="utf-8")
+        result = subprocess.run(
+            ["bash", "-e", "-c", step["run"]],
+            cwd=repository,
+            env={**os.environ, "GITHUB_OUTPUT": str(output), "PR_NUMBER": "1136", **env},
+            capture_output=True,
+            text=True,
+        )
+        return result.returncode, output.read_text(encoding="utf-8"), result.stdout
+
+    def _previews(self, repository: Path) -> list[str]:
+        origin = repository.parent / "origin"
+        listing = self._git(origin, "ls-tree", "-r", "--name-only", "gh-pages")
+        return sorted(line.split("/")[1] for line in listing.splitlines() if line.startswith("preview/"))
+
+    @pytest.mark.parametrize(
+        ("head_ref", "expected"),
+        [
+            ("docs/my-page", "my-page"),
+            ("docs/guide/intro", "guide-intro"),
+            ("docs/文档", "pr-1136"),
+        ],
+    )
+    def test_the_preview_slug(self, repository: Path, head_ref: str, expected: str) -> None:
+        code, output, _ = self._run_step(_preview_step("deploy", self.SLUG), repository, GITHUB_HEAD_REF=head_ref)
+        assert (code, output) == (0, f"name={expected}\n")
+
+    @pytest.mark.parametrize(
+        ("head_ref", "removed"),
+        [("docs/my-page", "my-page"), ("docs/文档", "pr-1136")],
+    )
+    def test_cleanup_removes_only_its_own_preview(self, repository: Path, head_ref: str, removed: str) -> None:
+        code, _, _ = self._run_step(_preview_step("cleanup", self.CLEANUP), repository, GITHUB_HEAD_REF=head_ref)
+        assert code == 0
+        assert self._previews(repository) == sorted({"my-page", "pr-1136", "other"} - {removed})
+
+    def test_cleanup_pushes_again_after_another_workflow_pushed(self, repository: Path) -> None:
+        other = repository.parent / "other-clone"
+        self._git(repository.parent, "clone", "--quiet", "origin", "other-clone")
+        folder = other / "preview" / "new-page"
+        folder.mkdir(parents=True)
+        (folder / "index.html").write_text("new-page", encoding="utf-8")
+        self._git(other, "add", ".")
+        self._git(other, "commit", "--quiet", "--message", "another preview")
+        self._git(other, "push", "--quiet", "origin", "gh-pages")
+        code, _, _ = self._run_step(
+            _preview_step("cleanup", self.CLEANUP), repository, GITHUB_HEAD_REF="docs/my-page"
+        )
+        assert code == 0
+        assert self._previews(repository) == ["new-page", "other", "pr-1136"]
+
+    def test_cleanup_without_a_preview_changes_nothing(self, repository: Path) -> None:
+        origin = repository.parent / "origin"
+        before = self._git(origin, "rev-parse", "gh-pages")
+        code, _, message = self._run_step(
+            _preview_step("cleanup", self.CLEANUP), repository, GITHUB_HEAD_REF="docs/never-deployed"
+        )
+        assert code == 0
+        assert "No preview folder preview/never-deployed to remove." in message
+        assert self._git(origin, "rev-parse", "gh-pages") == before
