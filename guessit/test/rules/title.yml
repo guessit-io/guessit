@@ -166,6 +166,11 @@
 : title: Movie
   year: 2012
 
+? Season 1 Grp/[Title][Subtitle][05].mkv
+: options: --expected-group Grp
+  title: Title
+  release_group: Grp
+
 ? Show/[Title S01E05 Episode Name].mkv
 : options: --expected-title Show
   title: Show

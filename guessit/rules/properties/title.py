@@ -851,7 +851,7 @@ class BracketedTitle(TitleBaseRule):
         known_groups = matches.named("release_group", lambda m: "expected" in m.tags)
         follows_group = any(filepart.start <= group.start < texts[0].start for group in known_groups)
         release_group = None
-        if len(texts) > 1 and not follows_group:
+        if len(texts) > 1 and not any(group.start < texts[0].start for group in known_groups):
             release_group = texts.pop(0)
             follows_group = True
         title_index = 0
