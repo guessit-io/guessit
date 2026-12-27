@@ -76,6 +76,7 @@ def title(
     articles = frozenset(config["articles"])
     title_stop_words = frozenset(config["title_stop_words"])
     bracket_tags = frozenset(config["bracket_tags"])
+    leading_title_words = frozenset(config["leading_title_words"])
     markers = [
         marker
         for key in ("season_markers", "season_ep_markers", "disc_markers", "episode_markers")
@@ -90,7 +91,7 @@ def title(
         TitleFromPosition(ambiguous_title_words),
         PreferTitleWithYear,
         ExtendLoneArticleTitle(articles, markers),
-        PropertyAtTitlePositionAsTitle,
+        PropertyAtTitlePositionAsTitle(leading_title_words, markers),
         BracketedTitle(bracket_tags, forbidden_group_names),
         KeepTrailingStopWordTitle(title_stop_words),
         SplitOriginalScriptTitle,
@@ -781,11 +782,35 @@ class PropertyAtTitlePositionAsTitle(Rule):
     Excludes editions and scene/streaming release tags (Extended, Proper, ...) which are
     properties, never titles; a leading country must be Title-Case ("Us", not "US").
 
+    A language written as its name (``Dutch.1991``) and a word of ``leading_title_words``
+    (``Cam.2018``) become the title too, but only right before the anchor and when no part of the
+    name has a title: ``Some Movie/French.2018`` and ``French.DVDRip.2018`` keep their language.
+
     Runs after :class:`TitleFromPosition`: only a part it left without a title gets one here.
     """
 
     priority = TITLE_FALLBACK
     consequence = AppendMatch
+
+    def __init__(self, leading_title_words: frozenset[str], markers: list[str]) -> None:
+        super().__init__()
+        self.leading_title_words = leading_title_words
+        # The longest first, or a marker would leave the end of the ones it starts.
+        self.markers_re = re.compile(build_or_pattern(sorted(markers, key=len, reverse=True)), re.IGNORECASE)
+
+    def is_lone_title(self, lead: Match, anchor: Match, matches: Matches) -> bool:
+        """
+        Whether a tag that is also a plain word is all the name has for a title.
+        """
+        raw = (lead.raw or "").lower()
+        if raw not in self.leading_title_words and not (
+            lead.name == "language" and raw == getattr(lead.value, "name", "").lower()
+        ):
+            return False
+        if matches.named("title", index=0):
+            return False
+        gap = self.markers_re.sub("", (matches.input_string or "")[lead.end : anchor.start])
+        return all(ch in seps for ch in gap)
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         input_string = matches.input_string or ""
@@ -802,13 +827,16 @@ class PropertyAtTitlePositionAsTitle(Rule):
             if not anchor:
                 continue
             lead = matches.range(filepart.start, filepart.end, lambda m: not m.private and has_value(m), 0)
-            if not lead or lead.name not in ("other", "country"):
+            if not lead:
+                continue
+            lone_title = self.is_lone_title(lead, anchor, matches)
+            if lead.name not in ("other", "country") and not lone_title:
                 continue
             # Only an alphabetic token reads as a real title; a technical "other" such as "3D"
             # stays a property, and so does a recognized scene/streaming release tag.
             if not (lead.raw or "").isalpha():
                 continue
-            if lead.tagged(*RELEASE_TAG_MARKERS):
+            if lead.tagged(*RELEASE_TAG_MARKERS) and not lone_title:
                 continue
             # A country is the title only when Title-Case ("Us"); an uppercase "US" stays country.
             if lead.name == "country" and not re.match(r"^[A-Z][a-z]+$", lead.raw or ""):

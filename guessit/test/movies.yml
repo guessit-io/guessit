@@ -2101,6 +2101,55 @@
   year: 2002
   -other: XXX
 
+# a language name or a tag that is also a word is the title when the name has no other one
+? Dutch.1991.1080p.BluRay.x264-GRP.mkv
+: title: Dutch
+  year: 1991
+  -language: nl
+
+? Cam.2018.1080p.BluRay.x264-GRP.mkv
+: title: Cam
+  year: 2018
+  source: Blu-ray
+
+? cam.2018.1080p.mkv
+: title: cam
+  year: 2018
+  -source: Camera
+
+? Cam (2018)/Cam.2018.1080p.mkv
+: title: Cam
+  year: 2018
+  -source: Camera
+
+? Stereo (1969).mkv
+: title: Stereo
+  year: 1969
+  -audio_channels: "2.0"
+
+# ... but it stays a tag when another part of the name has the title
+? Some Movie (2018)/French.2018.1080p.mkv
+: title: Some Movie
+  year: 2018
+  language: French
+
+? Some.Movie.CAM.2018.mkv
+: title: Some Movie
+  year: 2018
+  source: Camera
+
+# ... when another tag follows it, or for a code
+? French.DVDRip.2018.mkv
+: language: French
+  source: DVD
+  year: 2018
+  -title: French
+
+? ITA.2015.1080p.mkv
+: language: Italian
+  year: 2015
+  -title: ITA
+
 # trailing Title-Case country after a stop-word stays in the title (upstream #789)
 ? It.Ends.With.Us.2024.1080p.mkv
 : title: It Ends With Us

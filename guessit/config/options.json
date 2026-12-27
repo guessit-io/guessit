@@ -607,7 +607,8 @@
       "bracket_tags": [
         "chs", "cht", "jp", "sc", "tc", "gb", "big5", "end", "fin", "disc", "disk", "cd", "vol",
         "volume", "sub", "subs", "dub"
-      ]
+      ],
+      "leading_title_words": ["cam", "stereo", "mono"]
     },
     "other": {
       "other": {
