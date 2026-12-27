@@ -27,7 +27,7 @@ if TYPE_CHECKING:
     from rebulk.match import Matches
 
 
-def join_individual_and_group(string: str) -> str:
+def join_individual_and_group(string: str, clean: Callable[[str], str] = str) -> str:
     r"""
     Turn ``Individual) [Group]`` into ``Individual Group``.
 
@@ -35,7 +35,7 @@ def join_individual_and_group(string: str) -> str:
     leaves ``Individual) [Group]`` as the group name.
 
     Same result as ``re.sub(r"(.+)\)\s?\[(.+)\]", r"\1 \2", string)``, whose backtracking is cubic on a crafted
-    name, in linear time.
+    name, in linear time. ``clean`` is applied to the individual and to the group.
 
     >>> join_individual_and_group("Individual) [Group]")
     'Individual Group'
@@ -49,7 +49,7 @@ def join_individual_and_group(string: str) -> str:
         credit = _find_credit(string, position, line_end)
         if credit:
             individual_end, group_start, group_end = credit
-            parts += string[position:individual_end], " ", string[group_start:group_end]
+            parts += clean(string[position:individual_end]), " ", clean(string[group_start:group_end])
             position = group_end + 1
         else:
             parts.append(string[position : line_end + 1])
@@ -106,20 +106,34 @@ def release_group(config: dict[str, Any]) -> Rebulk:
         :return:
         :rtype:
         """
-        string = string.strip(groupname_seps)
-        if not (
-            string.endswith(tuple(groupname_ignore_seps)) and string.startswith(tuple(groupname_ignore_seps))
-        ) and not any(i in string.strip(groupname_ignore_seps) for i in groupname_ignore_seps):
-            string = string.strip(groupname_ignore_seps)
+        return join_individual_and_group(remove_forbidden_names(string), remove_forbidden_names).strip()
+
+    def remove_forbidden_names(string: str) -> str:
+        """
+        Remove the forbidden names at both ends, and the brackets that are unbalanced or hold only the rest.
+        """
+        string = strip_brackets(string.strip(groupname_seps), enclosing=False)
+        while True:
+            shortened = remove_forbidden_name(string)
+            if shortened == string:
+                return string
+            string = strip_brackets(shortened.strip(groupname_seps), enclosing=True)
+
+    def remove_forbidden_name(string: str) -> str:
         for forbidden in forbidden_groupnames:
             if string.lower().startswith(forbidden) and string[len(forbidden) : len(forbidden) + 1] in seps:
-                string = string[len(forbidden) :]
-                string = string.strip(groupname_seps)
+                return string[len(forbidden) :]
             if string.lower().endswith(forbidden) and string[-len(forbidden) - 1 : -len(forbidden)] in seps:
-                string = string[: -len(forbidden)]
-                string = string.strip(groupname_seps)
+                return string[: -len(forbidden)]
+        return string
 
-        return join_individual_and_group(string.strip())
+    def strip_brackets(string: str, enclosing: bool) -> str:
+        """Strip the brackets at the ends of a text that holds no other one, a pair of them only when asked."""
+        inner = string.strip(groupname_ignore_seps)
+        if any(bracket in inner for bracket in groupname_ignore_seps):
+            return string
+        paired = string.startswith(tuple(groupname_ignore_seps)) and string.endswith(tuple(groupname_ignore_seps))
+        return string if paired and not enclosing else inner
 
     rebulk = Rebulk(disabled=lambda context: is_disabled(context, "release_group"))
 
@@ -135,7 +149,9 @@ def release_group(config: dict[str, Any]) -> Rebulk:
     )
 
     return rebulk.rules(
-        DashSeparatedReleaseGroup(clean_groupname), SceneReleaseGroup(clean_groupname), AnimeReleaseGroup
+        DashSeparatedReleaseGroup(clean_groupname),
+        SceneReleaseGroup(clean_groupname),
+        AnimeReleaseGroup(clean_groupname),
     )
 
 
@@ -522,11 +538,14 @@ class SceneReleaseGroup(Rule):
                     # if hole is inside a group marker with same value, remove [](){} ...
                     group = matches.markers.at_match(last_hole, lambda marker: marker.name == "group", 0)
                     if group:
+                        group = copy.copy(group)
                         group.formatter = self.value_formatter
                         if group.value == last_hole.value:
                             last_hole.start = group.start + 1
                             last_hole.end = group.end - 1
                             last_hole.tags = ["anime"]
+                            if not last_hole.value:
+                                continue
 
                     ignored_matches = matches.range(last_hole.start, last_hole.end, keep_only_first_title)
 
@@ -552,6 +571,11 @@ class AnimeReleaseGroup(Rule):
 
     properties = {"release_group": [None]}
 
+    def __init__(self, value_formatter: Callable[[str], str]) -> None:
+        """Default constructor."""
+        super().__init__()
+        self.value_formatter = value_formatter
+
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         to_remove: list[Match] = []
         to_append: list[Match] = []
@@ -573,6 +597,7 @@ class AnimeReleaseGroup(Rule):
                     and is_anime_group(matches, marker, filepart.start)  # noqa: B023
                     and marker.value.strip(seps)
                     and not int_coercable(marker.value.strip(seps))
+                    and self.value_formatter((marker.raw or "")[1:-1])
                 ),
                 0,
             )

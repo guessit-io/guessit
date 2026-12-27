@@ -83,3 +83,40 @@
 ? Movie.2020.1080p.x264-ABCDE.by.mkv
 ? Movie.2020.1080p.x264-ABCDE.pour.mkv
 : release_group: ABCDE
+
+# Every forbidden name goes, with the brackets it leaves around the group.
+? "Movie.2020.1080p.x264-[ABCDE].by.mkv"
+? "Movie.2020.1080p.x264-{ABCDE}.rip.mkv"
+? "Movie.2020.1080p.x264-(ABCDE).by.mkv"
+? "Movie.2020.1080p.x264-ABCDE[rip.mkv"
+? "Movie.2020.1080p.x264-ABCDE.bonus.by.mkv"
+? "Movie.2020.1080p.x264-ABCDE.by.bonus.mkv"
+? "Movie.2020.1080p.x264-for.by.ABCDE.mkv"
+? "Movie.2020.1080p.x264-by.for.ABCDE.mkv"
+? "Movie.2020.1080p.x264-by.[ABCDE].rip.mkv"
+? "Movie.2020.1080p.x264-[ABCDE rip].mkv"
+: title: Movie
+  release_group: ABCDE
+
+? "Movie.2020.1080p.x264-ABCDE[SEV].by.mkv"
+? "Movie.2020.1080p.x264-ABCDE[SEV].mkv"
+: release_group: ABCDE[SEV]
+
+? "Movie.2020.1080p.x264-(ABCDE) [SEV].mkv"
+? "Movie.2020.1080p.x264-(ABCDE rip) [SEV].mkv"
+? "Movie.2020.1080p.x264-(by ABCDE) [SEV].mkv"
+? "Movie.2020.1080p.x264-(ABCDE) [SEV rip].mkv"
+? "Movie.2020.1080p.x264-ABCDE) [SEV].mkv"
+: release_group: ABCDE SEV
+
+? "Movie.2020.1080p.x264-[by].mkv"
+? "Movie.2020.1080p.x264-(rip).mkv"
+? "Movie.2020.1080p.x264-[by.for].mkv"
+? "Movie.2020.1080p.x264-by.for.mkv"
+: title: Movie
+  release_group: null
+
+? "[by] [Group] Show - 05.mkv"
+: title: Show
+  release_group: Group
+  episode: 5
