@@ -9,16 +9,19 @@ import importlib.util
 import json
 import re
 from pathlib import Path
-from typing import Any
+from typing import Any, ClassVar
 
 import babelfish
 import fastjsonschema
 import pytest
 import yaml
+from rebulk import Rebulk, Rule
 
 from guessit import api
+from guessit.api import GuessItApi
 from guessit.jsonutils import GuessitEncoder
 from guessit.options import load_config
+from guessit.rules import rebulk_builder
 from guessit.schema_builder import overlay_config_enums
 from guessit.schema_generated import GUESSIT_SCHEMA
 from guessit.yamlutils import CustomDumper
@@ -482,3 +485,28 @@ def test_a_pattern_opens_only_the_properties_it_gives(entry: dict[str, Any], ope
     default = api.schema()
 
     assert {name for name, spec in api.schema(_edition(_x=entry)).items() if spec != default.get(name)} == opened
+
+
+@pytest.mark.parametrize("kind", ["functional", "rule"])
+def test_a_free_value_of_a_custom_builder_opens_its_property(kind: str) -> None:
+    class FreeEdition(Rule):
+        properties: ClassVar[dict[str, list[Any]]] = {"edition": [None]}
+
+        def when(self, matches: Any, context: Any) -> Any:
+            return False
+
+    def builder(advanced_config: dict[str, Any]) -> Rebulk:
+        rebulk = rebulk_builder(advanced_config)
+        if kind == "rule":
+            return rebulk.rules(FreeEdition)
+        return rebulk.functional(lambda string: (string.index("ZED5"), string.index("ZED5") + 4), name="edition")
+
+    custom = GuessItApi()
+    custom.configure({}, rules_builder=builder)
+
+    assert "enum" not in custom.schema({})["edition"]
+    assert "enum" in custom.schema({})["source"]
+    if kind == "functional":
+        guess = custom.guessit("Movie.2010.ZED5.x264.mkv")
+        assert guess["edition"] == "ZED5"
+        fastjsonschema.validate(custom.json_schema({}), _as_json(guess))

@@ -23,6 +23,7 @@ from rebulk.pattern import RePattern, StringPattern
 if TYPE_CHECKING:
     from collections.abc import Collection, Iterable, Mapping
 
+    from rebulk.introspector import Introspection
     from rebulk.pattern import Pattern
 
 
@@ -71,6 +72,15 @@ def given_values(patterns: Iterable[Pattern]) -> dict[str, list[Any]]:
     return dict(given)
 
 
+def free_names(introspection: Introspection) -> set[str]:
+    """The properties to which a rule, or a pattern that is no string nor regex, declares a free value."""
+    descriptions = [
+        *introspection.rules,
+        *(item for item in introspection.patterns if not isinstance(item.pattern, StringPattern | RePattern)),
+    ]
+    return {name for item in descriptions for name, values in item.properties.items() if None in values}
+
+
 def _fixed_value(pattern: Pattern, name: str | None, kind: str) -> Any:
     return next((pattern.values[key] for key in (name, kind, None) if pattern.values.get(key) is not None), None)
 
@@ -79,6 +89,7 @@ def overlay_config_enums(
     base: dict[str, Any],
     properties: dict[str, Any],
     pattern_values: Mapping[str, Collection[Any]] = MappingProxyType({}),
+    open_names: Collection[str] = (),
 ) -> dict[str, Any]:
     """Overlay the enums from ``properties()`` onto the frozen structural base.
 
@@ -90,7 +101,7 @@ def overlay_config_enums(
 
     ``pattern_values`` is what the string and regex patterns give, as :func:`given_values`
     returns it. Such a pattern can match several times, so its properties accept a list. A
-    property with a free value has no enum.
+    property with a free value has no enum, nor has one of ``open_names``.
 
     A property present in ``properties`` but absent from the base (introduced by a
     custom configuration or ``rules_builder``) is added with an inferred type and accepts
@@ -104,7 +115,7 @@ def overlay_config_enums(
             spec["array"] = True
         if "enum" not in spec:
             continue
-        if None in given:
+        if None in given or name in open_names:
             del spec["enum"]
         else:
             spec["enum"] = sorted(set(spec["enum"]) | enum_values(properties.get(name)), key=str)

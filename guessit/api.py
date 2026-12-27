@@ -26,7 +26,7 @@ from .options import (
     parse_options,
 )
 from .rules import rebulk_builder
-from .schema_builder import build_json_schema, enforce_lists, given_values, overlay_config_enums
+from .schema_builder import build_json_schema, enforce_lists, free_names, given_values, overlay_config_enums
 from .schema_generated import GUESSIT_SCHEMA
 
 if TYPE_CHECKING:
@@ -531,10 +531,12 @@ class GuessItApi:
         if options is None:
             return deepcopy(GUESSIT_SCHEMA)
         configured = self._configure(options)
+        introspection = self._introspect(configured)
         effective = overlay_config_enums(
             GUESSIT_SCHEMA,
             _complete_properties(self._introspected_properties(configured)),
-            given_values(description.pattern for description in self._introspect(configured).patterns),
+            given_values(description.pattern for description in introspection.patterns),
+            free_names(introspection),
         )
         return enforce_lists(effective) if configured.options.get("enforce_list") else effective
 
