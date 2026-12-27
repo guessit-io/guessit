@@ -19,6 +19,10 @@ _dsep_bis = r"[-/ \.x]"
 # "Jackass.2.5.2007" and "Evangelion.3.0.1.11" read as decimal numbers, not dates. Only applied
 # when the caller says the file is a movie: an unpadded "Show.2.5.2024" may be a real air date.
 _not_decimal = r"(?!\d\.\d(?!\d))"
+# Guards the year-first shape against a decimal number behind the year: "2012 5.1", not "2012.5.1".
+_not_year_and_decimal = r"(?!\d{4}[^.]\d\.\d(?!\d))"
+# The same guard for the year-last shape: "5.1 2012", not "5.1.2012".
+_not_decimal_and_year = r"(?!\d\.\d[^.\d]\d{4}(?!\d))"
 
 
 def _build_date_regexps(guard: str = "") -> list[re.Pattern[str]]:
@@ -27,8 +31,14 @@ def _build_date_regexps(guard: str = "") -> list[re.Pattern[str]]:
         re.compile(rf"{_dsep}((\d{{6}})){_dsep}", re.IGNORECASE),
         re.compile(rf"(?:^|[^\d])((\d{{2}}){_dsep}(\d{{1,2}}){_dsep}(\d{{1,2}}))(?:$|[^\d])", re.IGNORECASE),
         re.compile(rf"(?:^|[^\d]){guard}((\d{{1,2}}){_dsep}(\d{{1,2}}){_dsep}(\d{{2}}))(?:$|[^\d])", re.IGNORECASE),
-        re.compile(rf"(?:^|[^\d])((\d{{4}}){_dsep_bis}(\d{{1,2}}){_dsep}(\d{{1,2}}))(?:$|[^\d])", re.IGNORECASE),
-        re.compile(rf"(?:^|[^\d]){guard}((\d{{1,2}}){_dsep}(\d{{1,2}}){_dsep_bis}(\d{{4}}))(?:$|[^\d])", re.IGNORECASE),
+        re.compile(
+            rf"(?:^|[^\d]){_not_year_and_decimal}((\d{{4}}){_dsep_bis}(\d{{1,2}}){_dsep}(\d{{1,2}}))(?:$|[^\d])",
+            re.IGNORECASE,
+        ),
+        re.compile(
+            rf"(?:^|[^\d]){guard}{_not_decimal_and_year}((\d{{1,2}}){_dsep}(\d{{1,2}}){_dsep_bis}(\d{{4}}))(?:$|[^\d])",
+            re.IGNORECASE,
+        ),
         re.compile(
             rf"(?:^|[^\d])((\d{{1,2}}(?:st|nd|rd|th)?{_dsep}(?:[a-z]{{3,10}}){_dsep}\d{{4}}))(?:$|[^\d])", re.IGNORECASE
         ),

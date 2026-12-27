@@ -58,6 +58,7 @@ def title(
     config: dict[str, Any],
     episodes_config: dict[str, Any],
     ambiguous_title_words: frozenset[str] = frozenset(),
+    forbidden_group_names: frozenset[str] = frozenset(),
 ) -> Rebulk:
     """
     Builder for rebulk object.
@@ -66,6 +67,8 @@ def title(
     :type config: dict
     :param episodes_config: rule configuration of the episodes, for their markers
     :type episodes_config: dict
+    :param forbidden_group_names: words that are no release group alone in brackets
+    :type forbidden_group_names: frozenset
     :return: Created Rebulk object
     :rtype: Rebulk
     """
@@ -86,7 +89,7 @@ def title(
         PreferTitleWithYear,
         ExtendLoneArticleTitle(articles, markers),
         PropertyAtTitlePositionAsTitle,
-        BracketedTitle(bracket_tags),
+        BracketedTitle(bracket_tags, forbidden_group_names),
         KeepTrailingStopWordTitle(title_stop_words),
         SplitOriginalScriptTitle,
     )
@@ -810,9 +813,10 @@ class BracketedTitle(TitleBaseRule):
 
     properties = {"title": [None], "alternative_title": [None], "release_group": [None]}
 
-    def __init__(self, bracket_tags: frozenset[str]) -> None:
+    def __init__(self, bracket_tags: frozenset[str], forbidden_group_names: frozenset[str] = frozenset()) -> None:
         super().__init__("title", ["title", "anime"], "alternative_title")
         self.bracket_tags = bracket_tags
+        self.forbidden_group_names = forbidden_group_names
 
     @staticmethod
     def is_ignored(match: Match) -> bool:
@@ -831,6 +835,9 @@ class BracketedTitle(TitleBaseRule):
         texts = self._leading_texts(matches, filepart)
         if not texts:
             return False
+
+        if len(texts) > 1 and self.forbidden_group_names.issuperset(WORD_RE.findall((texts[0].raw or "").lower())):
+            texts.pop(0)
 
         known_group = matches.named("release_group", lambda m: "expected" in m.tags, 0)
         release_group = None
