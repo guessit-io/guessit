@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, NamedTuple, cast
 
 from rebulk.introspector import introspect
+from rebulk.pattern import FunctionalPattern
 
 from .__version__ import __version__
 from .options import (
@@ -26,13 +27,14 @@ from .options import (
     parse_options,
 )
 from .rules import rebulk_builder
-from .schema_builder import build_json_schema, overlay_config_enums
+from .schema_builder import build_json_schema, enforce_lists, overlay_config_enums
 from .schema_generated import GUESSIT_SCHEMA
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Hashable
 
     from rebulk import Rebulk
+    from rebulk.introspector import Introspection
 
 
 class GuessitException(Exception):
@@ -491,13 +493,18 @@ class GuessItApi:
         :return:
         :rtype: dict
         """
-        options = parse_options(options, True)
-        options = self._fix_encoding(options)
-        configured = self._configure(options, sanitize_options=False)
-        rebulk = configured.rebulk
+        return self._introspected_properties(self._configure(options))
+
+    @staticmethod
+    def _introspect(configured: _Configured) -> Introspection:
         # `includes` and `excludes` select what a guess returns, not what is known.
         context = {key: value for key, value in configured.options.items() if key not in ("includes", "excludes")}
-        unordered = introspect(rebulk, context).properties
+        return introspect(configured.rebulk, context)
+
+    @classmethod
+    def _introspected_properties(cls, configured: _Configured) -> dict[str, Any]:
+        rebulk = configured.rebulk
+        unordered = cls._introspect(configured).properties
         ordered = OrderedDict()
         for k in sorted(unordered.keys(), key=str):
             ordered[k] = sorted(unordered[k], key=str)
@@ -513,9 +520,10 @@ class GuessItApi:
         configuration, and reads no configuration file. With options, even an empty dict, it describes
         the effective configuration: the configuration files, then these options.
 
-        The type and cardinality of every property are configuration invariants, taken from the
-        frozen :data:`GUESSIT_SCHEMA`; only the closed-vocabulary enums depend on the configuration
-        and are overlaid from :meth:`properties`.
+        The type of every property is taken from the frozen :data:`GUESSIT_SCHEMA`. The closed-vocabulary
+        enums are overlaid from :meth:`properties`, and a property has none when a pattern of the configuration
+        gives it a free value. A property accepts a list when a pattern gives it, and only a list with the
+        ``enforce_list`` option.
 
         :param options:
         :type options: str|dict
@@ -524,7 +532,17 @@ class GuessItApi:
         """
         if options is None:
             return deepcopy(GUESSIT_SCHEMA)
-        return overlay_config_enums(GUESSIT_SCHEMA, self.properties(options))
+        configured = self._configure(options)
+        pattern_names = {
+            name
+            for description in self._introspect(configured).patterns
+            if not isinstance(description.pattern, FunctionalPattern)
+            for name in description.properties
+        }
+        effective = overlay_config_enums(
+            GUESSIT_SCHEMA, _complete_properties(self._introspected_properties(configured)), pattern_names
+        )
+        return enforce_lists(effective) if configured.options.get("enforce_list") else effective
 
     def json_schema(self, options: Any = None) -> dict[str, Any]:
         """

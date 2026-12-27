@@ -533,6 +533,7 @@ def episodes(
             + ")",
             tags=["SxxExx"],
             formatter={"other": lambda match: "Complete"},
+            properties={"season": [None], "other": ["Complete"]},
             disabled=lambda context: is_disabled(context, "season"),
         )
 

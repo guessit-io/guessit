@@ -2,11 +2,10 @@
 """Build the property schema for a given configuration.
 
 The structural base — every property's type and cardinality (``array``/``scalar``)
-— is a configuration invariant, generated offline and frozen in
-:data:`guessit.schema_generated.GUESSIT_SCHEMA`. Only the closed-vocabulary ``enum`` lists
-depend on the effective configuration (a custom ``advanced_config`` can add e.g.
-a ``streaming_service`` or an ``edition``), so a configuration-aware schema is the
-frozen base with its enums overlaid from ``properties(options)``.
+— is generated offline and frozen in :data:`guessit.schema_generated.GUESSIT_SCHEMA`.
+A custom ``advanced_config`` can add values (a ``streaming_service``, an ``edition``) and
+patterns, so a configuration-aware schema is the frozen base with its enums overlaid from
+``properties(options)``, and a list accepted wherever the patterns can give one.
 
 :func:`build_json_schema` converts such a mapping into a draft-07 JSON Schema and
 is the single source used both here and by ``scripts/gen_schema.py``.
@@ -15,7 +14,10 @@ is the single source used both here and by ``scripts/gen_schema.py``.
 from __future__ import annotations
 
 from copy import deepcopy
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from collections.abc import Collection
 
 
 def enum_values(values: Any) -> set[Any]:
@@ -35,14 +37,20 @@ def enum_values(values: Any) -> set[Any]:
     return flattened
 
 
-def overlay_config_enums(base: dict[str, Any], properties: dict[str, Any]) -> dict[str, Any]:
+def overlay_config_enums(
+    base: dict[str, Any], properties: dict[str, Any], pattern_names: Collection[str] = ()
+) -> dict[str, Any]:
     """Overlay the enums from ``properties()`` onto the frozen structural base.
 
     ``base`` is :data:`GUESSIT_SCHEMA` (type + cardinality per property, plus the
     default enums). ``properties`` is the output of ``api.properties(options)`` for
     the effective configuration. The result keeps the base structure and, for every
     closed-vocabulary property, unions its enum with the configured values — so a
-    custom vocabulary shows up without ever dropping a known default value.
+    custom vocabulary shows up without ever dropping a known default value. A property
+    with a free value among its values (``None``) has no enum.
+
+    ``pattern_names`` are the properties that a string or a regex pattern gives: any of them
+    accepts a list, as such a pattern can match several times.
 
     A property present in ``properties`` but absent from the base (introduced by a
     custom configuration or ``rules_builder``) is added with an inferred type and accepts
@@ -51,10 +59,15 @@ def overlay_config_enums(base: dict[str, Any], properties: dict[str, Any]) -> di
     schema = deepcopy(base)
 
     for name, spec in schema.items():
+        if name in pattern_names:
+            spec["array"] = True
         if "enum" not in spec:
             continue
-        merged = set(spec["enum"]) | enum_values(properties.get(name))
-        spec["enum"] = sorted(merged, key=str)
+        values = properties.get(name) or []
+        if None in values:
+            del spec["enum"]
+        else:
+            spec["enum"] = sorted(set(spec["enum"]) | enum_values(values), key=str)
 
     for name, values in properties.items():
         if name in schema:
@@ -66,11 +79,16 @@ def overlay_config_enums(base: dict[str, Any], properties: dict[str, Any]) -> di
             "array": True,
             "scalar": True,
         }
-        if members:
+        if members and None not in values:
             entry["enum"] = sorted(members, key=str)
         schema[name] = entry
 
     return dict(sorted(schema.items(), key=lambda item: str(item[0])))
+
+
+def enforce_lists(schema: dict[str, Any]) -> dict[str, Any]:
+    """The same schema, for guesses whose values are all lists."""
+    return {name: {**spec, "array": True, "scalar": False} for name, spec in schema.items()}
 
 
 def build_json_schema(schema: dict[str, dict[str, Any]]) -> dict[str, Any]:

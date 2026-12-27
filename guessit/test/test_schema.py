@@ -346,7 +346,7 @@ def test_schema_accessor_is_configuration_aware() -> None:
     json_enum = api.json_schema(options)["properties"]["streaming_service"]["oneOf"][0]["enum"]
     assert "MyOwnTV" in json_enum
 
-    # Type and cardinality are configuration invariants.
+    # Only the values change.
     assert api.schema(options)["streaming_service"]["array"] == GUESSIT_SCHEMA["streaming_service"]["array"]
     assert "MyOwnTV" not in GUESSIT_SCHEMA["streaming_service"]["enum"]  # the constant stays untouched
 
@@ -391,3 +391,55 @@ def test_output_schema_json_is_not_stale() -> None:
     with open(OUTPUT_SCHEMA_JSON, encoding="utf-8") as stream:
         committed = json.load(stream)
     assert committed == expected
+
+
+def _edition(**entries: Any) -> dict[str, Any]:
+    return {"advanced_config": {"edition": {"edition": entries}}}
+
+
+STUDIO = _edition(Foo={"string": "FOO", "name": "studio"}, _x={"regex": r"STU\d", "name": "studio"})
+FREE_EDITION = _edition(_x={"regex": r"EDI\d", "name": "edition"})
+TWO_FILM_TITLES = _edition(Foo={"string": "FOO", "name": "film_title"}, Bar={"string": "BARR", "name": "film_title"})
+
+
+@pytest.mark.parametrize(
+    ("name", "options", "expected"),
+    [
+        ("Movie.2010.STU5.x264.mkv", STUDIO, {"studio": "STU5"}),
+        ("Movie.2010.FOO.x264.mkv", STUDIO, {"studio": "Foo"}),
+        ("Movie.2010.EDI5.x264.mkv", FREE_EDITION, {"edition": "EDI5"}),
+        ("Movie.2010.FOO.x264.BARR.mkv", TWO_FILM_TITLES, {"film_title": ["Foo", "Bar"]}),
+        ("Movie.2010.FOO.x264.mkv", TWO_FILM_TITLES, {"film_title": "Foo"}),
+        ("Movie.2010.PROPER.mkv", {"enforce_list": True}, {"type": ["movie"], "proper_count": [1]}),
+        ("Show.2010-01-02.French.mkv", {"enforce_list": True}, {"date": [datetime.date(2010, 1, 2)]}),
+        ("Movie.2010.STU5.x264.mkv", {**STUDIO, "enforce_list": True}, {"studio": ["STU5"]}),
+        ("Movie.2010.FRENCH.ENGLISH.mkv", {"enforce_list": True, "single_value": True}, {"year": [2010]}),
+    ],
+)
+def test_guess_validates_against_the_schema_of_its_options(name: str, options: Any, expected: Any) -> None:
+    guess = api.guessit(name, options)
+
+    assert {key: guess[key] for key in expected} == expected
+    fastjsonschema.validate(api.json_schema(options), _as_json(guess))
+
+
+def test_a_free_value_only_opens_its_own_property() -> None:
+    default = api.schema()
+
+    assert {name for name, spec in api.schema(FREE_EDITION).items() if spec != default[name]} == {"edition"}
+    assert "enum" not in api.schema(STUDIO)["studio"]
+    assert api.schema(_edition(Foo={"string": "FOO", "name": "studio"}))["studio"]["enum"] == ["Foo"]
+
+
+def test_a_pattern_opens_only_the_cardinality_of_its_property() -> None:
+    default = api.schema()
+
+    assert {name for name, spec in api.schema(TWO_FILM_TITLES).items() if spec != default[name]} == {"film_title"}
+
+
+def test_enforce_list_refuses_a_single_value() -> None:
+    schema = api.json_schema({"enforce_list": True})
+
+    with pytest.raises(fastjsonschema.JsonSchemaValueException):
+        fastjsonschema.validate(schema, {"type": "movie"})
+    assert api.schema() == GUESSIT_SCHEMA
