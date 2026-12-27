@@ -211,6 +211,21 @@ def _check_property_names(options: dict[str, Any], rebulk: Rebulk) -> None:
             raise ConfigurationException(f"Option {option} names an unknown property: {name!r}")
 
 
+def _build_rules(rules_builder: Callable[..., Rebulk], advanced_config: dict[str, Any]) -> Rebulk:
+    """Build the rules, an error being a mistake of the configuration unless ``advanced_config`` is the default one."""
+    given = deepcopy(advanced_config)
+    try:
+        return rules_builder(advanced_config)
+    except (ConfigurationException, Warning):
+        raise
+    except Exception as err:
+        if given == load_config({"no_user_config": True})["advanced_config"]:
+            raise
+        raise ConfigurationException(
+            f"Option advanced_config has a value the rules cannot be built from: {type(err).__name__}: {err}"
+        ) from err
+
+
 class _Configured(NamedTuple):
     """What a call runs with: the rule set and the effective options built for its options."""
 
@@ -374,7 +389,7 @@ class GuessItApi:
                 rebulk, built_for = self.rebulk, self.advanced_config
                 if force or builder_changed or not rebulk or not built_for or built_for != advanced_config:
                     built_for = deepcopy(advanced_config)
-                    rebulk = effective_builder(advanced_config)
+                    rebulk = _build_rules(effective_builder, advanced_config)
                 _check_property_names(effective_options, rebulk)
                 configured = _Configured(config, built_for, rebulk, effective_options)
 

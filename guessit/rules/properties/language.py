@@ -13,11 +13,12 @@ import babelfish
 from rebulk import Rebulk, RemoveMatch, RenameMatch, Rule
 from rebulk.remodule import re
 
+from ...options import ConfigurationException
 from ..common import seps
 from ..common.pattern import is_disabled
 from ..common.priorities import LATE_VALIDATION, MAIN
 from ..common.validators import has_value, seps_surround
-from ..common.words import iter_words
+from ..common.words import iter_synonyms, iter_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -118,13 +119,14 @@ class GuessitConverter(babelfish.LanguageReverseConverter):  # type: ignore[misc
 
     def __init__(self, synonyms: dict[str, Any]) -> None:
         self.guessit_exceptions: dict[str, Any] = {}
-        for code, synlist in synonyms.items():
-            if "_" in code:
-                (alpha3, country) = code.split("_")
-            else:
-                (alpha3, country) = (code, None)
-            for syn in synlist:
-                self.guessit_exceptions[syn.lower()] = (alpha3, country, None)
+        for code, words in iter_synonyms("language", synonyms):
+            alpha3, _, country = code.partition("_")
+            try:
+                babelfish.Language(alpha3, country or None)
+            except ValueError as err:
+                raise ConfigurationException(f"Configuration of language synonyms has an invalid code: {err}") from err
+            for word in words:
+                self.guessit_exceptions[word.lower()] = (alpha3, country or None, None)
 
     @property
     def codes(self) -> Any:
