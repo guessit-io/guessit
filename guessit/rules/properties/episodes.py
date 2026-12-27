@@ -33,7 +33,7 @@ from ..common.priorities import (
     VALIDATION,
     WEAK_EPISODE_REMOVAL,
 )
-from ..common.validators import and_, int_coercable, seps_surround
+from ..common.validators import and_, int_coercable, seps_before, seps_surround
 from .title import TitleFromPosition
 
 if TYPE_CHECKING:
@@ -185,6 +185,22 @@ def episodes(
 
         return is_consecutive("episode") and is_consecutive("season")
 
+    cd_re = re.compile(build_or_pattern(config["cd_words"]) + r"(?![^\W\d_])", re.IGNORECASE)
+
+    def seps_surround_or_cd(match: Match) -> bool:
+        """
+        Validate a match surrounded by separators, a disc number may be stuck to its end: "S01E02CD1".
+
+        Three digits before an "x" are a size: "1280x720CD1".
+        """
+        if seps_surround(match):
+            return True
+        return bool(
+            seps_before(match)
+            and cd_re.match(match.input_string or "", match.end)
+            and not re.match(r"\d{3}", match.raw or "")
+        )
+
     def ends_with_three_digits(match: Match) -> bool:
         """Validate a list of episodes whose last number has three digits, unless one more number follows it."""
         if re.match(r"-\d+(?![^\W_])", (match.input_string or "")[match.end :]):
@@ -289,7 +305,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
         build_or_pattern(season_markers, name="seasonMarker")
@@ -309,7 +325,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
         # A separator before the marker requires one after it too: "1x03" and "1 x 03" are episodes,
@@ -320,7 +336,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
         r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
@@ -333,7 +349,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(build_or_pattern(season_markers, name="seasonMarker") + r"(?P<season>\d+)").regex(
         build_or_pattern(season_extras_words, name="other"),
@@ -552,16 +568,20 @@ def episodes(
     ).repeater("*")
 
     # e112, e113, 1e18, 3e19
-    rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
-        r"(?P<season>\d{1,2})?(?P<episodeMarker>e)(?P<episode>\d{1,4})"
-    ).regex(r"v(?P<version>\d+)").repeater("?").regex(
+    rebulk.chain(
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
+        disabled=lambda context: is_disabled(context, "episode"),
+    ).defaults(validator=None).regex(r"(?P<season>\d{1,2})?(?P<episodeMarker>e)(?P<episode>\d{1,4})").regex(
+        r"v(?P<version>\d+)"
+    ).repeater("?").regex(
         r"(?P<episodeSeparator>e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 
     # ep 112, ep113, ep112, ep113
-    rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
-        r"ep-?(?P<episode>\d{1,4})"
-    ).regex(r"v(?P<version>\d+)").repeater("?").regex(
+    rebulk.chain(
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
+        disabled=lambda context: is_disabled(context, "episode"),
+    ).defaults(validator=None).regex(r"ep-?(?P<episode>\d{1,4})").regex(r"v(?P<version>\d+)").repeater("?").regex(
         r"(?P<episodeSeparator>ep|e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 

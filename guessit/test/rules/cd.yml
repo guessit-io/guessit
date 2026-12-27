@@ -125,3 +125,66 @@
 ? Movie.2010.2.CD.7.1.4.x264.avi
 : cd_count: 2
   alternative_title: !!null
+
+# A disc number stuck to a season or an episode.
+? Movie.S01E02CD1.avi
+? Movie.S01E02CD-1.avi
+? Movie.1x02CD1.avi
+? s01e02cd1/Movie.S01E02CD1.avi
+: title: Movie
+  season: 1
+  episode: 2
+  cd: 1
+  cd_count: null
+  type: episode
+
+? Movie.S01E02CD1of2.avi
+: title: Movie
+  season: 1
+  episode: 2
+  cd: 1
+  cd_count: 2
+
+? Movie.S01E02v2CD1.avi
+: title: Movie
+  episode: 2
+  version: 2
+  cd: 1
+
+? Movie.S01E02-E03CD1.avi
+: title: Movie
+  season: 1
+  episode: [2, 3]
+  cd: 1
+
+? Movie.S01CD2.avi
+: title: Movie
+  season: 1
+  episode: null
+  cd: 2
+
+? Movie.E02CD1.avi
+? Movie.Ep02CD1.avi
+: title: Movie
+  episode: 2
+  cd: 1
+
+# Without a number, CD gives nothing.
+? Movie.1x02CD.avi
+? Movie.S01E02CD.avi
+: title: Movie
+  season: 1
+  episode: 2
+  cd: null
+  cd_count: null
+
+# The digit before CD belongs to neither a season nor an episode.
+? Movie.XviD2CD1.avi
+? Movie.AC3CD1.avi
+? Movie.102CD1.avi
+? Movie.2010CD1.avi
+? Movie.1280x720CD1.avi
+: season: null
+  episode: null
+  cd: null
+  cd_count: null
