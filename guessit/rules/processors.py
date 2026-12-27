@@ -23,7 +23,7 @@ from .common.priorities import BEFORE_CONFLICT_SOLVER, CONFLICT_SOLVER, POST_PRO
 from .common.words import preferred_casing
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Iterable
 
     from rebulk.match import Match, Matches
 
@@ -136,33 +136,31 @@ class EquivalentHoles(Rule):
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         new_matches: list[Match] = []
+        same_texts = {name: self._by_text(matches.named(name)) for name in matches.names}  # type: ignore[arg-type]
 
         for filepath in marker_sorted(matches.markers.named("path"), matches):
             holes = matches.holes(start=filepath.start, end=filepath.end, formatter=cleanup)
-            for name in matches.names:
+            for name, by_text in same_texts.items():
                 for hole in list(holes):
-                    for current_match in matches.named(name):  # type: ignore[arg-type]
-                        if isinstance(current_match.value, str) and hole.value.lower() == current_match.value.lower():
-                            if "equivalent-ignore" in current_match.tags:
-                                continue
-                            # A release group keeps the casing of the actual match (typically the
-                            # scene tag at the end of the filename); a parent folder with a different
-                            # casing must not override it (upstream #776). preferred_casing favours
-                            # lower-case over upper-case, which is right for titles but wrong here.
-                            new_value = (
-                                current_match.value
-                                if name == "release_group"
-                                else preferred_casing(hole.value, current_match.value)
-                            )
-                            if hole.value != new_value:
-                                hole.value = new_value
-                            if current_match.value != new_value:
-                                current_match.value = new_value
-                            hole.name = name
-                            hole.tags = ["equivalent"]
-                            new_matches.append(hole)
-                            if hole in holes:
-                                holes.remove(hole)
+                    for current_match in by_text.get(hole.value.lower(), ()):
+                        # A release group keeps the casing of the actual match (typically the
+                        # scene tag at the end of the filename); a parent folder with a different
+                        # casing must not override it (upstream #776). preferred_casing favours
+                        # lower-case over upper-case, which is right for titles but wrong here.
+                        new_value = (
+                            current_match.value
+                            if name == "release_group"
+                            else preferred_casing(hole.value, current_match.value)
+                        )
+                        if hole.value != new_value:
+                            hole.value = new_value
+                        if current_match.value != new_value:
+                            current_match.value = new_value
+                        hole.name = name
+                        hole.tags = ["equivalent"]
+                        new_matches.append(hole)
+                        if hole in holes:
+                            holes.remove(hole)
 
         for new_match in new_matches:
             if new_match.name != "release_group":
@@ -178,6 +176,15 @@ class EquivalentHoles(Rule):
                 )
 
         return new_matches
+
+    @staticmethod
+    def _by_text(candidates: Iterable[Match]) -> dict[str, list[Match]]:
+        """The matches that a hole can repeat, by the text of their value whatever its casing."""
+        by_text: dict[str, list[Match]] = {}
+        for candidate in candidates:
+            if isinstance(candidate.value, str) and "equivalent-ignore" not in candidate.tags:
+                by_text.setdefault(candidate.value.lower(), []).append(candidate)
+        return by_text
 
     @staticmethod
     def _share_preferred_value(same_texts: list[Match]) -> None:
