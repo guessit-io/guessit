@@ -398,6 +398,7 @@ def _edition(**entries: Any) -> dict[str, Any]:
 
 
 STUDIO = _edition(Foo={"string": "FOO", "name": "studio"}, _x={"regex": r"STU\d", "name": "studio"})
+RANK = _edition(Five={"string": "FIVE", "name": "rank", "value": 5}, _x={"regex": r"RANK\d", "name": "rank"})
 FREE_EDITION = _edition(_x={"regex": r"EDI\d", "name": "edition"})
 TWO_FILM_TITLES = _edition(Foo={"string": "FOO", "name": "film_title"}, Bar={"string": "BARR", "name": "film_title"})
 
@@ -410,6 +411,27 @@ TWO_FILM_TITLES = _edition(Foo={"string": "FOO", "name": "film_title"}, Bar={"st
         ("Movie.2010.EDI5.x264.mkv", FREE_EDITION, {"edition": "EDI5"}),
         ("Movie.2010.FOO.x264.BARR.mkv", TWO_FILM_TITLES, {"film_title": ["Foo", "Bar"]}),
         ("Movie.2010.FOO.x264.mkv", TWO_FILM_TITLES, {"film_title": "Foo"}),
+        ("Movie.2010.foo.x264.mkv", _edition(_x={"string": "FOO"}), {"edition": "foo"}),
+        (
+            "Movie.2010.ZED.5.BA.x264.mkv",
+            _edition(
+                _x={
+                    "regex": r"ZED-(?P<edition>\d)-(?P<other>BA)",
+                    "children": True,
+                    "private_parent": True,
+                    "value": {"other": "B"},
+                }
+            ),
+            {"edition": "5", "other": "B"},
+        ),
+        ("Movie.2010.ZED.5.x264.mkv", _edition(_x={"regex": r"ZED-(\d)", "children": True}), {"edition": "5"}),
+        (
+            "Movie.2010.SRC5.x264.mkv",
+            {"advanced_config": {"source": {"source": {"_x": {"regex": r"SRC\d", "rip_suffix": "optional"}}}}},
+            {"source": "SRC5"},
+        ),
+        ("Movie.2010.RANK5.x264.mkv", RANK, {"rank": "RANK5"}),
+        ("Movie.2010.FIVE.x264.mkv", RANK, {"rank": 5}),
         ("Movie.2010.PROPER.mkv", {"enforce_list": True}, {"type": ["movie"], "proper_count": [1]}),
         ("Show.2010-01-02.French.mkv", {"enforce_list": True}, {"date": [datetime.date(2010, 1, 2)]}),
         ("Movie.2010.STU5.x264.mkv", {**STUDIO, "enforce_list": True}, {"studio": ["STU5"]}),
@@ -443,3 +465,20 @@ def test_enforce_list_refuses_a_single_value() -> None:
     with pytest.raises(fastjsonschema.JsonSchemaValueException):
         fastjsonschema.validate(schema, {"type": "movie"})
     assert api.schema() == GUESSIT_SCHEMA
+
+
+@pytest.mark.parametrize(
+    ("entry", "opened"),
+    [
+        ({"regex": r"(?P<studio>ZED\d)", "children": True, "private_parent": True}, {"studio"}),
+        ({"regex": r"ZED(?P<source>\d)"}, {"edition"}),
+        ({"regex": r"ZED(?P<source>\d)", "every": True}, {"edition", "source"}),
+        ({"regex": r"ZED(?P<source>\d)", "every": True, "private_names": ["source"]}, {"edition"}),
+        ({"regex": r"ZED(?P<source>\d)", "every": True, "private_children": True}, {"edition"}),
+        ({"regex": r"ZED\d", "private": True}, set()),
+    ],
+)
+def test_a_pattern_opens_only_the_properties_it_gives(entry: dict[str, Any], opened: set[str]) -> None:
+    default = api.schema()
+
+    assert {name for name, spec in api.schema(_edition(_x=entry)).items() if spec != default.get(name)} == opened

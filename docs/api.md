@@ -196,6 +196,7 @@ True
 hold the default values plus those of the effective configuration, so a custom
 `advanced_config` value shows up in the returned schema. A property to which your
 configuration adds a pattern without a fixed value has no enum, as it can take any value.
+The type of a property never changes, so a pattern must give values of that type.
 A property accepts one value or a list of values (`array` and `scalar` are both true),
 unless guessit only ever gives a single value for it, as for `type` or `date`. With the
 `enforce_list` option, every property accepts a list only. The schema does not describe

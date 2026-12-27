@@ -13,11 +13,17 @@ is the single source used both here and by ``scripts/gen_schema.py``.
 
 from __future__ import annotations
 
+from collections import defaultdict
 from copy import deepcopy
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Any
 
+from rebulk.pattern import RePattern, StringPattern
+
 if TYPE_CHECKING:
-    from collections.abc import Collection
+    from collections.abc import Collection, Iterable, Mapping
+
+    from rebulk.pattern import Pattern
 
 
 def enum_values(values: Any) -> set[Any]:
@@ -37,8 +43,42 @@ def enum_values(values: Any) -> set[Any]:
     return flattened
 
 
+def _type_name(value: Any) -> str:
+    if isinstance(value, bool):
+        return "boolean"
+    return "number" if isinstance(value, int | float) else "string"
+
+
+def given_values(patterns: Iterable[Pattern]) -> dict[str, list[Any]]:
+    """The properties that string and regex patterns give, with their values, ``None`` being a free one."""
+    given: defaultdict[str, list[Any]] = defaultdict(list)
+    for pattern in patterns:
+        if not isinstance(pattern, StringPattern | RePattern):
+            continue
+        if pattern.properties:
+            for name, values in pattern.properties.items():
+                given[name].extend(values)
+            continue
+        hidden = {None, *pattern.private_names, *pattern.ignore_names}
+        gives_children = (pattern.children or pattern.every) and not pattern.private_children
+        if (not pattern.children or pattern.every) and not pattern.private_parent and pattern.name not in hidden:
+            given[str(pattern.name)].append(_fixed_value(pattern, pattern.name, "__parent__"))
+        if gives_children and isinstance(pattern, RePattern):
+            for regex in pattern.patterns:
+                names = {*regex.groupindex, *([pattern.name] if regex.groups > len(regex.groupindex) else [])}
+                for child in names - hidden:
+                    given[str(child)].append(_fixed_value(pattern, child, "__children__"))
+    return dict(given)
+
+
+def _fixed_value(pattern: Pattern, name: str | None, kind: str) -> Any:
+    return next((pattern.values[key] for key in (name, kind, None) if pattern.values.get(key) is not None), None)
+
+
 def overlay_config_enums(
-    base: dict[str, Any], properties: dict[str, Any], pattern_names: Collection[str] = ()
+    base: dict[str, Any],
+    properties: dict[str, Any],
+    pattern_values: Mapping[str, Collection[Any]] = MappingProxyType({}),
 ) -> dict[str, Any]:
     """Overlay the enums from ``properties()`` onto the frozen structural base.
 
@@ -46,11 +86,11 @@ def overlay_config_enums(
     default enums). ``properties`` is the output of ``api.properties(options)`` for
     the effective configuration. The result keeps the base structure and, for every
     closed-vocabulary property, unions its enum with the configured values — so a
-    custom vocabulary shows up without ever dropping a known default value. A property
-    with a free value among its values (``None``) has no enum.
+    custom vocabulary shows up without ever dropping a known default value.
 
-    ``pattern_names`` are the properties that a string or a regex pattern gives: any of them
-    accepts a list, as such a pattern can match several times.
+    ``pattern_values`` is what the string and regex patterns give, as :func:`given_values`
+    returns it. Such a pattern can match several times, so its properties accept a list. A
+    property with a free value has no enum.
 
     A property present in ``properties`` but absent from the base (introduced by a
     custom configuration or ``rules_builder``) is added with an inferred type and accepts
@@ -59,27 +99,28 @@ def overlay_config_enums(
     schema = deepcopy(base)
 
     for name, spec in schema.items():
-        if name in pattern_names:
+        given = pattern_values.get(name) or ()
+        if given:
             spec["array"] = True
         if "enum" not in spec:
             continue
-        values = properties.get(name) or []
-        if None in values:
+        if None in given:
             del spec["enum"]
         else:
-            spec["enum"] = sorted(set(spec["enum"]) | enum_values(values), key=str)
+            spec["enum"] = sorted(set(spec["enum"]) | enum_values(properties.get(name)), key=str)
 
     for name, values in properties.items():
         if name in schema:
             continue
+        free = None in values or None in (pattern_values.get(name) or ())
         members = enum_values(values)
-        numeric = bool(members) and all(isinstance(item, int) and not isinstance(item, bool) for item in members)
+        types = {_type_name(item) for item in members} | ({"string"} if free or not members else set())
         entry: dict[str, Any] = {
-            "type": ["number"] if numeric else ["string"],
+            "type": sorted(types),
             "array": True,
             "scalar": True,
         }
-        if members and None not in values:
+        if not free:
             entry["enum"] = sorted(members, key=str)
         schema[name] = entry
 
