@@ -193,8 +193,9 @@ def episodes(
         """
         Validate a match surrounded by separators, a disc number may be stuck to its end: "S01E02CD1".
 
-        A last number that follows another one counts the discs, "S01E02.3CD", unless both make a range and the disc
-        has its number: "S01E02-03CD1". So does the number behind a word that follows its own one: "1.Sezon.3CD".
+        A last number that follows another one counts the discs, "S01E02.3CD", unless a range or a list word alone
+        joins them and the disc has its number: "S01E02-03CD1", "S01E02&03CD1". So does the number behind a word that
+        follows its own one, "1.Sezon.3CD", but not "Sezon.1.Bolum.2CD1", where that one has its own word before it.
         The match must not be a size nor a ratio: "1280x720CD1", "16x9CD1".
         """
         if seps_surround(match):
@@ -205,15 +206,19 @@ def episodes(
         raw = match.raw or ""
         if raw[0].isdigit() and not re.match(r"\d{1,2}\D+\d{2}", raw):
             return False
-        if number_first_word_re.match(raw) and number_before_re.search((match.input_string or "")[: match.start]):
+        number_before = number_first_word_re.match(raw) and number_before_re.search(
+            (match.input_string or "")[: match.start]
+        )
+        if number_before and not number_before["word"]:
             return False
         numbers = [child for child in match.children if child.name in ("season", "episode", "version", "count")]
         if len(numbers) < 2:
             return True
         gap = (match.input_string or "")[numbers[-2].end : numbers[-1].start].lower()
-        if gap.strip(seps) and gap.strip(seps) not in strong_discrete_separators + range_separators:
+        joining_words = strong_discrete_separators + range_separators
+        if gap.strip(seps) and gap.strip(seps) not in joining_words:
             return True
-        return gap in range_separators and bool(disc_number_re.match(match.input_string or "", disc.end()))
+        return gap in joining_words and bool(disc_number_re.match(match.input_string or "", disc.end()))
 
     def ends_with_three_digits(match: Match) -> bool:
         """Validate a list of episodes whose last number has three digits, unless one more number follows it."""
@@ -274,7 +279,14 @@ def episodes(
     number_first_word_re = re.compile(
         build_or_pattern(season_words_numfirst + episode_words_numfirst) + r"(?![^\W\d_])", re.IGNORECASE
     )
-    number_before_re = re.compile(r"(?<!\d)\d{1,2}" + ordinal_suffix + r"[\W_]*$", re.IGNORECASE)
+    number_before_re = re.compile(
+        r"(?:(?<![^\W\d_])(?P<word>"
+        + build_or_pattern(season_words + episode_words)
+        + r")[\W_]*)?(?<!\d)\d{1,2}"
+        + ordinal_suffix
+        + r"[\W_]*$",
+        re.IGNORECASE,
+    )
     season_ep_marker_pattern = build_or_pattern(season_ep_markers, name="episodeMarker")
     season_ep_marker_re = re.compile(build_or_pattern(season_ep_markers), re.IGNORECASE)
     optional_version = r"(?:v(?P<version>\d+))?"

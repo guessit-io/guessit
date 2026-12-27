@@ -157,6 +157,8 @@
 ? Movie.S01E02-E03CD1.avi
 ? Movie.S01E02-03CD1.avi
 ? Movie.1x02-03CD1.avi
+? Movie.S01E02&03CD1.avi
+? Movie.S01E02+03CD1.avi
 ? Movie.S01E02-03CD-1.avi
 : title: Movie
   season: 1
@@ -286,4 +288,11 @@
 ? Show.Sezon.3CD1.avi
 : title: Show
   season: 3
+  cd: 1
+
+? Show.Sezon.1.Bolum.2CD1.avi
+? Show.Sezon 1 Bölüm 2CD1.avi
+: title: Show
+  season: 1
+  episode: 2
   cd: 1
