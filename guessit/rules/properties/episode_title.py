@@ -9,18 +9,19 @@ from collections import defaultdict
 from typing import TYPE_CHECKING, Any
 
 from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
+from rebulk.match import Match
 from rebulk.remodule import re
 
 from ..common import seps, title_seps
 from ..common.formatters import cleanup
 from ..common.pattern import is_disabled
-from ..common.priorities import LATE_VALIDATION, MAIN, POST_PROCESSING, VALIDATION
+from ..common.priorities import LATE_VALIDATION, MAIN, POST_PROCESSING, TITLE_FALLBACK, VALIDATION
 from ..common.validators import has_value, or_
-from ..properties.title import TitleBaseRule, TitleFromPosition
+from ..properties.title import BracketedTitle, TitleBaseRule, TitleFromPosition
 from ..properties.type import TypeProcessor
 
 if TYPE_CHECKING:
-    from rebulk.match import Match, Matches
+    from rebulk.match import Matches
 
 
 def _parent_title_hole(matches: Matches, start: int, end: int) -> Match | None:
@@ -75,6 +76,7 @@ def episode_title(config: dict[str, Any]) -> Rebulk:
         RemoveConflictsWithEpisodeTitle(previous_names),
         ReclaimCameraEpisodeTitle,
         EpisodeTitleFromPosition(previous_names),
+        EpisodeTitleInTitleBrackets(previous_names),
         AlternativeTitleReplace(previous_names),
         TitleToEpisodeTitle,
         Filepart3EpisodeTitle,
@@ -244,18 +246,20 @@ class EpisodeTitleFromPosition(TitleBaseRule):
         self.previous_names = previous_names
 
     def hole_filter(self, hole: Match, matches: Matches) -> bool:
-        episode = matches.previous(hole, lambda previous: previous.named(*self.previous_names), 0)
+        return bool(matches.named("crc32")) or self.follows_previous_name(hole, matches)
 
-        crc32 = matches.named("crc32")
-
-        if episode or crc32:
+    def follows_previous_name(self, hole: Match, matches: Matches) -> bool:
+        """Whether the hole comes right behind an episode, a season, a date or a title."""
+        if matches.previous(hole, lambda previous: previous.named(*self.previous_names), 0):
             return True
 
         # A release tag (REPACK -> Proper, INTERNAL, ...) can sit between the episode marker and
         # the episode title (upstream #775: "...S00E01.REPACK.Episode.Title..."). Such a tag is the
-        # hole's immediate predecessor, so the adjacency check above misses the marker; look past it.
+        # hole's immediate predecessor, so the adjacency check above misses the marker; look past it,
+        # and past a disc number.
+        separated = any(char in seps for char in (hole.input_string or "")[max(hole.start - 1, 0) : hole.start + 1])
         for previous in reversed(matches.range(0, hole.start, lambda m: not m.private and has_value(m))):
-            if previous.name in ("other", "proper_count"):
+            if previous.name in ("other", "proper_count") or (previous.name in ("cd", "cd_count") and separated):
                 continue
             return previous.named(*self.previous_names)
         return False
@@ -275,6 +279,46 @@ class EpisodeTitleFromPosition(TitleBaseRule):
         if matches.named("episode_title"):
             return None
         return super().when(matches, context)
+
+
+class EpisodeTitleInTitleBrackets(EpisodeTitleFromPosition):
+    """
+    Find the episode title in the brackets where :class:`BracketedTitle` found the title:
+    ``[Title S01E05 Episode Name 1080p]``.
+    """
+
+    priority = TITLE_FALLBACK
+    dependency = BracketedTitle  # type: ignore[assignment]
+
+    def hole_filter(self, hole: Match, matches: Matches) -> bool:
+        return self.follows_previous_name(hole, matches)
+
+    def holes_process(self, holes: list[Match], matches: Matches) -> list[Match]:
+        """Crop the groups inside a text, not the brackets of the title around it."""
+        return [
+            cropped
+            for hole in holes
+            for cropped in hole.crop(
+                matches.markers.range(
+                    hole.start,
+                    hole.end,
+                    lambda m: m.name == "group" and not (m.start <= hole.start and hole.end <= m.end),  # noqa: B023
+                )
+            )
+        ]
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        if matches.named("episode_title"):
+            return None
+        title = matches.named("title", lambda m: "anime" in m.tags, 0)
+        if not title:
+            return None
+        group = matches.markers.at_match(title, lambda m: m.name == "group", 0)
+        if not group:
+            return None
+        return self.check_titles_in_filepart(
+            Match(title.end, group.end - 1, input_string=title.input_string), matches, context
+        )
 
 
 class AlternativeTitleReplace(Rule):

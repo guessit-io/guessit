@@ -33,7 +33,7 @@ from ..common.priorities import (
     VALIDATION,
     WEAK_EPISODE_REMOVAL,
 )
-from ..common.validators import and_, int_coercable, seps_surround
+from ..common.validators import and_, int_coercable, seps_before, seps_surround
 from .title import TitleFromPosition
 
 if TYPE_CHECKING:
@@ -185,6 +185,49 @@ def episodes(
 
         return is_consecutive("episode") and is_consecutive("season")
 
+    cd_re = re.compile(build_or_pattern(config["cd_words"]) + r"(?![^\W\d_])", re.IGNORECASE)
+
+    disc_number_re = re.compile(r"-?\d{1,2}(?!\d|\.[01](?!\d))")
+
+    def has_own_number(before: str) -> bool:
+        """
+        Whether the text before a season or an episode word ends with the number of that word.
+
+        "1.Sezon.2." does, while the number of "Sezon.1." belongs to the word before it.
+        """
+        number = number_before_re.search(before)
+        while number and number["word"]:
+            number = number_before_re.search(before[: number.start("word")])
+        return number is not None
+
+    def seps_surround_or_cd(match: Match) -> bool:
+        """
+        Validate a match surrounded by separators, a disc number may be stuck to its end: "S01E02CD1".
+
+        A last number that follows another one counts the discs, "S01E02.3CD", unless a range or a list word alone
+        joins them and the disc has its number: "S01E02-03CD1", "S01E02&03CD1". So does the number behind a word that
+        follows its own one, "1.Sezon.3CD", but not "Sezon.1.Bolum.2CD1", where that one has its own word before it.
+        The match must not be a size nor a ratio: "1280x720CD1", "16x9CD1".
+        """
+        if seps_surround(match):
+            return True
+        disc = cd_re.match(match.input_string or "", match.end)
+        if not disc or not seps_before(match):
+            return False
+        raw = match.raw or ""
+        if raw[0].isdigit() and not re.match(r"\d{1,2}\D+\d{2}", raw):
+            return False
+        if number_first_word_re.match(raw) and has_own_number((match.input_string or "")[: match.start]):
+            return False
+        numbers = [child for child in match.children if child.name in ("season", "episode", "version", "count")]
+        if len(numbers) < 2:
+            return True
+        gap = (match.input_string or "")[numbers[-2].end : numbers[-1].start].lower()
+        joining_words = strong_discrete_separators + range_separators
+        if gap.strip(seps) and gap.strip(seps) not in joining_words:
+            return True
+        return gap in joining_words and bool(disc_number_re.match(match.input_string or "", disc.end()))
+
     def ends_with_three_digits(match: Match) -> bool:
         """Validate a list of episodes whose last number has three digits, unless one more number follows it."""
         if re.match(r"-\d+(?![^\W_])", (match.input_string or "")[match.end :]):
@@ -241,6 +284,17 @@ def episodes(
     min_year: int = year_config["min"]
     max_year: int = year_config["max"]
 
+    number_first_word_re = re.compile(
+        build_or_pattern(season_words_numfirst + episode_words_numfirst) + r"(?![^\W\d_])", re.IGNORECASE
+    )
+    number_before_re = re.compile(
+        r"(?:(?<![^\W\d_])(?P<word>"
+        + build_or_pattern(season_words + episode_words)
+        + r")[\W_]*)?(?<!\d)\d{1,2}"
+        + ordinal_suffix
+        + r"[\W_]*$",
+        re.IGNORECASE,
+    )
     season_ep_marker_pattern = build_or_pattern(season_ep_markers, name="episodeMarker")
     season_ep_marker_re = re.compile(build_or_pattern(season_ep_markers), re.IGNORECASE)
     optional_version = r"(?:v(?P<version>\d+))?"
@@ -289,7 +343,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
         build_or_pattern(season_markers, name="seasonMarker")
@@ -309,7 +363,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
         # A separator before the marker requires one after it too: "1x03" and "1 x 03" are episodes,
@@ -320,7 +374,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(
         r"(?P<season>\d+)" + asymmetric_season_ep_marker + r"@?" + season_ep_marker_pattern + r"@?(?P<episode>\d+)"
@@ -333,7 +387,7 @@ def episodes(
     rebulk.chain(
         tags=["SxxExx"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         disabled=is_season_episode_disabled,
     ).defaults(tags=["SxxExx"]).regex(build_or_pattern(season_markers, name="seasonMarker") + r"(?P<season>\d+)").regex(
         build_or_pattern(season_extras_words, name="other"),
@@ -371,7 +425,7 @@ def episodes(
     rebulk.defaults(
         private_names=["episodeSeparator", "seasonSeparator", "episodeMarker", "seasonMarker"],
         validate_all=True,
-        validator={"__parent__": and_(seps_surround, ordering_validator)},
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
         children=True,
         private_parent=True,
         conflict_solver=season_episode_conflict_solver,
@@ -382,7 +436,7 @@ def episodes(
         conflict_solver=season_episode_conflict_solver,
         formatter={"season": numerals.parse, "count": numerals.parse},
         validator={
-            "__parent__": and_(seps_surround, ordering_validator),
+            "__parent__": and_(seps_surround_or_cd, ordering_validator),
             "season": season_word_not_year,
             "count": validate_roman,
         },
@@ -552,16 +606,20 @@ def episodes(
     ).repeater("*")
 
     # e112, e113, 1e18, 3e19
-    rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
-        r"(?P<season>\d{1,2})?(?P<episodeMarker>e)(?P<episode>\d{1,4})"
-    ).regex(r"v(?P<version>\d+)").repeater("?").regex(
+    rebulk.chain(
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
+        disabled=lambda context: is_disabled(context, "episode"),
+    ).defaults(validator=None).regex(r"(?P<season>\d{1,2})?(?P<episodeMarker>e)(?P<episode>\d{1,4})").regex(
+        r"v(?P<version>\d+)"
+    ).repeater("?").regex(
         r"(?P<episodeSeparator>e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 
     # ep 112, ep113, ep112, ep113
-    rebulk.chain(disabled=lambda context: is_disabled(context, "episode")).defaults(validator=None).regex(
-        r"ep-?(?P<episode>\d{1,4})"
-    ).regex(r"v(?P<version>\d+)").repeater("?").regex(
+    rebulk.chain(
+        validator={"__parent__": and_(seps_surround_or_cd, ordering_validator)},
+        disabled=lambda context: is_disabled(context, "episode"),
+    ).defaults(validator=None).regex(r"ep-?(?P<episode>\d{1,4})").regex(r"v(?P<version>\d+)").repeater("?").regex(
         r"(?P<episodeSeparator>ep|e|x|-)(?P<episode>\d{1,4})" + optional_version, abbreviations=None
     ).repeater("*")
 

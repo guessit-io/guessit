@@ -5,15 +5,19 @@ cd and cd_count properties
 
 from __future__ import annotations
 
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from rebulk import Rebulk
+from rebulk import Rebulk, RemoveMatch, Rule
 from rebulk.remodule import re
 
 from ...config import load_config_patterns
 from ..common import dash
 from ..common.keys import CD, CD_COUNT
 from ..common.pattern import is_disabled_with
+from ..common.priorities import BEFORE_CONFLICT_SOLVER
+
+if TYPE_CHECKING:
+    from rebulk.match import Match, Matches
 
 
 def cd(config: dict[str, Any]) -> Rebulk:
@@ -31,4 +35,23 @@ def cd(config: dict[str, Any]) -> Rebulk:
 
     load_config_patterns(rebulk, config)
 
-    return rebulk
+    return rebulk.rules(DiscNumberAfterEpisode)
+
+
+class DiscNumberAfterEpisode(Rule):
+    """
+    Remove a disc number stuck to a number that is neither a season nor an episode: "AC3CD1".
+
+    Runs before the conflict solver, so that it does not take the place of a disc count: "2CD1".
+    """
+
+    priority = BEFORE_CONFLICT_SOLVER
+    consequence = RemoveMatch
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        def is_stuck_to_other(match: Match) -> bool:
+            return "after-episode" in match.tags and not matches.ending(
+                match.initiator.start, lambda m: m.name in ("season", "episode", "version") and not m.private
+            )
+
+        return matches.range(predicate=is_stuck_to_other)
