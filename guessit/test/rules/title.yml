@@ -77,3 +77,15 @@
   episode: 5
   episode_title: null
   alternative_title: null
+
+? "[Title S01E05 Episode Name 1080p][ABCD1234].mkv"
+? "[Title S01E05CD1 Episode Name].mkv"
+: title: Title
+  episode: 5
+  episode_title: Episode Name
+
+? "[GRP][Title 05 1080p Stuff][ABCD1234].mkv"
+? "[Title S01E05 1080p Stuff x264 More][ABCD1234].mkv"
+: title: Title
+  episode: 5
+  episode_title: null
