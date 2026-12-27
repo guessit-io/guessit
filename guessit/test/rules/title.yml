@@ -89,3 +89,60 @@
 : title: Title
   episode: 5
   episode_title: null
+
+# A certain title in brackets is preferred to the one of the folder, as a title without brackets is.
+? dir/[Title S01E05 Episode Name 1080p].mkv
+? dir/Season 1/[Title S01E05 Episode Name 1080p].mkv
+? dir S01/[Title S01E05 Episode Name 1080p].mkv
+? dir - Other/[Title S01E05 Episode Name].mkv
+? Title/[Title S01E05 Episode Name 1080p].mkv
+? dir/[Group][Title S01E05 Episode Name][1080p].mkv
+: title: Title
+  season: 1
+  episode: 5
+  episode_title: Episode Name
+
+? dir/[Title - 05].mkv
+? dir/[Group][Title][05].mkv
+: title: Title
+  episode: 5
+  episode_title: null
+
+? dir/[Title 2012 1080p].mkv
+? dir (2012)/[Title 2012 1080p].mkv
+: title: Title
+  year: 2012
+
+? dir/[Title 2012-01-02 Episode Name].mkv
+: title: Title
+  date: 2012-01-02
+  episode_title: Episode Name
+
+? dir/[Group][标题][Title][05].mkv
+: title: Title
+  alternative_title: 标题
+  release_group: Group
+
+? dir/[Group][Title][05].mkv
+: options: --expected-group Group
+  title: Title
+  release_group: Group
+
+# A bracket that can be the release group leaves the title to the folder.
+? Show/[Group][05][1080p].mkv
+? Show/[Group 1080p][05].mkv
+? Show/[Group][FRENCH][05].mkv
+? Show/[Group][www.site.com][05].mkv
+? Show/[Group].mkv
+: title: Show
+
+# A folder with a year gives the title of a name without one.
+? Movie (2012)/[Other 1080p].mkv
+? Movie (2012)/[Group][Other][1080p].mkv
+? Movie (2012)/[Other S01E05 1080p].mkv
+: title: Movie
+  year: 2012
+
+? Show/[Title S01E05 Episode Name].mkv
+: options: --expected-title Show
+  title: Show
