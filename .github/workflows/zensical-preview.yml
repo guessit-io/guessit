@@ -53,9 +53,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Compute preview slug
         id: slug
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           name="${GITHUB_HEAD_REF#docs/}"
           name="$(printf '%s' "$name" | tr '/' '-' | tr -cd '[:alnum:]._-')"
+          # A branch with no ASCII letter, digit, dot, underscore or dash
+          # (docs/<non-ASCII>) would deploy to preview/ itself, wiping every
+          # other preview; give it a folder of its own, named after the PR.
+          if [ -z "$name" ]; then
+            name="pr-$PR_NUMBER"
+          fi
           echo "name=$name" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
@@ -93,15 +101,33 @@ jobs:
         with:
           ref: gh-pages
       - name: Remove preview folder
+        env:
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           name="${GITHUB_HEAD_REF#docs/}"
           name="$(printf '%s' "$name" | tr '/' '-' | tr -cd '[:alnum:]._-')"
+          # Same fallback as the deploy job, so only this PR's folder goes.
+          if [ -z "$name" ]; then
+            name="pr-$PR_NUMBER"
+          fi
           if [ -d "preview/$name" ]; then
             git config user.name "github-actions[bot]"
             git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
             git rm -r "preview/$name"
             git commit -m "chore(docs): remove MR preview for ${name}"
-            git push
+            # Another documentation workflow may push to gh-pages meanwhile:
+          # fetch, rebase onto it and push again instead of leaving the
+          # preview online.
+          attempt=1
+          until git push; do
+            if [ "$attempt" -ge 3 ]; then
+              echo "Could not push the removal of preview/${name} after $attempt attempts." >&2
+              exit 1
+            fi
+            attempt=$(($attempt + 1))
+            git fetch origin gh-pages
+            git rebase FETCH_HEAD
+          done
           else
             echo "No preview folder preview/${name} to remove."
           fi
