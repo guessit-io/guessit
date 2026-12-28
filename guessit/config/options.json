@@ -318,6 +318,9 @@
         "x",
         "×"
       ],
+      "special_markers": [
+        "ex"
+      ],
       "range_separators": [
         "-",
         "~",
