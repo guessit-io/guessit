@@ -1519,6 +1519,90 @@
   episode: 12
   other: [Ending Credits, Creditless]
 
+# Special marker (EX) in the episode slot (#1130)
+? '[UTW]_Accel_World_-_EX01_[BD][h264-720p_AAC][3E56EE18].mkv'
+: title: Accel World
+  episode: 1
+  episode_details: Special
+  release_group: UTW
+  source: Blu-ray
+  screen_size: 720p
+  video_codec: H.264
+  audio_codec: AAC
+  crc32: 3E56EE18
+  container: mkv
+  type: episode
+  -episode_title: EX01
+
+? Show - EX 01.mkv
+: title: Show
+  episode: 1
+  episode_details: Special
+  container: mkv
+  type: episode
+
+? Show EX 01.mkv
+: title: Show EX
+  episode: 1
+  container: mkv
+  type: episode
+  -episode_details: Special
+
+? Movie.2010.EX2.1080p.mkv
+: title: Movie
+  year: 2010
+  episode: 2
+  episode_details: Special
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
+? '[Grp] Show - EX01-EX03 [1080p].mkv'
+: release_group: Grp
+  title: Show
+  episode: [1, 2, 3]
+  episode_details: Special
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
+? '[Grp] Show S2 - EX03 [1080p].mkv'
+: release_group: Grp
+  title: Show
+  season: 2
+  episode: 3
+  episode_details: Special
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
+? Show.S01E05.EX02.mkv
+: title: Show
+  season: 1
+  episode: 5
+  episode_title: EX02
+  container: mkv
+  type: episode
+  -episode_details: Special
+
+? '[Grp] Show - EX01 [1080p].mkv'
+: options: --exclude episode_details
+  release_group: Grp
+  title: Show
+  alternative_title: EX01
+  screen_size: 1080p
+  container: mkv
+  type: movie
+  -episode_details: Special
+
+# "Ex" as part of the title is not a special marker (#1130).
+? Ex Machina 2015.mkv
+: title: Ex Machina
+  year: 2015
+  container: mkv
+  type: movie
+  -episode_details: Special
+
 # The name "Ed" must not be captured as an Ending Credits token (case-sensitive).
 ? Ed.S01E01.1080p.WEB-DL-GRP.mkv
 : title: Ed
