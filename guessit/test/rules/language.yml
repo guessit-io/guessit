@@ -102,3 +102,33 @@
 : title: Friends
   language: und
   -episode_title: MULTi
+
+# --- the country of a regional language code is not a country of its own ---
+? Movie.Name.2019.en-US.srt
+? Movie.Name.2019.1080p.WEB-DL.en-US.srt
+? Movie Name (2019) [en-US].srt
+: title: Movie Name
+  year: 2019
+  subtitle_language: en-US
+  -alternative_title: en
+  -release_group: en
+  -country: US
+
+? Show.Name.S01E01.en-GB.srt
+: title: Show Name
+  season: 1
+  episode: 1
+  subtitle_language: en-GB
+  -episode_title: en
+  -country: GB
+
+? House.of.Cards.US.S03E01.en-US.srt
+: title: House of Cards
+  country: US
+  subtitle_language: en-US
+
+# anchor: a lone "UK" is the country, not Ukrainian
+? The.Office.UK.S01E01.mkv
+: title: The Office
+  country: GB
+  -language: uk
