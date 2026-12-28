@@ -49,12 +49,17 @@ def country(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
     def solve_conflict(match: Match, other: Match) -> Match:
         """
         Prefer language and any other property over country if not US or GB, but not a part of the country's name.
+        The country of a longer language ("en-US") is a part of the language.
         """
         if "expected" in other.tags:
             return match
         if match.start <= other.start and other.end <= match.end and len(other) < len(match):
             return other
-        if other.name == "language" and match.value in (babelfish.Country("US"), babelfish.Country("GB")):
+        if (
+            other.name == "language"
+            and len(other) <= len(match)
+            and match.value in (babelfish.Country("US"), babelfish.Country("GB"))
+        ):
             return other
         return match
 
