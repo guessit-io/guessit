@@ -1,6 +1,7 @@
 #!/usr/bin/env python
 import json
 import os
+import subprocess
 import sys
 from collections.abc import Iterator
 from pathlib import Path
@@ -96,6 +97,18 @@ def test_public_api_is_exported_from_the_package() -> None:
     assert expected <= set(pkg.__all__)
     for name in expected:
         assert hasattr(pkg, name), f"guessit.{name} is not exported"
+
+
+def test_import_leaves_rebulk_match_unchanged() -> None:
+    # Start with a fresh interpreter since the test suite already imports guessit.
+    script = """
+from rebulk.match import Match
+
+before = vars(Match).copy()
+import guessit
+assert vars(Match) == before
+"""
+    subprocess.run([sys.executable, "-c", script], check=True)
 
 
 def test_list_value_not_mutated_between_guesses() -> None:

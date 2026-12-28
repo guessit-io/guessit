@@ -8,6 +8,8 @@ from typing import Any
 
 from rebulk.match import Match
 
+from .serialization import match_to_dict
+
 
 class GuessitEncoder(json.JSONEncoder):
     """
@@ -16,7 +18,7 @@ class GuessitEncoder(json.JSONEncoder):
 
     def default(self, o: Any) -> Any:
         if isinstance(o, Match):
-            return o.advanced  # type: ignore[attr-defined]
+            return match_to_dict(o)
         if hasattr(o, "name"):  # Babelfish languages/countries long name
             return str(o.name)
         # pragma: no cover

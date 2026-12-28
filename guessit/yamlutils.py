@@ -13,6 +13,7 @@ import yaml
 from rebulk.match import Match
 
 from .rules.common.quantity import BitRate, FrameRate, Size
+from .serialization import match_to_dict
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -95,9 +96,9 @@ def str_representer(dumper: Any, data: str) -> Any:
 CustomDumper.add_representer(str, str_representer)
 
 
-def match_representer(dumper: Any, data: Any) -> Any:
+def match_representer(dumper: Any, data: Match) -> Any:
     """Match representer, for advanced information"""
-    return dumper.represent_data(data.advanced)
+    return dumper.represent_data(match_to_dict(data))
 
 
 CustomDumper.add_representer(Match, match_representer)
