@@ -6,7 +6,6 @@ Extracts as much information as possible from a video file.
 import warnings
 from typing import Any
 
-from . import monkeypatch as _monkeypatch
 from .__version__ import __version__
 from .api import GuessItApi, GuessitException, guessit, json_schema, properties, schema, suggested_expected
 from .options import ConfigurationException
@@ -42,6 +41,3 @@ def __getattr__(name: str) -> Any:
         )
         return _guessit_schema
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-_monkeypatch.monkeypatch_rebulk()
