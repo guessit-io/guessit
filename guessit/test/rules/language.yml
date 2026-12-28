@@ -102,3 +102,22 @@
 : title: Friends
   language: und
   -episode_title: MULTi
+
+# --- es-419 is the Spanish of Latin America, and 419 is not an episode ---
+? Movie.Name.2019.es-419.srt
+? Movie.Name.2019.1080p.WEB-DL.es-419.srt
+? Movie Name (2019) [es-419].srt
+: title: Movie Name
+  year: 2019
+  subtitle_language: es
+  type: movie
+  -season: 4
+  -episode: 19
+  -release_group: "419"
+
+? Show.Name.S01E01.es-419.srt
+: title: Show Name
+  season: 1
+  episode: 1
+  subtitle_language: es
+  -release_group: "419"
