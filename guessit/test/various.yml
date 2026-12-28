@@ -1593,6 +1593,34 @@
   container: mkv
   type: episode
 
+? '[Grp] Show S2 - SP03 [1080p].mkv'
+: release_group: Grp
+  title: Show
+  season: 2
+  episode: 3
+  episode_details: Special
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
+? Show.S01.SP02.1080p.mkv
+: title: Show
+  season: 1
+  episode: 2
+  episode_details: Special
+  screen_size: 1080p
+  container: mkv
+  type: episode
+
+? Show.S01E05.SP02.mkv
+: title: Show
+  season: 1
+  episode: 5
+  episode_title: SP02
+  container: mkv
+  type: episode
+  -episode_details: Special
+
 # The name "Ed" must not be captured as an Ending Credits token (case-sensitive).
 ? Ed.S01E01.1080p.WEB-DL-GRP.mkv
 : title: Ed

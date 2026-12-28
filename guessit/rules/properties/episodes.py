@@ -1935,7 +1935,16 @@ class RemoveWeakIfSxxExx(Rule):
         to_remove: list[Match] = []
         for filepart in matches.markers.named("path"):
             if matches.range(filepart.start, filepart.end, predicate=lambda m: not m.private and "SxxExx" in m.tags):
+                has_explicit_episode = bool(
+                    matches.range(
+                        filepart.start,
+                        filepart.end,
+                        predicate=lambda m: not m.private and m.name == "episode" and "weak-episode" not in m.tags,
+                    )
+                )
                 for match in matches.range(filepart.start, filepart.end, predicate=lambda m: "weak-episode" in m.tags):
+                    if "special-marker" in match.tags and not has_explicit_episode:
+                        continue
                     if match.initiator.start != filepart.start or match.initiator.name != "weak_episode":
                         to_remove.append(match)
         return to_remove
