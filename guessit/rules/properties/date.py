@@ -345,23 +345,42 @@ class PreferLeadingYearAsEpisodeTitle(Rule):
         return _lone_leading_before_episode(matches, "year")
 
 
+def _has_parent_title(matches: Matches, filepart: Match) -> bool:
+    """Whether any parent directory filepart holds uncovered non-group text that can provide a title."""
+    group_markers = [marker for marker in matches.markers.named("group") if marker.end < filepart.start]
+    for parent in matches.markers.named("path"):
+        if parent.end >= filepart.start:
+            continue
+        for hole in matches.holes(parent.start, parent.end, predicate=lambda m: (m.raw or "").strip(seps)):
+            if any((chunk.raw or "").strip(seps) for chunk in hole.crop(group_markers)):
+                return True
+    return False
+
+
 class PreferLeadingDateAsEpisodeTitle(Rule):
     """Prefer a lone leading 2-digit-year date-like token as the title of episode files.
 
     A filename like 12.12.12.S01E01.mkv is an episode of a show titled "12.12.12":
-    with an episode marker present and no other title before it, a leading
-    2-digit-year date match is more likely the title than a broadcast date.
-    Full 4-digit-year forms (e.g. 2012.12.12.S01E01, 20.12.2012.S01E01) are
-    preserved as broadcast dates.
+    with an episode marker present, no parent directory able to provide a title,
+    and no other title before it, a leading 2-digit-year date match is more likely
+    the title than a broadcast date. Full 4-digit-year forms (e.g.
+    2012.12.12.S01E01, 20.12.2012.S01E01) and files under a titled parent
+    directory (e.g. Show/12.12.12.S01E01.mkv) are preserved as broadcast dates.
     """
 
-    priority = 32  # After the date rules (64), before the title rules (0).
+    priority = LATE_VALIDATION
     consequence = RemoveMatch
 
     def enabled(self, context: dict[str, Any] | None) -> bool:
         return not is_disabled(context, "date") and not is_disabled(context, "title")
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> list[Match]:
-        return [
-            match for match in _lone_leading_before_episode(matches, "date") if not re.search(r"\d{4}", match.raw or "")
-        ]
+        to_remove: list[Match] = []
+        for match in _lone_leading_before_episode(matches, "date"):
+            if re.search(r"\d{4}", match.raw or ""):
+                continue
+            filepart = matches.markers.at_match(match, predicate=lambda m: m.name == "path", index=0)
+            if filepart and _has_parent_title(matches, filepart):
+                continue
+            to_remove.append(match)
+        return to_remove
