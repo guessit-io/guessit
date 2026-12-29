@@ -514,3 +514,16 @@ def test_counter_of_the_most_digits_is_read() -> None:
 @pytest.mark.parametrize("name", ["Show.Season.1.{}.mkv", "Show.Seasons.1-{}.mkv", "Show.Season.1.to.{}.mkv"])
 def test_season_before_a_number_with_too_many_digits_is_read(name: str) -> None:
     assert guessit(name.format("1" * 641))["season"] == 1
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "Movie: Who Is It? (2017).mp4",
+        "Movie: The #1 Thing (2017).mp4",
+        "Data: The Movie (2017).mp4",
+        "//[Group] Show Name - 01 [1080p].mp4",
+    ],
+)
+def test_mimetype_of_a_name_that_looks_like_a_url(name: str) -> None:
+    assert guessit(name)["mimetype"] == "video/mp4"
