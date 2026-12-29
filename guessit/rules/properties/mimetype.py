@@ -51,7 +51,8 @@ class Mimetype(CustomRule):
 
     def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
         assert matches.input_string is not None
-        mime, _ = mimetypes.guess_type(matches.input_string, strict=False)
+        # "./" makes it a path: "Movie: Who Is It?.mkv" and "//[Group] Show.mkv" are read as URLs without it.
+        mime, _ = mimetypes.guess_type("./" + matches.input_string, strict=False)
         return mime
 
     def then(self, matches: Matches, when_response: Any, context: dict[str, Any] | None) -> None:
