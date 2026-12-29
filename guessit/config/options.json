@@ -526,6 +526,13 @@
         "fansub",
         "hardsub"
       ],
+      "subtitle_markers": [
+        "cc",
+        "default",
+        "forced",
+        "hi",
+        "sdh"
+      ],
       "language_affixes": [
         "dublado",
         "dubbed",

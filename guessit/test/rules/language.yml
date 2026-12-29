@@ -102,3 +102,22 @@
 : title: Friends
   language: und
   -episode_title: MULTi
+
+# markers between the language and the extension of a subtitle file
+? Show.Name.S01E01.1080p.WEB.H264-GRP.en.forced.srt
+? Show.Name.S01E01.1080p.WEB.H264-GRP.en.sdh.srt
+? Show.Name.S01E01.1080p.WEB.H264-GRP.en.default.srt
+? Show.Name.S01E01.1080p.WEB.H264-GRP.en.sdh.default.srt
+? Show.Name.S01E01.1080p.WEB.H264-GRP.en.hi.srt
+? Show.Name.S01E01.1080p.WEB.H264-GRP.en.cc.srt
+: title: Show Name
+  release_group: GRP
+  subtitle_language: en
+  -language: en
+  -edition: Criterion
+  container: srt
+
+? Movie Name (2019).English (SDH).srt
+: title: Movie Name
+  subtitle_language: en
+  -release_group: SDH

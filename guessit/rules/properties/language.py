@@ -10,20 +10,21 @@ from collections import defaultdict, namedtuple
 from typing import TYPE_CHECKING, Any
 
 import babelfish
-from rebulk import Rebulk, RemoveMatch, RenameMatch, Rule
+from rebulk import AppendMatch, Rebulk, RemoveMatch, RenameMatch, Rule
+from rebulk.match import Match
 from rebulk.remodule import re
 
 from ...options import ConfigurationException
 from ..common import seps
 from ..common.pattern import is_disabled
-from ..common.priorities import LATE_VALIDATION, MAIN
+from ..common.priorities import LATE_VALIDATION, MAIN, VALIDATION
 from ..common.validators import has_value, seps_surround
 from ..common.words import iter_synonyms, iter_words
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
 
-    from rebulk.match import Match, Matches
+    from rebulk.match import Matches
 
 
 def language(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
@@ -94,6 +95,7 @@ def language(config: dict[str, Any], common_words: frozenset[str]) -> Rebulk:
         disabled=lambda context: not context.get("allowed_languages"),
     )
     rebulk.rules(
+        SubtitleMarkerRule(config["subtitle_markers"]),
         SubtitleExtensionRule,
         SubtitlePrefixLanguageRule,
         SubtitleSuffixLanguageRule,
@@ -512,6 +514,36 @@ class SubtitleSuffixLanguageRule(Rule):
             matches.append(match)
 
 
+class SubtitleMarkerRule(Rule):
+    """
+    Recognize the markers written between the language and the extension of a subtitle file.
+
+    In "Show.S01E01-GROUP.en.hi.srt", "hi" is hearing impaired and not Hindi, and "forced" in ".en.forced.srt" is not
+    the release group. The markers give no property.
+    """
+
+    priority = VALIDATION
+    consequence = [RemoveMatch, AppendMatch]
+
+    def __init__(self, markers: list[str]) -> None:
+        super().__init__()
+        self.markers = frozenset(marker.lower() for marker in markers)
+
+    def when(self, matches: Matches, context: dict[str, Any] | None) -> Any:
+        extension = matches.named("container", lambda match: "extension" in match.tags and "subtitle" in match.tags, 0)
+        if not extension:
+            return False
+        for lang in matches.named("language"):
+            words = list(iter_words((matches.input_string or "")[lang.end : extension.start]))
+            if words and all(word.value.lower() in self.markers for word in words):
+                start, end = lang.end + words[0].span[0], lang.end + words[-1].span[1]
+                marker = Match(
+                    start, end, name="subtitle_language.marker", private=True, input_string=matches.input_string
+                )
+                return matches.range(start, end), [marker]
+        return False
+
+
 class SubtitleExtensionRule(Rule):
     """
     Convert language guess as subtitle_language if next match is a subtitle extension.
@@ -532,7 +564,8 @@ class SubtitleExtensionRule(Rule):
             "container", lambda match: "extension" in match.tags and "subtitle" in match.tags, 0
         )
         if subtitle_extension:
-            subtitle_lang = matches.previous(subtitle_extension, lambda match: match.name == "language", 0)
+            marker = matches.named("subtitle_language.marker", index=0)
+            subtitle_lang = matches.previous(marker or subtitle_extension, lambda match: match.name == "language", 0)
             if subtitle_lang:
                 for weak in matches.named("subtitle_language", predicate=lambda m: "weak-language" in m.tags):
                     weak.private = True
