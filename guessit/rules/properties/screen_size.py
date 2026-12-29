@@ -59,11 +59,12 @@ def screen_size(config: dict[str, Any]) -> Rebulk:
     rebulk.regex(res_pattern + progressive_pattern + r"(?P<scan_type>p)" + frame_rate_pattern + "?")
     rebulk.regex(res_pattern + progressive_pattern + r"(?P<scan_type>p)?(?:hd)")
     rebulk.regex(res_pattern + progressive_pattern + r"(?P<scan_type>p)?x?")
-    rebulk.string(
-        "4k",
-        value="2160p",
-        conflict_solver=lambda match, other: "__default__" if other.name == "screen_size" else match,
-    )
+    for keyword, height in (("4k", "2160p"), ("8k", "4320p")):
+        rebulk.string(
+            keyword,
+            value=height,
+            conflict_solver=lambda match, other: "__default__" if other.name == "screen_size" else match,
+        )
     # The separators around the "x" must be symmetric: "1920x1080" and "1920 x 1080" are resolutions,
     # while a leading-only separator ("1080.x264") is a resolution followed by a codec (#933).
     rebulk.regex(

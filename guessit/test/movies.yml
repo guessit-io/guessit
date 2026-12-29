@@ -2998,3 +2998,30 @@
   season: null
   episode: null
   type: movie
+
+? Movie.Name.2019.8K.WEB-DL.AV1-GRP.mkv
+: title: Movie Name
+  year: 2019
+  screen_size: 4320p
+  source: Web
+  video_codec: AV1
+  release_group: GRP
+  -alternative_title: 8K
+  type: movie
+
+# The resolution of the master, not the one of the file.
+? Movie.Name.1962.8K.Remastered.1080p.BluRay.x264-GRP.mkv
+: title: Movie Name
+  year: 1962
+  edition: Remastered
+  screen_size: 1080p
+  -alternative_title: 8K
+  type: movie
+
+? Movie.Name.1962.8K.Restored.1080p.BluRay.x264-GRP.mkv
+: title: Movie Name
+  year: 1962
+  edition: Restored
+  screen_size: 1080p
+  -alternative_title: 8K
+  type: movie
