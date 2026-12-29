@@ -651,7 +651,10 @@
           "Screener",
           {"regex": "Scr(?:eener)?", "validator": null, "tags": ["other.validate.screener", "source-prefix", "source-suffix"]}
         ],
-        "Remux": "Remux",
+        "Remux": [
+          "Remux",
+          {"regex": "(?<=[^\\W_])Remux", "validator": "seps_after", "tags": ["other.validate.screener", "video-codec-prefix", "source-suffix"]}
+        ],
         "Hybrid": "Hybrid",
         "PAL": "PAL",
         "SECAM": "SECAM",

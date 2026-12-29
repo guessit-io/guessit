@@ -1029,6 +1029,49 @@
   screen_size: 720p
   type: movie
 
+# Remux glued to the source, as Mux above.
+? Movie.Name.2019.BDRemux.1080p.mkv
+: title: Movie Name
+  year: 2019
+  source: Blu-ray
+  other: Remux
+  screen_size: 1080p
+  -alternative_title: BDRemux
+  type: movie
+
+? Movie.Name.2019.1080p.BDRemux-GRP.mkv
+: title: Movie Name
+  year: 2019
+  screen_size: 1080p
+  source: Blu-ray
+  other: Remux
+  release_group: GRP
+  type: movie
+
+? Movie.Name.2019.2160p.UHD.BDRemux.HEVC-GRP.mkv
+: title: Movie Name
+  year: 2019
+  source: Ultra HD Blu-ray
+  other: Remux
+  release_group: GRP
+  type: movie
+
+? Movie.Name.2019.WEB-DLRemux.1080p.mkv
+: title: Movie Name
+  year: 2019
+  source: Web
+  other: Remux
+  screen_size: 1080p
+  type: movie
+
+# Glued to another word, it belongs to that word.
+? Movie.Name.2019.1080p.BluRay-FooRemux.mkv
+: title: Movie Name
+  source: Blu-ray
+  release_group: FooRemux
+  -other: Remux
+  type: movie
+
 ? Secondary Education (2013).mkv
 : options: -T Second
   title: Secondary Education
