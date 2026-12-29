@@ -7086,3 +7086,11 @@
 ? Show.001-220.mkv
 : title: Show
   season: 2
+
+? Show.Name.S01E05.Final.Cut.720p.WEB.H264-GRP.mkv
+: title: Show Name
+  season: 1
+  episode: 5
+  episode_title: Final Cut
+  -episode_details: Final
+  type: episode

@@ -1485,6 +1485,20 @@
   release_group: NoGroup
   type: movie
 
+# A cut of the movie, not the final episode.
+? Movie.Name.1982.The.Final.Cut.1080p.BluRay.x264-GRP.mkv
+: title: Movie Name
+  year: 1982
+  alternative_title: The Final Cut
+  -episode_details: Final
+  type: movie
+
+? Movie Name (1982) - Final Cut.mkv
+: title: Movie Name
+  year: 1982
+  alternative_title: Final Cut
+  type: movie
+
 ? How To Steal A Dog.2014.BluRay.1080p.12bit.HEVC.OPUS 5.1-Hn1Dr2.mkv
 : title: How To Steal A Dog
   year: 2014
