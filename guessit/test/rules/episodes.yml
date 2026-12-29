@@ -473,3 +473,21 @@
   title: Show 2
   episode: 16
   version: 2
+
+# A tilde joins a range without a marker, between spaces too.
+? "[Group] Show Name - 01 ~ 04 [1080p][Multiple Subtitle]"
+? "[Group] Show Name - 01~04 [1080p]"
+? "[Group] Show Name (01 ~ 04) [1080p]"
+? "[Group] Show Name - 001 ~ 004 [1080p]"
+? "[Group] Show Name - 01v2 ~ 04v2 [1080p]"
+: title: Show Name
+  episode: [1, 2, 3, 4]
+  -episode_title: "04"
+
+? "[Group] Show Name - 100 ~ 102 [1080p]"
+: title: Show Name
+  episode: [100, 101, 102]
+
+? "[Group] Show Name - 99 ~ 101 [1080p]"
+: title: Show Name
+  episode: [99, 100, 101]

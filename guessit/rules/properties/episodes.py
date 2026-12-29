@@ -539,15 +539,16 @@ def episodes(
 
     # In the chains of bare numbers, the number after an "x" holds no version: "1x02v2" is a season and its episode.
 
+    # 01-12, 01x02, 01~12, 01 ~ 12. Only the tilde may stand between spaces: "01 - 12" is an episode and its title.
+    weak_separator = r"(?:[ ._](?=~))?(?P<episodeSeparator>[x~-])(?:(?<=~)[ ._])?"
+
     # 12, 13
     rebulk.chain(
         tags=["weak-episode"],
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
     ).defaults(validator=None, tags=["weak-episode"]).regex(r"(?P<episode>\d{2})").regex(r"v(?P<version>\d+)").repeater(
         "?"
-    ).regex(
-        r"(?P<episodeSeparator>[x-])(?P<episode>\d{2})(?:(?<!x\d{2})v(?P<version>\d+))?", abbreviations=None
-    ).repeater("*")
+    ).regex(weak_separator + r"(?P<episode>\d{2})(?:(?<!x\d{2})v(?P<version>\d+))?", abbreviations=None).repeater("*")
 
     # 012, 013
     rebulk.chain(
@@ -555,7 +556,7 @@ def episodes(
         disabled=lambda context: context.get("type") == "movie" or is_disabled(context, "episode"),
     ).defaults(validator=None, tags=["weak-episode"]).regex(r"0(?P<episode>\d{1,2})").regex(
         r"v(?P<version>\d+)"
-    ).repeater("?").regex(r"(?P<episodeSeparator>[x-])0(?P<episode>\d{1,2})", abbreviations=None).repeater("*")
+    ).repeater("?").regex(weak_separator + r"0(?P<episode>\d{1,2})", abbreviations=None).repeater("*")
 
     # 112, 113
     rebulk.chain(
@@ -565,7 +566,7 @@ def episodes(
     ).defaults(validator=None, tags=["weak-episode"], name="weak_episode").regex(r"(?P<episode>\d{3,4})").regex(
         r"v(?P<version>\d+)"
     ).repeater("?").regex(
-        r"(?P<episodeSeparator>[x-])(?P<episode>\d{3,4})(?:(?<!x\d{3})(?<!x\d{4})v(?P<version>\d+))?",
+        weak_separator + r"(?P<episode>\d{3,4})(?:(?<!x\d{3})(?<!x\d{4})v(?P<version>\d+))?",
         abbreviations=None,
     ).repeater("*")
 
@@ -579,7 +580,7 @@ def episodes(
     ).defaults(validator=None, tags=["weak-episode", "weak-range"], name="weak_episode").regex(
         r"(?P<episode>\d{2})"
     ).regex(r"v(?P<version>\d+)").repeater("?").regex(
-        r"(?P<episodeSeparator>-)(?P<episode>\d{2,3})(?:v(?P<version>\d+))?", abbreviations=None
+        r"(?!x)" + weak_separator + r"(?P<episode>\d{2,3})(?:v(?P<version>\d+))?", abbreviations=None
     ).repeater("+")
 
     # 1, 2, 3
