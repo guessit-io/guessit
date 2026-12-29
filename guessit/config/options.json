@@ -412,7 +412,7 @@
         "Special": ["Special"],
         "Pilot": ["Pilot"],
         "Unaired": ["Unaired"],
-        "Final": ["Final"]
+        "Final": {"regex": "Final(?!-Cut\\b)"}
       },
       "episode_format": {
         "Minisode": ["re:Minisodes?"]
