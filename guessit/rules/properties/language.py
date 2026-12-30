@@ -134,7 +134,6 @@ class GuessitConverter(babelfish.LanguageReverseConverter):  # type: ignore[misc
             babelfish.language_converters["alpha3b"].codes
             | babelfish.language_converters["alpha2"].codes
             | babelfish.language_converters["name"].codes
-            | babelfish.language_converters["opensubtitles"].codes
             | babelfish.country_converters["name"].codes
             | frozenset(self.guessit_exceptions.keys())
         )
@@ -156,7 +155,6 @@ class GuessitConverter(babelfish.LanguageReverseConverter):  # type: ignore[misc
             babelfish.Language.fromalpha3b,
             babelfish.Language.fromalpha2,
             babelfish.Language.fromname,
-            babelfish.Language.fromopensubtitles,
             babelfish.Language.fromietf,
         ]:
             try:

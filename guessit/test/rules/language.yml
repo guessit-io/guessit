@@ -102,3 +102,17 @@
 : title: Friends
   language: und
   -episode_title: MULTi
+
+# OpenSubtitles codes
+? Show.Name.S01E02.scc.srt
+? Movie.Name.2020.scc.srt
+: options: -L sr
+  subtitle_language: sr
+
+? Movie.Name.2020.zht.srt
+: options: -L zh
+  subtitle_language: zh-TW
+
+? Movie.Name.2020.pob.srt
+? Movie.Name.2020.pb.srt
+: subtitle_language: pt-BR
