@@ -313,7 +313,8 @@ def test_json_schema_tells_the_form_of_a_language_and_of_a_country() -> None:
     values = [babelfish.Language("fra"), babelfish.Country("FR")]
     names = ", ".join(json.loads(json.dumps(values, cls=GuessitEncoder)))
     codes = ", ".join(yaml.safe_load(yaml.dump(values, Dumper=CustomDumper)))
-    assert f"JSON output gives its name ({names})" in description
+    # babelfish < 0.7 gives the name of a country in capitals
+    assert f"JSON output gives its name ({names})".lower() in description.lower()
     assert f"YAML output its code ({codes})" in description
 
 
