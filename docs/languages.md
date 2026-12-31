@@ -42,7 +42,7 @@ essentially every ISO 639 language. Only the languages of the `allowed_languages
 option are recognised (see [below](#allowed-languages-and-countries)).
 
 On the command line, `--json` gives a language or a country by its name (`French`,
-`FRANCE`), and `--yaml` by its code (`fr`, `FR`).
+`France`), and `--yaml` by its code (`fr`, `FR`).
 
 ## Allowed languages and countries
 

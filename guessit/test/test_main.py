@@ -16,6 +16,7 @@ from _pytest.capture import CaptureFixture
 from ..__main__ import main
 from ..__version__ import __version__
 from ..api import guessit, json_schema, properties, schema
+from ..yamlutils import CustomDumper
 
 __location__ = os.path.realpath(os.path.join(os.getcwd(), os.path.dirname(__file__)))
 
@@ -393,7 +394,8 @@ def test_main_yaml_several_documents(capsys: CaptureFixture[str], flags: list[st
     main(["-y", *flags, *names])
     out = capsys.readouterr().out
     assert out.startswith("---\n")
-    assert list(yaml.safe_load_all(out)) == [*(parts[flag] for flag in flags), {n: guessit(n) for n in names}]
+    guesses = yaml.safe_load(yaml.dump({n: dict(guessit(n)) for n in names}, Dumper=CustomDumper))
+    assert list(yaml.safe_load_all(out)) == [*(parts[flag] for flag in flags), guesses]
 
 
 @pytest.mark.parametrize("args", [["-p"], ["-V"], ["--schema"], ["--json-schema"], [FILENAME, "Movie.2020.mkv"]])

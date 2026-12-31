@@ -39,7 +39,7 @@ of each name to its guess, or one document per name with `--show-property`. A pr
 list, a schema and guesses printed by the same `--yaml` command are separate documents,
 each after a `---` line. Logs, warnings and errors go to stderr.
 
-A language or a country is written as its name in JSON (`French`, `FRANCE`), and as
+A language or a country is written as its name in JSON (`French`, `France`), and as
 its code in YAML (`fr`, `FR`). `--show-property` without a format gives the code of a
 single language: use it with `--json` or `--yaml` to read several. A name leaves out what
 a code can add: `pt-BR` is `Portuguese` in JSON.

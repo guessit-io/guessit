@@ -86,15 +86,15 @@ def test_babelfish_resolves_the_default_synonyms() -> None:
 
 
 @pytest.mark.parametrize(
-    ("name", "code", "resolve"),
-    [("language", "fra", babelfish.Language.fromguessit), ("country", "US", babelfish.Country.fromguessit)],
+    ("name", "code", "babelfish_class"),
+    [("language", "fra", babelfish.Language), ("country", "US", babelfish.Country)],
 )
-def test_babelfish_holds_the_synonyms_of_the_last_rule_set_built(name: str, code: str, resolve: Any) -> None:
+def test_babelfish_holds_the_synonyms_of_the_last_rule_set_built(name: str, code: str, babelfish_class: Any) -> None:
     api = GuessItApi()
     api.guessit(_NAME, _PLAIN)
     with pytest.raises(babelfish.Error):
-        resolve("zorglub")
+        babelfish_class.fromguessit("zorglub")
 
     api.guessit(_NAME, _synonyms(name, code))
     api.guessit(_NAME, _PLAIN)
-    assert resolve("zorglub") == resolve(code.lower())
+    assert babelfish_class.fromguessit("zorglub") == babelfish_class.fromguessit(code.lower())
