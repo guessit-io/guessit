@@ -118,7 +118,8 @@ most likely to tweak are:
 > -   `country` — synonyms of the countries, by ISO 3166-1 alpha-2 code in uppercase (`GB`).
 > -   `title` — `articles` and `title_stop_words` used when isolating the title,
 >     `bracket_tags` the words that are never the title of a name whose parts are all in
->     brackets (`[Title][END]`).
+>     brackets (`[Title][END]`), `leading_title_words` the tags that are the title of a name
+>     that has no other one (`Cam.2018.mkv`).
 > -   `streaming_service` — mapping of each service name to the tags that trigger it.
 > -   `video_codec` — the names of the video codecs, profiles, APIs and color depths.
 > -   `source` — the names of the sources, and the rip words that come with them.
